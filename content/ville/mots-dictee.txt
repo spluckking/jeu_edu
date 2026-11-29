@@ -2,7 +2,7 @@
 une chambre | Ma chambre est au premier étage.
 le meuble | Ce meuble en bois range mes jouets.
 la chaise | Je pose mon pull sur la chaise.
-le lit | Le soir, je lis dans mon lit.
+le lit | Le soir, je me couche dans mon lit.
 une table | Il y a une lampe sur la table.
 une couverture | La couverture bleue me tient chaud.
 peindre | Nous allons peindre les murs en vert.

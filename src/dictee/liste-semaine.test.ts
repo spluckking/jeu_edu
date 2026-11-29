@@ -24,10 +24,15 @@ describe('la liste de dictée arrive avec le jeu', () => {
     expect(apres.titre).toBe('Dictée n°6 : La chambre');
     expect(apres.mots.map((m) => m.w)).toEqual(['une chambre', 'le lit']);
     expect(Object.keys(apres.memoire)).toContain('la grotte');
-    expect(apres.listeInstallee).toBe('Dictée n°6 : La chambre');
+    expect(apres.listeInstallee).toContain('Dictée n°6 : La chambre');
     // Déjà installée : rien ne bouge (une correction du parent resterait).
     const corrigee = { ...apres, mots: [...apres.mots, { w: 'la chaise', phrase: '' }] };
     expect(installerListeDeLaSemaine(corrigee, FICHIER, '2026-11-30')).toBe(corrigee);
+    // Une phrase corrigée dans le jeu : la liste revient, la progression des mots est gardée.
+    const avecProgres = { ...apres, progres: { 'le lit': { b: 2 } } } as unknown as typeof apres;
+    const nouvelle = installerListeDeLaSemaine(avecProgres, FICHIER.replace('je lis dans mon lit', 'je me couche dans mon lit'), '2026-11-30');
+    expect(nouvelle.mots[1]!.phrase).toBe('Le soir, je me couche dans mon lit.');
+    expect(nouvelle.progres['le lit']).toBeDefined();
   });
 
   it('la liste du jeu est bien formée : un titre, des mots, chacun avec sa phrase qui le contient', () => {
