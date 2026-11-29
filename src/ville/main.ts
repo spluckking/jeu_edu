@@ -36,7 +36,7 @@ import { ajouter as ajouterArgent } from './argent.ts';
 import { noter as noterReponse } from '../stats/noter.ts';
 import { installerJardin } from './jardin-ville.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, essaiGrandDefi, installerFete, PRENOMS_ATTRACTION, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
 import { jourDe } from '../memoire/jours.ts';
@@ -1127,7 +1127,7 @@ void feteInstallee.then(() => {
           }).then(() => void echanger()),
       },
       { titre: 'Tester les voix', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
-      { titre: 'Les statistiques', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme) },
+      { titre: 'Les statistiques', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },
       { titre: 'Les propositions du rêve (quêtes, demandes)', ouvrir: () => ouvrirPropositions({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
       { titre: 'Le sujet de la prochaine grande quête', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
       { titre: 'La photo de l’enfant', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },

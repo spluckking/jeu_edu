@@ -2,6 +2,22 @@
   "_lisez-moi": "L'écran des statistiques de l'espace parent (src/ville/stats-vue.ts). Pour le parent seulement : l'enfant ne le voit pas. domaines : le nom de chaque grand domaine de compétences.",
   "titre": "Les statistiques",
   "aide": "Juste du premier coup, sans aide. « 7 derniers jours » et « avant » permettent de voir les progrès. Touche un domaine pour voir le détail.",
+  "fete": "La fête aujourd’hui (3 exercices)",
+  "feteInconnue": "La fête n’est pas encore prête : reviens ici dans un instant.",
+  "niveau": "niveau {n} sur 3",
+  "stands": {
+    "chamboule": "au chamboule-tout",
+    "confiserie": "à la confiserie",
+    "chantier": "au chantier",
+    "horloge": "à l’horloge",
+    "peche": "à la pêche aux canards"
+  },
+  "raisons": {
+    "devoirs": "Les devoirs de la semaine.",
+    "faible": "Un point faible.",
+    "reussi": "Bien réussi : il revient, un peu plus difficile.",
+    "autre": "Pas fait depuis longtemps."
+  },
   "programme": "Le programme de la semaine",
   "pasDeProgramme": "Pas de programme validé cette semaine : les stands font leur travail habituel.",
   "pointsFaibles": "Points faibles (moins de 7 sur 10 ces 7 derniers jours)",

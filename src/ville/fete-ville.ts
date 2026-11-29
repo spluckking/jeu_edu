@@ -199,6 +199,11 @@ function exercicesFete(): ExerciceDuJour[] {
   sauver();
   return j.exercices as ExerciceDuJour[];
 }
+/** Pour l'espace parent : les 3 exercices de la fête aujourd'hui, et le niveau de chaque atelier. */
+export function feteDuJour(): { exercices: ExerciceDuJour[]; niveaux: Record<string, number> } | null {
+  if (!sauvegarde || !jeux) return null;
+  return { exercices: exercicesFete(), niveaux: Object.fromEntries(ATELIERS.map((a) => [a, niveauAtelier(a)])) };
+}
 /** L'exercice de ce forain aujourd'hui (undefined : il se repose). */
 const exerciceDe = (id: IdStand): ExerciceDuJour | undefined => (sauvegarde && jeux ? exercicesFete().find((e) => e.stand === id) : undefined);
 /** Ce forain se repose aujourd'hui (pas d'exercice pour lui). */
