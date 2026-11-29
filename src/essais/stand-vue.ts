@@ -59,6 +59,9 @@ export function dessinFigure(figure: string, tourne: number): SVGSVGElement {
     cercle: () => svg('circle', { r: 80 }),
     pentagone: () => poly(regulier(5)),
     hexagone: () => poly(regulier(6)),
+    // Pas des polygones : des lignes courbes.
+    coeur: () => svg('path', { d: 'M0 80 C-120 0 -80 -90 0 -35 C80 -90 120 0 0 80 Z' }),
+    arche: () => svg('path', { d: 'M-90 75 L-90 0 A90 90 0 0 1 90 0 L90 75 L50 75 L50 0 A50 50 0 0 0 -50 0 L-50 75 Z' }),
   };
   g.append((formes[figure] ?? formes.carre!)());
   s.append(g);
@@ -82,7 +85,77 @@ function dessinBonbons(n: number): SVGSVGElement {
   return s;
 }
 
+/** Une droite (qui sort du dessin des deux côtés) ou un segment, avec ses points nommés. */
+function dessinSegment(droite: boolean, points: string[]): SVGSVGElement {
+  const s = svg('svg', { viewBox: '0 0 420 110', class: 'essai-segment' });
+  const [x1, y1, x2, y2] = droite ? [0, 85, 420, 35] : [40, 80, 380, 40];
+  s.append(svg('line', { x1, y1, x2, y2, class: 'trait' }));
+  points.forEach((p, i) => {
+    const k = points.length === 1 ? 0 : i / (points.length - 1);
+    const x = x1 + (x2 - x1) * k;
+    const y = y1 + (y2 - y1) * k;
+    s.append(svg('line', { x1: x - 5, y1: y - 9, x2: x + 5, y2: y + 9, class: 'trait' }));
+    const t = svg('text', { x, y: y - 16, 'text-anchor': 'middle', class: 'nom-point' });
+    t.textContent = p;
+    s.append(t);
+  });
+  return s;
+}
+
+/** Les articulations de la silhouette, comme sur la leçon (g : à gauche du dessin). */
+const POINTS_SILHOUETTE: Record<string, [number, number]> = {
+  'epaule-g': [74, 64], 'epaule-d': [126, 64],
+  'coude-g': [58, 108], 'coude-d': [142, 108],
+  'poignet-g': [48, 150], 'poignet-d': [152, 150],
+  'hanche-g': [86, 140], 'hanche-d': [114, 140],
+  'genou-g': [82, 196], 'genou-d': [118, 196],
+  'cheville-g': [80, 246], 'cheville-d': [120, 246],
+};
+
+/** Un pantin, ses articulations en ronds ; marque : celle à montrer ; toucher : on les touche. */
+export function dessinSilhouette(marque?: string, toucher?: (id: string, rond: SVGElement) => void): SVGSVGElement {
+  const s = svg('svg', { viewBox: '0 0 200 270', class: 'essai-silhouette' });
+  const P = POINTS_SILHOUETTE;
+  const membre = (a: string, b: string): void => {
+    s.append(svg('line', { x1: P[a]![0], y1: P[a]![1], x2: P[b]![0], y2: P[b]![1], class: 'membre' }));
+  };
+  s.append(svg('circle', { cx: 100, cy: 30, r: 20, class: 'corps' }), svg('rect', { x: 92, y: 48, width: 16, height: 12, class: 'corps' }), svg('path', { d: 'M74 60 Q100 52 126 60 L120 140 Q100 150 80 140 Z', class: 'corps' }));
+  for (const c of ['g', 'd']) {
+    membre(`epaule-${c}`, `coude-${c}`);
+    membre(`coude-${c}`, `poignet-${c}`);
+    membre(`hanche-${c}`, `genou-${c}`);
+    membre(`genou-${c}`, `cheville-${c}`);
+  }
+  for (const [id, [x, y]] of Object.entries(P)) {
+    const rond = svg('circle', { cx: x, cy: y, r: 7, class: `articulation${id === marque ? ' marquee' : ''}` });
+    s.append(rond);
+    if (toucher) {
+      // Une zone plus grande que le rond, pour le doigt.
+      const zone = svg('circle', { cx: x, cy: y, r: 15, class: 'zone-toucher' });
+      zone.addEventListener('click', () => toucher(id, rond));
+      s.append(zone);
+    }
+  }
+  return s;
+}
+
+/** Le bras de la leçon : plié (flexion) ou tendu (extension) ; le muscle contracté est gonflé. */
+function dessinBras(flexion: boolean): SVGSVGElement {
+  const s = svg('svg', { viewBox: '0 0 220 250', class: 'essai-bras' });
+  // L'os du bras, le coude, l'avant-bras.
+  s.append(svg('line', { x1: 80, y1: 20, x2: 80, y2: 140, class: 'os' }), svg('circle', { cx: 80, cy: 146, r: 9, class: 'coude' }));
+  s.append(flexion ? svg('line', { x1: 86, y1: 146, x2: 200, y2: 120, class: 'os' }) : svg('line', { x1: 82, y1: 154, x2: 92, y2: 240, class: 'os' }));
+  // Le biceps à l'avant (à droite), le triceps à l'arrière (à gauche).
+  const biceps = svg('ellipse', { cx: 100, cy: 80, rx: flexion ? 17 : 8, ry: flexion ? 40 : 52, class: `muscle${flexion ? ' contracte' : ''}` });
+  const triceps = svg('ellipse', { cx: 60, cy: 80, rx: flexion ? 8 : 17, ry: flexion ? 52 : 40, class: `muscle${flexion ? '' : ' contracte'}` });
+  s.append(biceps, triceps);
+  return s;
+}
+
 function visuel(v: Visuel): SVGSVGElement | HTMLElement {
+  if (v.sorte === 'segment') return dessinSegment(v.droite, v.points);
+  if (v.sorte === 'silhouette') return dessinSilhouette(v.marque);
+  if (v.sorte === 'bras') return dessinBras(v.flexion);
   if (v.sorte === 'parts') {
     const d = dessinParts(v.forme, v.n, v.colorees);
     if (v.theme) d.classList.add(v.theme);
@@ -233,6 +306,20 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
       });
       zone.append(plateau, somme, caisse, valider);
       maj();
+    } else if (q.type === 'toucher') {
+      const dessin = dessinSilhouette(undefined, (id, rond) => {
+        if (fait) return;
+        const ok = q.cibles.includes(id);
+        rond.classList.add(ok ? 'juste' : 'faux');
+        if (!ok) setTimeout(() => rond.classList.remove('faux'), 700);
+        juger(ok, id);
+        // Après deux erreurs, la bonne articulation s'allume.
+        if (fait && !ok) for (const c of q.cibles) dessin.querySelectorAll<SVGElement>('.articulation').forEach((r) => {
+          const [x, y] = POINTS_SILHOUETTE[c]!;
+          if (Number(r.getAttribute('cx')) === x && Number(r.getAttribute('cy')) === y) r.classList.add('marquee');
+        });
+      });
+      zone.append(dessin);
     } else {
       const colorees = new Set<number>();
       const dessin = dessinParts(q.forme, q.n, 0, (i, oui) => {
@@ -251,7 +338,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
     carte.replaceChildren(
       creer('p', 'essai-compte', remplir(T.commun.questionN, { n, total })),
       texteALire(q.enonce),
-      ...('visuel' in q && q.visuel ? [visuel(q.visuel)] : []),
+      ...('visuel' in q && q.visuel && q.type !== 'toucher' ? [visuel(q.visuel)] : []),
       zone,
       retour,
     );

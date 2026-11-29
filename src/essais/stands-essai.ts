@@ -14,7 +14,12 @@ export type Visuel =
   | { sorte: 'parts'; forme: 'disque' | 'barre'; n: number; colorees: number; theme?: 'pizza' | 'chocolat' }
   | { sorte: 'deux'; forme: 'disque' | 'barre'; a: { n: number; k: number }; b: { n: number; k: number } }
   | { sorte: 'collection'; n: number }
-  | { sorte: 'figure'; figure: Figure; tourne: number };
+  | { sorte: 'figure'; figure: Figure | AutreFigure; tourne: number }
+  | { sorte: 'segment'; droite: boolean; points: string[] }
+  | { sorte: 'silhouette'; marque?: string }
+  | { sorte: 'bras'; flexion: boolean };
+/** Des figures qui ne sont pas des polygones (lignes courbes). */
+export type AutreFigure = 'coeur' | 'arche';
 
 /** Le tableau de conversion à montrer dans le brouillon : la grandeur (ses colonnes), et les
  *  unités de la question, mises en couleur. */
@@ -33,7 +38,8 @@ export type QuestionBrute =
   | { type: 'nombre'; enonce: string; reponse: number; unite?: string; aide: string; visuel?: Visuel; tableau?: Tableau }
   | { type: 'choix'; enonce: string; choix: string[]; reponse: string; aide: string; visuel?: Visuel; tableau?: Tableau }
   | { type: 'argent'; enonce: string; montant: number; pieces: number[]; aide: string }
-  | { type: 'colorier'; enonce: string; forme: 'disque' | 'barre'; n: number; k: number; aide: string };
+  | { type: 'colorier'; enonce: string; forme: 'disque' | 'barre'; n: number; k: number; aide: string }
+  | { type: 'toucher'; enonce: string; cibles: string[]; aide: string; visuel: Visuel };
 
 /** Une question, et la compétence qu'elle travaille (« mesures.convertir.m-cm »). */
 export type Question = QuestionBrute & { competence: string };
@@ -511,13 +517,78 @@ function questionForme(hasard: Hasard, sorte: 'nom' | 'cotes' | 'anglesDroits', 
   return { type: 'nombre', enonce: sorte === 'cotes' ? T.formes.cotes : T.formes.anglesDroits, reponse: n, aide: remplir(sorte === 'cotes' ? T.formes.aideCotes : T.formes.aideAnglesDroits, { ...v, n }), visuel, detail: figure };
 }
 
+/** Les figures qui ont des côtés de même longueur (le rectangle : les côtés d'en face). */
+const COTES_EGAUX: Record<Figure, boolean> = { carre: true, rectangle: true, losange: true, triangle: false, triangleRectangle: false, cercle: false, pentagone: true, hexagone: true };
+const OUI_NON = (): string[] => [T.formes.oui, T.formes.non];
+
 export const formes: StandEssai = atelier({
   id: 'formes',
   titre: T.formes.titre,
   consigne: T.formes.consigne,
   brouillon: false,
-  melange: ['nom', 'nom', 'nom', 'cotes', 'anglesDroits', 'anglesDroits'],
+  // Les leçons M38 à M41 : décrire une figure (polygone, côtés, angles droits, côtés égaux), et
+  // la droite, le segment, le milieu. Le nom des figures revient quand on insiste dessus.
+  melange: ['polygone', 'cotes', 'anglesDroits', 'cotesEgaux', 'milieu', 'droiteSegment'],
   sortes: {
+    // Est-ce un polygone ? (une figure fermée formée de plusieurs segments)
+    polygone(hasard, _rang, niveau) {
+      const oui = hasard() < 0.5;
+      const figure: Figure | AutreFigure = oui ? parmi(hasard, FIGURES.filter((f) => f !== 'cercle')) : parmi(hasard, ['cercle', 'coeur', 'arche'] as const);
+      const tournee = niveau <= 1 ? 0 : niveau >= 3 ? 0.7 : 0.3;
+      return {
+        type: 'choix',
+        enonce: T.formes.polygone,
+        choix: OUI_NON(),
+        reponse: oui ? T.formes.oui : T.formes.non,
+        aide: oui ? T.formes.aidePolygoneOui : T.formes.aidePolygoneNon,
+        visuel: { sorte: 'figure', figure, tourne: hasard() < tournee ? parmi(hasard, [15, 30, -20]) : 0 },
+        detail: oui ? 'oui' : 'non',
+      };
+    },
+    // Possède-t-elle des côtés égaux ?
+    cotesEgaux(hasard, _rang, niveau) {
+      const figure = parmi(hasard, niveau <= 1 ? (['carre', 'rectangle', 'triangle', 'triangleRectangle'] as Figure[]) : FIGURES.filter((f) => f !== 'cercle'));
+      const oui = COTES_EGAUX[figure];
+      const d = T.formes.figures[figure];
+      return {
+        type: 'choix',
+        enonce: T.formes.cotesEgaux,
+        choix: OUI_NON(),
+        reponse: oui ? T.formes.oui : T.formes.non,
+        aide: remplir(oui ? T.formes.aideCotesEgauxOui : T.formes.aideCotesEgauxNon, { nom: d.nom, article: d.article }),
+        visuel: { sorte: 'figure', figure, tourne: 0 },
+        detail: figure,
+      };
+    },
+    // Le milieu d'un segment : AM = MB. Niveau 3 : aussi dans l'autre sens (AM donné, AB ?).
+    milieu(hasard, _rang, niveau) {
+      const moitie = entier(hasard, 1, niveau <= 1 ? 5 : 9);
+      const total = moitie * 2;
+      const inverse = niveau >= 3 && hasard() < 0.5;
+      const v = { total, moitie };
+      return {
+        type: 'nombre',
+        enonce: remplir(inverse ? T.formes.milieuInverse : T.formes.milieu, v),
+        reponse: inverse ? total : moitie,
+        unite: 'cm',
+        aide: remplir(T.formes.aideMilieu, v),
+        visuel: { sorte: 'segment', droite: false, points: ['A', 'M', 'B'] },
+        detail: inverse ? 'segment' : 'moitie',
+      };
+    },
+    // Une droite (sans fin) ou un segment (entre deux points) ?
+    droiteSegment(hasard) {
+      const droite = hasard() < 0.5;
+      return {
+        type: 'choix',
+        enonce: T.formes.droiteSegment,
+        choix: [T.formes.uneDroite, T.formes.unSegment],
+        reponse: droite ? T.formes.uneDroite : T.formes.unSegment,
+        aide: droite ? T.formes.aideDroite : T.formes.aideSegment,
+        visuel: { sorte: 'segment', droite, points: droite ? [] : ['A', 'B'] },
+        detail: droite ? 'droite' : 'segment',
+      };
+    },
     nom: (hasard, _rang, niveau) => questionForme(hasard, 'nom', niveau),
     cotes: (hasard, _rang, niveau) => questionForme(hasard, 'cotes', niveau),
     anglesDroits: (hasard, _rang, niveau) => questionForme(hasard, 'anglesDroits', niveau),
@@ -558,4 +629,71 @@ export const phrases: StandEssai = atelier({
   },
 });
 
-export const STANDS_ESSAI: readonly StandEssai[] = [monnaie, mesures, fractions, nombres, formes, phrases];
+// --- Le corps : les mouvements du corps (leçon de sciences) ------------------------------------
+
+/** Les articulations de la silhouette (comme sur la leçon) : chacune deux fois, à gauche et à droite. */
+export const ARTICULATIONS = ['epaule', 'coude', 'poignet', 'hanche', 'genou', 'cheville'] as const;
+export type Articulation = (typeof ARTICULATIONS)[number];
+const MOTS_CORPS = T.corps.mots as Record<string, { mot: string; definition: string }>;
+
+export const corps: StandEssai = atelier({
+  id: 'corps',
+  titre: T.corps.titre,
+  consigne: T.corps.consigne,
+  brouillon: false,
+  melange: ['placer', 'definition', 'muscle', 'nommer', 'definition', 'placer'],
+  sortes: {
+    // Touche le genou sur la silhouette.
+    placer(hasard) {
+      const a = parmi(hasard, ARTICULATIONS);
+      const d = (T.corps.articulations as Record<string, { nom: string; le: string; pieges: string[] }>)[a]!;
+      return { type: 'toucher', enonce: remplir(T.corps.placer, { le: d.le }), cibles: [`${a}-g`, `${a}-d`], aide: remplir(T.corps.aidePlacer, { le: d.le }), visuel: { sorte: 'silhouette' }, detail: a };
+    },
+    // Comment s'appelle cette articulation ? Le bon mot, et deux mots mal écrits (l'orthographe compte).
+    nommer(hasard, _rang, niveau) {
+      const a = parmi(hasard, ARTICULATIONS);
+      const d = (T.corps.articulations as Record<string, { nom: string; le: string; pieges: string[] }>)[a]!;
+      const choix = melanger(hasard, [d.nom, ...(niveau <= 1 ? melanger(hasard, ARTICULATIONS.filter((x) => x !== a)).slice(0, 2).map((x) => (T.corps.articulations as Record<string, { nom: string }>)[x]!.nom) : d.pieges.slice(0, 2))]);
+      return { type: 'choix', enonce: T.corps.nommer, choix, reponse: d.nom, aide: remplir(T.corps.aideNommer, { nom: d.nom }), visuel: { sorte: 'silhouette', marque: `${a}-${hasard() < 0.5 ? 'g' : 'd'}` }, detail: a };
+    },
+    // Flexion ou extension : quel muscle se contracte ? (ou : quel mouvement ?)
+    muscle(hasard) {
+      const flexion = hasard() < 0.5;
+      const mouvement = hasard() < 0.5;
+      if (mouvement)
+        return {
+          type: 'choix',
+          enonce: T.corps.mouvement,
+          choix: [T.corps.flexion, T.corps.extension],
+          reponse: flexion ? T.corps.flexion : T.corps.extension,
+          aide: flexion ? T.corps.aideFlexion : T.corps.aideExtension,
+          visuel: { sorte: 'bras', flexion },
+          detail: flexion ? 'flexion' : 'extension',
+        };
+      return {
+        type: 'choix',
+        enonce: flexion ? T.corps.contracteFlexion : T.corps.contracteExtension,
+        choix: [T.corps.biceps, T.corps.triceps],
+        reponse: flexion ? T.corps.biceps : T.corps.triceps,
+        aide: flexion ? T.corps.aideBiceps : T.corps.aideTriceps,
+        visuel: { sorte: 'bras', flexion },
+        detail: flexion ? 'biceps' : 'triceps',
+      };
+    },
+    // Les définitions de la leçon (à savoir par cœur) ; au niveau 3, aussi les types d'articulation.
+    definition(hasard, _rang, niveau) {
+      const types = T.corps.types as Array<{ question: string; reponse: string; aide: string }>;
+      if (niveau >= 3 && hasard() < 0.4) {
+        const q = parmi(hasard, types);
+        return { type: 'choix', enonce: q.question, choix: melanger(hasard, [T.corps.charniere, T.corps.rotule, T.corps.pivot]), reponse: q.reponse, aide: q.aide, detail: 'types' };
+      }
+      const cles = Object.keys(MOTS_CORPS);
+      const cle = parmi(hasard, niveau <= 1 ? cles.filter((c) => ['muscle', 'squelette', 'articulation'].includes(c)) : cles);
+      const m = MOTS_CORPS[cle]!;
+      const autres = melanger(hasard, cles.filter((c) => c !== cle)).slice(0, 2).map((c) => MOTS_CORPS[c]!.mot);
+      return { type: 'choix', enonce: remplir(T.corps.definition, { definition: m.definition }), choix: melanger(hasard, [m.mot, ...autres]), reponse: m.mot, aide: remplir(T.corps.aideDefinition, { definition: m.definition, mot: m.mot }), detail: cle };
+    },
+  },
+});
+
+export const STANDS_ESSAI: readonly StandEssai[] = [monnaie, mesures, fractions, nombres, formes, phrases, corps];

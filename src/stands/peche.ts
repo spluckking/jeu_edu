@@ -1,7 +1,7 @@
 // La pêche aux canards : une phrase à trou, deux canards portent chacun un mot ;
 // on pêche celui qui complète la phrase (a / à, et / est, on / ont, son / sont).
 
-import { genererHomophone, verifierHomophone, type QuestionHomophone } from '../exercices/homophones.ts';
+import { genererHomophone, verifierHomophone, type Paire, type QuestionHomophone } from '../exercices/homophones.ts';
 import { remplir, type Noms } from '../histoire/lecture.ts';
 import { melanger } from '../memoire/moteur.ts';
 import { dire } from '../son/voix.ts';
@@ -10,6 +10,8 @@ import { caseReponse, type JeuDeStand } from './stand.ts';
 export interface SourcePeche {
   niveau(): number;
   noms(): Noms;
+  /** Les paires des devoirs de la semaine, sur lesquelles insister. */
+  prioritaires?(): Paire[];
 }
 
 const CANARD =
@@ -67,7 +69,7 @@ export function creerPeche(source: SourcePeche): JeuDeStand {
     touchePhysique: () => null,
     saisir: (_s, touche) => touche,
     preparer() {
-      courante = genererHomophone(source.niveau(), Math.random);
+      courante = genererHomophone(source.niveau(), Math.random, source.prioritaires?.() ?? []);
       remplirClavier();
     },
     afficher(_e, saisie, etat) {

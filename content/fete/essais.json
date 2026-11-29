@@ -185,6 +185,51 @@
       ]
     }
   },
+  "corps": {
+    "titre": "Le stand du corps",
+    "consigne": "Les os, les muscles et les articulations : comment ton corps peut bouger.",
+    "placer": "Touche {le} sur la silhouette.",
+    "aidePlacer": "Regarde bien la silhouette : {le} est ici, en jaune.",
+    "nommer": "Comment s’appelle l’articulation en jaune ? Attention à l’orthographe !",
+    "aideNommer": "C’est {nom}, écrit comme ça : {nom}.",
+    "articulations": {
+      "epaule": { "nom": "l’épaule", "le": "l’épaule", "pieges": ["l’épôle", "l’épaul"] },
+      "coude": { "nom": "le coude", "le": "le coude", "pieges": ["le coud", "le coute"] },
+      "poignet": { "nom": "le poignet", "le": "le poignet", "pieges": ["le pognet", "le poigné"] },
+      "hanche": { "nom": "la hanche", "le": "la hanche", "pieges": ["la anche", "la hanch"] },
+      "genou": { "nom": "le genou", "le": "le genou", "pieges": ["le jenou", "le genout"] },
+      "cheville": { "nom": "la cheville", "le": "la cheville", "pieges": ["la chevile", "la cheviye"] }
+    },
+    "mouvement": "Le bras fait-il une flexion ou une extension ?",
+    "flexion": "une flexion",
+    "extension": "une extension",
+    "aideFlexion": "C’est une flexion : la main se rapproche de l’épaule, le coude se plie.",
+    "aideExtension": "C’est une extension : la main s’éloigne de l’épaule, le coude se déplie.",
+    "contracteFlexion": "Le bras se plie (flexion). Quel muscle se contracte ?",
+    "contracteExtension": "Le bras se déplie (extension). Quel muscle se contracte ?",
+    "biceps": "le biceps",
+    "triceps": "le triceps",
+    "aideBiceps": "Pour plier le coude, le biceps (à l’avant du bras) se contracte et le triceps se relâche.",
+    "aideTriceps": "Pour déplier le coude, le triceps (à l’arrière du bras) se contracte et le biceps se relâche.",
+    "definition": "« {definition} » : quel est ce mot ?",
+    "aideDefinition": "{definition} : c’est {mot}.",
+    "mots": {
+      "muscle": { "mot": "un muscle", "definition": "Partie du corps qui peut se contracter et tirer sur un os" },
+      "squelette": { "mot": "le squelette", "definition": "Ensemble des os du corps, de la tête jusqu’aux pieds" },
+      "articulation": { "mot": "une articulation", "definition": "Endroit où plusieurs os se rejoignent, comme le coude" },
+      "tendon": { "mot": "un tendon", "definition": "Lien solide qui attache un muscle à un os" },
+      "flexion": { "mot": "la flexion", "definition": "Mouvement qui plie, par exemple quand tu portes une cuillère à ta bouche" },
+      "extension": { "mot": "l’extension", "definition": "Mouvement qui déplie, comme quand tu tends le bras" }
+    },
+    "charniere": "une charnière",
+    "rotule": "une rotule",
+    "pivot": "un pivot",
+    "types": [
+      { "question": "Au coude, quelle est l’articulation, pour plier et déplier ?", "reponse": "une charnière", "aide": "Au coude, c’est une charnière : comme une porte sur ses gonds." },
+      { "question": "À l’épaule, quelle est l’articulation ?", "reponse": "une rotule", "aide": "À l’épaule, c’est une rotule : le haut de l’os du bras est arrondi comme une boule." },
+      { "question": "Un os de l’avant-bras tourne autour de l’autre. Quelle articulation permet ça ?", "reponse": "un pivot", "aide": "Des articulations appelées pivots permettent cette rotation." }
+    ]
+  },
   "nombres": {
     "titre": "Le stand des grands nombres",
     "consigne": "Les nombres jusqu’à 10 000.",
@@ -205,12 +250,28 @@
   },
   "formes": {
     "titre": "Le stand des formes",
-    "consigne": "Les carrés, les rectangles, les triangles…",
+    "consigne": "Les polygones, les côtés, les angles droits, les segments et leur milieu.",
     "nom": "Comment s’appelle cette figure ?",
     "aideNom": "C’est {article} {nom} : {pourquoi}",
     "cotes": "Combien de côtés a cette figure ?",
     "aideCotes": "{article} {nom} a {n} côtés.",
     "anglesDroits": "Combien d’angles droits a cette figure ?",
+    "oui": "Oui",
+    "non": "Non",
+    "polygone": "Est-ce que cette figure est un polygone ?",
+    "aidePolygoneOui": "Oui : c’est une figure fermée formée de plusieurs segments.",
+    "aidePolygoneNon": "Non : un polygone est une figure fermée formée de plusieurs segments. Celle-ci a des lignes courbes.",
+    "cotesEgaux": "Est-ce que cette figure possède des côtés égaux ?",
+    "aideCotesEgauxOui": "Oui : {article} {nom} a des côtés de la même longueur.",
+    "aideCotesEgauxNon": "Non : les côtés de ce {nom} ont des longueurs différentes.",
+    "milieu": "Le segment AB mesure {total} cm. M est le milieu du segment AB. Combien mesure AM ?",
+    "milieuInverse": "M est le milieu du segment AB. AM mesure {moitie} cm. Combien mesure AB ?",
+    "aideMilieu": "Le milieu coupe le segment en deux parties égales : AM = MB = {moitie} cm, et AB = {total} cm.",
+    "droiteSegment": "Est-ce une droite ou un segment ?",
+    "uneDroite": "une droite",
+    "unSegment": "un segment",
+    "aideDroite": "C’est une droite : elle ne s’arrête jamais, on peut la prolonger à l’infini.",
+    "aideSegment": "C’est un segment : un morceau de droite entre deux points, ses extrémités. On peut le mesurer.",
     "aideAnglesDroits": "{article} {nom} a {n} angle(s) droit(s).",
     "figures": {
       "carre": {

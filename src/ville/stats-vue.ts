@@ -24,12 +24,32 @@ function ligne(c: string, s: Stat, classe: string): HTMLTableRowElement {
   return tr;
 }
 
-export function ouvrirStats(journal: readonly Reponse[], jour: Jour, prog: Programme): Promise<void> {
+/** Les 3 exercices de la fête aujourd'hui (voir fete-du-jour.ts). */
+export interface FeteDuJour {
+  exercices: Array<{ exercice: string; stand: string; raison: string }>;
+  niveaux: Record<string, number>;
+}
+
+export function ouvrirStats(journal: readonly Reponse[], jour: Jour, prog: Programme, fete: FeteDuJour | null = null): Promise<void> {
   return new Promise((fini) => {
     const f = creer('div', 'exercice-fond propositions-fond');
     const s = creer('section', 'exercice propositions stats');
     const stats = statistiques(journal, jour);
     s.append(creer('p', 'exercice-titre', T.titre), creer('p', 'proposition-petit', T.aide));
+
+    // La fête aujourd'hui : les 3 exercices, pourquoi ils ont été choisis, et le niveau des ateliers.
+    s.append(creer('h3', '', T.fete));
+    if (!fete) s.append(creer('p', 'proposition-texte', T.feteInconnue));
+    else {
+      const l = creer('ul', 'stats-liste');
+      const STANDS = T.stands as Record<string, string>;
+      const RAISONS = T.raisons as Record<string, string>;
+      for (const e of fete.exercices) {
+        const niveau = e.exercice in fete.niveaux ? ` (${T.niveau.replace('{n}', String(fete.niveaux[e.exercice]))})` : '';
+        l.append(creer('li', '', `${nomDe(e.exercice)}${niveau} : ${STANDS[e.stand] ?? e.stand}. ${RAISONS[e.raison] ?? ''}`));
+      }
+      s.append(l);
+    }
 
     // Le programme de la semaine.
     const semaine = prog.semaines.find((x) => x.valide && x.lundi === lundiDe(jour));

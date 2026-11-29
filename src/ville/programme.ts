@@ -25,6 +25,8 @@ export interface SemaineProgramme {
   valide: boolean;
   /** Les stands qui prennent un atelier cette semaine. */
   ateliers: Partial<Record<IdStand, IdAtelier>>;
+  /** Les exercices habituels qui font aussi partie des devoirs (« homophones », « tables »…). */
+  exercices?: string[];
   /** Les compétences des devoirs (« mesures.convertir », « phrases.pluriel »). */
   focus: string[];
 }
