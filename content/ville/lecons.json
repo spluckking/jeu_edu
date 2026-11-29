@@ -2,7 +2,10 @@
   "_lisez-moi": "La leçon du jour, dans la Gazette : une carte par jour (la moins récemment lue d'abord), reprise des leçons de la classe (photos du parent), sans rien ajouter. matiere : histoire ou sciences. questions : 3 choix, la bonne réponse en premier, indice = rang de la phrase qui contient la réponse. valide=false : textes à relire (A_VALIDER.md, point 32).",
   "valide": false,
   "rubrique": "La leçon du jour",
-  "matieres": { "histoire": "Histoire", "sciences": "Sciences" },
+  "matieres": {
+    "histoire": "Histoire",
+    "sciences": "Sciences"
+  },
   "lecons": [
     {
       "id": "revolution-date",
@@ -14,8 +17,24 @@
         "Le roi qui gouverne en 1789 s’appelle Louis XVI (Louis 16)."
       ],
       "questions": [
-        { "question": "Quelle est la date de la Révolution française ?", "choix": ["le 14 juillet 1789", "le 14 juillet 1889", "le 1er janvier 1789"], "indice": 1 },
-        { "question": "Comment s’appelle le roi qui gouverne en 1789 ?", "choix": ["Louis XVI", "Louis XIV", "Louis IX"], "indice": 3 }
+        {
+          "question": "Quelle est la date de la Révolution française ?",
+          "choix": [
+            "le 14 juillet 1789",
+            "le 14 juillet 1889",
+            "le 1er janvier 1789"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Comment s’appelle le roi qui gouverne en 1789 ?",
+          "choix": [
+            "Louis XVI",
+            "Louis XIV",
+            "Louis IX"
+          ],
+          "indice": 3
+        }
       ]
     },
     {
@@ -28,8 +47,24 @@
         "Il veut plus de liberté !"
       ],
       "questions": [
-        { "question": "Que veut le peuple ?", "choix": ["plus de liberté", "un roi plus fort", "moins de fêtes"], "indice": 3 },
-        { "question": "Le peuple veut que le roi ait…", "choix": ["moins de pouvoir", "plus de pouvoir", "plus de châteaux"], "indice": 1 }
+        {
+          "question": "Que veut le peuple ?",
+          "choix": [
+            "plus de liberté",
+            "un roi plus fort",
+            "moins de fêtes"
+          ],
+          "indice": 3
+        },
+        {
+          "question": "Le peuple veut que le roi ait…",
+          "choix": [
+            "moins de pouvoir",
+            "plus de pouvoir",
+            "plus de châteaux"
+          ],
+          "indice": 1
+        }
       ]
     },
     {
@@ -41,8 +76,24 @@
         "Dans le calendrier, à la date du 14 juillet, on voit écrit « Fête nationale »."
       ],
       "questions": [
-        { "question": "Qu’est-ce qui est écrit dans le calendrier le 14 juillet ?", "choix": ["Fête nationale", "Fête des pères", "Jour de l’an"], "indice": 2 },
-        { "question": "Aujourd’hui, le 14 juillet est une journée de…", "choix": ["fête", "conflit", "travail"], "indice": 1 }
+        {
+          "question": "Qu’est-ce qui est écrit dans le calendrier le 14 juillet ?",
+          "choix": [
+            "Fête nationale",
+            "Fête des pères",
+            "Jour de l’an"
+          ],
+          "indice": 2
+        },
+        {
+          "question": "Aujourd’hui, le 14 juillet est une journée de…",
+          "choix": [
+            "fête",
+            "conflit",
+            "travail"
+          ],
+          "indice": 1
+        }
       ]
     },
     {
@@ -55,8 +106,24 @@
         "La Révolution française, c’est aussi le début du temps des conflits."
       ],
       "questions": [
-        { "question": "Quelle époque commence avec la Révolution française ?", "choix": ["l’époque contemporaine", "la Préhistoire", "l’Antiquité"], "indice": 1 },
-        { "question": "Sommes-nous encore dans l’époque contemporaine ?", "choix": ["oui, encore aujourd’hui", "non, elle est finie", "elle n’a pas commencé"], "indice": 2 }
+        {
+          "question": "Quelle époque commence avec la Révolution française ?",
+          "choix": [
+            "l’époque contemporaine",
+            "la Préhistoire",
+            "l’Antiquité"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Sommes-nous encore dans l’époque contemporaine ?",
+          "choix": [
+            "oui, encore aujourd’hui",
+            "non, elle est finie",
+            "elle n’a pas commencé"
+          ],
+          "indice": 2
+        }
       ]
     },
     {
@@ -69,8 +136,24 @@
         "Par exemple, pour 1850 : 1 + 1 = 2. C’est le 2e millénaire."
       ],
       "questions": [
-        { "question": "En quel millénaire est l’année 1850 ?", "choix": ["le 2e millénaire", "le 1er millénaire", "le 18e millénaire"], "indice": 3 },
-        { "question": "En quel millénaire est l’année 1789 ?", "choix": ["le 2e millénaire", "le 1er millénaire", "le 17e millénaire"], "indice": 2 }
+        {
+          "question": "En quel millénaire est l’année 1850 ?",
+          "choix": [
+            "le 2e millénaire",
+            "le 1er millénaire",
+            "le 18e millénaire"
+          ],
+          "indice": 3
+        },
+        {
+          "question": "En quel millénaire est l’année 1789 ?",
+          "choix": [
+            "le 2e millénaire",
+            "le 1er millénaire",
+            "le 17e millénaire"
+          ],
+          "indice": 2
+        }
       ]
     },
     {
@@ -82,8 +165,24 @@
         "Comme une porte sur ses gonds, l’avant-bras fait un aller-retour autour du même axe."
       ],
       "questions": [
-        { "question": "Quelle articulation y a-t-il au coude ?", "choix": ["une charnière", "une rotule", "un pivot"], "indice": 1 },
-        { "question": "L’avant-bras bouge comme…", "choix": ["une porte sur ses gonds", "une roue qui tourne", "une balle qui rebondit"], "indice": 2 }
+        {
+          "question": "Quelle articulation y a-t-il au coude ?",
+          "choix": [
+            "une charnière",
+            "une rotule",
+            "un pivot"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "L’avant-bras bouge comme…",
+          "choix": [
+            "une porte sur ses gonds",
+            "une roue qui tourne",
+            "une balle qui rebondit"
+          ],
+          "indice": 2
+        }
       ]
     },
     {
@@ -96,8 +195,24 @@
         "Il bouge dans un creux de l’omoplate."
       ],
       "questions": [
-        { "question": "Quelle articulation y a-t-il à l’épaule ?", "choix": ["une rotule", "une charnière", "un pivot"], "indice": 1 },
-        { "question": "Le haut de l’os du bras est arrondi comme…", "choix": ["une boule", "un carré", "une étoile"], "indice": 2 }
+        {
+          "question": "Quelle articulation y a-t-il à l’épaule ?",
+          "choix": [
+            "une rotule",
+            "une charnière",
+            "un pivot"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Le haut de l’os du bras est arrondi comme…",
+          "choix": [
+            "une boule",
+            "un carré",
+            "une étoile"
+          ],
+          "indice": 2
+        }
       ]
     },
     {
@@ -109,8 +224,24 @@
         "Des articulations appelées pivots permettent cette rotation."
       ],
       "questions": [
-        { "question": "Que fait un os de l’avant-bras ?", "choix": ["il tourne autour de l’autre", "il se plie en deux", "il devient plus long"], "indice": 1 },
-        { "question": "Comment s’appellent les articulations qui permettent de tourner ?", "choix": ["des pivots", "des charnières", "des tendons"], "indice": 2 }
+        {
+          "question": "Que fait un os de l’avant-bras ?",
+          "choix": [
+            "il tourne autour de l’autre",
+            "il se plie en deux",
+            "il devient plus long"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Comment s’appellent les articulations qui permettent de tourner ?",
+          "choix": [
+            "des pivots",
+            "des charnières",
+            "des tendons"
+          ],
+          "indice": 2
+        }
       ]
     },
     {
@@ -124,8 +255,24 @@
         "Les tendons relient les muscles aux os."
       ],
       "questions": [
-        { "question": "Qu’est-ce qui relie les muscles aux os ?", "choix": ["les tendons", "les articulations", "le squelette"], "indice": 4 },
-        { "question": "Que forment les os ?", "choix": ["le squelette", "les muscles", "les tendons"], "indice": 1 }
+        {
+          "question": "Qu’est-ce qui relie les muscles aux os ?",
+          "choix": [
+            "les tendons",
+            "les articulations",
+            "le squelette"
+          ],
+          "indice": 4
+        },
+        {
+          "question": "Que forment les os ?",
+          "choix": [
+            "le squelette",
+            "les muscles",
+            "les tendons"
+          ],
+          "indice": 1
+        }
       ]
     },
     {
@@ -137,8 +284,176 @@
         "L’extension déplie le coude, comme quand tu tends le bras."
       ],
       "questions": [
-        { "question": "Quel mouvement plie le coude ?", "choix": ["la flexion", "l’extension", "la rotation"], "indice": 1 },
-        { "question": "Quand tu tends le bras, c’est…", "choix": ["une extension", "une flexion", "une rotation"], "indice": 2 }
+        {
+          "question": "Quel mouvement plie le coude ?",
+          "choix": [
+            "la flexion",
+            "l’extension",
+            "la rotation"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Quand tu tends le bras, c’est…",
+          "choix": [
+            "une extension",
+            "une flexion",
+            "une rotation"
+          ],
+          "indice": 2
+        }
+      ]
+    },
+    {
+      "id": "squelette-soutien",
+      "matiere": "sciences",
+      "titre": "Des os pour soutenir le corps",
+      "phrases": [
+        "Ton squelette est formé de tous tes os.",
+        "Ils soutiennent ton corps.",
+        "Certains os protègent aussi des organes. Ton crâne protège ton cerveau."
+      ],
+      "questions": [
+        {
+          "question": "Que protège ton crâne ?",
+          "choix": [
+            "ton cerveau",
+            "ton genou",
+            "ton coude"
+          ],
+          "indice": 3
+        },
+        {
+          "question": "Ton squelette est formé de tous tes…",
+          "choix": [
+            "os",
+            "muscles",
+            "tendons"
+          ],
+          "indice": 1
+        }
+      ]
+    },
+    {
+      "id": "cerveau-muscles",
+      "matiere": "sciences",
+      "titre": "Les mouvements du corps",
+      "phrases": [
+        "Le cerveau donne des ordres, mais ce sont les muscles qui permettent de faire bouger le squelette.",
+        "Les muscles tirent sur les os, qui pivotent au niveau des articulations.",
+        "Les muscles sont reliés aux os par les tendons."
+      ],
+      "questions": [
+        {
+          "question": "Qui donne des ordres ?",
+          "choix": [
+            "le cerveau",
+            "les os",
+            "les tendons"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Les muscles sont reliés aux os par…",
+          "choix": [
+            "les tendons",
+            "les articulations",
+            "le crâne"
+          ],
+          "indice": 3
+        }
+      ]
+    },
+    {
+      "id": "biceps-triceps",
+      "matiere": "sciences",
+      "titre": "Le biceps et le triceps",
+      "phrases": [
+        "Le biceps est à l’avant du bras, le triceps à l’arrière.",
+        "Pour plier le coude (flexion), le biceps se contracte et le triceps se relâche.",
+        "Pour déplier le coude (extension), le triceps se contracte et le biceps se relâche.",
+        "On dit que le biceps et le triceps sont des muscles antagonistes."
+      ],
+      "questions": [
+        {
+          "question": "Quand tu plies le coude, quel muscle se contracte ?",
+          "choix": [
+            "le biceps",
+            "le triceps",
+            "le crâne"
+          ],
+          "indice": 2
+        },
+        {
+          "question": "Le biceps et le triceps sont des muscles…",
+          "choix": [
+            "antagonistes",
+            "cassés",
+            "immobiles"
+          ],
+          "indice": 4
+        }
+      ]
+    },
+    {
+      "id": "muscle-mouvement",
+      "matiere": "sciences",
+      "titre": "Du muscle au mouvement",
+      "phrases": [
+        "Un tendon attache un muscle à un os.",
+        "Quand le biceps se contracte pour plier le coude, il se raccourcit.",
+        "Il tire, par son tendon, sur un os de l’avant-bras. L’avant-bras pivote au coude.",
+        "Pour déplier le coude en poussant une porte, le triceps se contracte."
+      ],
+      "questions": [
+        {
+          "question": "Quand le biceps se contracte, il…",
+          "choix": [
+            "se raccourcit",
+            "s’allonge",
+            "disparaît"
+          ],
+          "indice": 2
+        },
+        {
+          "question": "Pour pousser une porte, quel muscle se contracte ?",
+          "choix": [
+            "le triceps",
+            "le biceps",
+            "le tendon"
+          ],
+          "indice": 4
+        }
+      ]
+    },
+    {
+      "id": "articulations-corps",
+      "matiere": "sciences",
+      "titre": "Où sont mes articulations ?",
+      "phrases": [
+        "Une articulation est un endroit où des os se rejoignent.",
+        "Au genou, elle permet de plier la jambe. À l’épaule, tu peux aussi faire tourner ton bras.",
+        "Sur la silhouette : l’épaule, le coude, le poignet, la hanche, le genou, la cheville."
+      ],
+      "questions": [
+        {
+          "question": "Une articulation, c’est un endroit où…",
+          "choix": [
+            "des os se rejoignent",
+            "un muscle se repose",
+            "le sang s’arrête"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Quelle articulation permet de plier la jambe ?",
+          "choix": [
+            "le genou",
+            "le poignet",
+            "le coude"
+          ],
+          "indice": 2
+        }
       ]
     }
   ]
