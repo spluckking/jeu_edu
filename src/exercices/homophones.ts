@@ -74,8 +74,9 @@ export function pairesDuNiveau(niveau: number): Paire[] {
   return n >= 3 ? ['a', 'et', 'on', 'son'] : n >= 2 ? ['a', 'et', 'on'] : ['a', 'et'];
 }
 
-export function genererHomophone(niveau: number, hasard: Hasard): QuestionHomophone {
-  const paires = pairesDuNiveau(niveau);
+/** prioritaires : les paires des devoirs (« a » pour a / à) ; une question sur deux porte dessus. */
+export function genererHomophone(niveau: number, hasard: Hasard, prioritaires: readonly Paire[] = []): QuestionHomophone {
+  const paires = prioritaires.length && hasard() < 0.5 ? [...prioritaires] : pairesDuNiveau(niveau);
   const paire = paires[Math.floor(hasard() * paires.length)] ?? 'a';
   const liste = PHRASES[paire];
   const rang = Math.floor(hasard() * liste.length);

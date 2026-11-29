@@ -263,6 +263,85 @@ svg.essai-figure {
   font-weight: 700;
 }
 
+/* La droite et le segment. */
+svg.essai-segment {
+  flex: none;
+  width: min(420px, 86vw);
+  height: auto;
+}
+.essai-segment .trait {
+  stroke: var(--encre);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.essai-segment .nom-point {
+  fill: var(--encre);
+  font: 700 22px var(--police);
+}
+
+/* Le pantin de la leçon, ses articulations en ronds. */
+svg.essai-silhouette {
+  flex: none;
+  width: min(280px, 60vw);
+  height: auto;
+  max-height: 50vh;
+}
+.essai-silhouette .corps {
+  fill: #e9e2d6;
+  stroke: var(--encre);
+  stroke-width: 2.5;
+}
+.essai-silhouette .membre {
+  stroke: #cfc6b6;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.essai-silhouette .articulation {
+  fill: #fff;
+  stroke: var(--encre);
+  stroke-width: 2.5;
+}
+.essai-silhouette .articulation.marquee {
+  fill: var(--jaune);
+  stroke-width: 3.5;
+}
+.essai-silhouette .articulation.juste {
+  fill: var(--vert);
+}
+.essai-silhouette .articulation.faux {
+  fill: var(--rouge);
+}
+.essai-silhouette .zone-toucher {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* Le bras : l'os, le coude, les deux muscles (celui qui se contracte est gonflé et foncé). */
+svg.essai-bras {
+  flex: none;
+  width: min(260px, 56vw);
+  height: auto;
+  max-height: 46vh;
+}
+.essai-bras .os {
+  stroke: #cfc6b6;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.essai-bras .coude {
+  fill: #fff;
+  stroke: var(--encre);
+  stroke-width: 2.5;
+}
+.essai-bras .muscle {
+  fill: #f2b8b0;
+  stroke: #a2453a;
+  stroke-width: 2;
+}
+.essai-bras .muscle.contracte {
+  fill: #c9473a;
+}
+
 /* Des bonbons à partager. */
 svg.essai-bonbons {
   flex: none;

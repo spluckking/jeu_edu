@@ -29,6 +29,7 @@ import { confiserie } from '../stands/confiserie.ts';
 import { creerDefis } from '../stands/defis.ts';
 import { creerHorloge } from '../stands/horloge.ts';
 import { creerPeche } from '../stands/peche.ts';
+import type { Paire } from '../exercices/homophones.ts';
 import type { JeuDeStand } from '../stands/stand.ts';
 import { confettis } from '../ui/confettis.ts';
 import fete from '../../content/ville/fete.json';
@@ -179,6 +180,7 @@ function exercicesFete(): ExerciceDuJour[] {
   if (revisions(jeux.confiserie).semaine.length) devoirs.push('mots');
   if (revisions(jeux.chamboule).semaine.length) devoirs.push('tables');
   for (const a of Object.values(semaine?.ateliers ?? {})) if (a) devoirs.push(a);
+  for (const x of semaine?.exercices ?? []) devoirs.push(x as IdExercice);
   const possibles: IdExercice[] = [
     ...(ontDuTravail('chamboule') ? (['tables'] as const) : []),
     ...(ontDuTravail('confiserie') ? (['mots'] as const) : []),
@@ -722,7 +724,15 @@ export async function installerFete(c: ContexteFete): Promise<void> {
       ],
     }),
     horloge: creerHorloge({ niveau: () => sauvegarde.niveauHorloge.niveau }),
-    peche: creerPeche({ niveau: () => sauvegarde.niveauPeche.niveau, noms: () => sauvegarde.forains }),
+    peche: creerPeche({
+      niveau: () => sauvegarde.niveauPeche.niveau,
+      noms: () => sauvegarde.forains,
+      // Les paires des devoirs de la semaine (« homophones.a » : a / à).
+      prioritaires: () => {
+        const semaine = programme.semaines.find((s) => s.valide && s.lundi === lundiDe(aujourdhui()));
+        return (semaine?.focus ?? []).filter((f) => f.startsWith('homophones.')).map((f) => f.split('.')[1] as Paire);
+      },
+    }),
   };
   // Le grand défi : des problèmes du même générateur que les défis, au niveau de l'enfant.
   epreuve = {
