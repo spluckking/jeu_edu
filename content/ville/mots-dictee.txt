@@ -1,3 +1,30 @@
+# Dictée n°6 : La chambre
+une chambre | Ma chambre est au premier étage.
+le meuble | Ce meuble en bois range mes jouets.
+la chaise | Je pose mon pull sur la chaise.
+le lit | Le soir, je lis dans mon lit.
+une table | Il y a une lampe sur la table.
+une couverture | La couverture bleue me tient chaud.
+peindre | Nous allons peindre les murs en vert.
+pauvre | Le pauvre chat a froid dehors.
+simple | Ranger sa chambre, c'est simple !
+donc | Il pleut, donc je reste dans ma chambre.
+chez | Ce soir, je dors chez ma grand-mère.
+lui | Ce vélo est à lui.
+peu | Il y a peu de place sous le lit.
+avec | Je joue avec mon chat sur le tapis.
+un miroir | Je me regarde dans le miroir.
+la gauche | Le lit est sur la gauche de la chambre.
+une serviette | Je prends une serviette pour me sécher.
+à côté de | La lampe est à côté de mon lit.
+se laver | Il faut se laver les mains avant de manger.
+accrocher | Je vais accrocher mon dessin au mur.
+il y a | Il y a des livres sur l'étagère.
+sur | Mon chat dort sur le lit.
+pour | J'ai un coffre pour ranger mes jouets.
+juste | Le bureau est juste sous la fenêtre.
+
+# Les anciens mots (semaines passées), qui reviennent dans la révision
 # Dictée n°5 : La Préhistoire
 la Préhistoire | Pendant la Préhistoire, les hommes vivaient dans des grottes.
 un homme | Un homme allume un feu devant la grotte.
@@ -22,8 +49,6 @@ la grotte | La famille dort au fond de la grotte.
 dessiner | Il aime dessiner des animaux sur les murs.
 encore | Ce dessin est encore visible aujourd'hui.
 mais | Le mammouth est fort, mais les chasseurs sont malins.
-
-# Les anciens mots (semaines passées), qui reviennent dans la révision
 la jungle | Le tigre se cache dans la jungle.
 une fleur | Une fleur rouge pousse au pied de l'arbre.
 une feuille | Une grande feuille tombe de l'arbre.

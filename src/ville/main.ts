@@ -48,6 +48,8 @@ import { avecPrenom, retenirPrenomEcrit } from './prenom-ecrit.ts';
 import { choisirPhoto, lirePhoto, type IdPhoto } from './photos.ts';
 import { ecrituresDuSoir, statistiquesDictee, testerLesVoix } from './dictee-parent.ts';
 import { corrigerEssai, revisionDuJour, type EtatDictee } from '../dictee/etat.ts';
+import { installerListeDeLaSemaine } from '../dictee/liste-semaine.ts';
+import listeDicteeDuJeu from '../../content/ville/mots-dictee.txt?raw';
 import { voirPhoto } from './photo-vue.ts';
 import { ajouterALEchange, echanger, installerParent } from './parent-ville.ts';
 import { apresEnvoi, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
@@ -845,6 +847,14 @@ const heros: Heros = glbEnfant
       peau: 0xfadcc6,
     });
 const etat = await chargerEtat();
+// La liste de dictée de la semaine arrive avec le jeu (MiniVille remplace Dictée-Blocs).
+{
+  const installee = installerListeDeLaSemaine(etat.dictee, listeDicteeDuJeu, aujourdhuiVille());
+  if (installee !== etat.dictee) {
+    etat.dictee = installee;
+    void sauverEtat(etat);
+  }
+}
 heros.racine.position.set(etat.position.x, 0.06, etat.position.z);
 retenirPrenomEcrit(etat.prenom);
 /** L'enfant est dans sa maison (il y était peut-être en quittant le jeu). */

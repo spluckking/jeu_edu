@@ -30,6 +30,8 @@ export interface EtatDictee {
   aRevoir: Array<{ w: string; ecriture: string; jour: Jour }>;
   /** Le jour de la dernière préparation du rêve déjà appliquée. */
   retourLu?: string;
+  /** Le titre de la dernière liste arrivée avec le jeu (voir liste-semaine.ts), installée une fois. */
+  listeInstallee?: string;
 }
 
 export function dicteeNeuve(): EtatDictee {
