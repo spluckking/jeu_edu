@@ -7,7 +7,7 @@ import { bouton as touche } from '../stands/stand.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
-import { euros, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
+import { euros, VILLES_CARTE, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributs: Record<string, string | number>): SVGElementTagNameMap[K] => {
@@ -127,7 +127,7 @@ export function dessinSilhouette(marque?: string, toucher?: (id: string, rond: S
     membre(`genou-${c}`, `cheville-${c}`);
   }
   for (const [id, [x, y]] of Object.entries(P)) {
-    const rond = svg('circle', { cx: x, cy: y, r: 7, class: `articulation${id === marque ? ' marquee' : ''}` });
+    const rond = svg('circle', { cx: x, cy: y, r: 7, class: `articulation${id === marque ? ' marquee' : ''}`, 'data-id': id });
     s.append(rond);
     if (toucher) {
       // Une zone plus grande que le rond, pour le doigt.
@@ -152,7 +152,36 @@ function dessinBras(flexion: boolean): SVGSVGElement {
   return s;
 }
 
+/** Le contour de la France (longitude, latitude), simplifié, et la Corse. */
+const FRANCE: Array<[number, number]> = [
+  [2.5, 51.1], [4.2, 50.1], [4.8, 50.0], [6.2, 49.5], [8.2, 49.0], [7.6, 47.6], [6.9, 47.4], [6.1, 46.4], [7.0, 45.9], [6.6, 45.1],
+  [7.7, 44.2], [7.5, 43.8], [6.0, 43.1], [4.6, 43.4], [3.1, 43.1], [3.1, 42.4], [1.7, 42.5], [-1.8, 43.4], [-1.5, 43.7], [-1.25, 44.6], [-1.1, 45.6], [-1.2, 46.2], [-2.2, 47.1],
+  [-2.5, 47.3], [-4.7, 47.9], [-4.6, 48.6], [-3.0, 48.8], [-1.6, 48.6], [-1.9, 49.7], [-1.2, 49.4], [0.2, 49.5], [1.5, 50.1], [1.6, 50.9],
+];
+const CORSE: Array<[number, number]> = [[9.4, 43.0], [9.6, 42.2], [9.2, 41.4], [8.6, 41.9], [8.7, 42.6]];
+const projeter = ([lon, lat]: [number, number]): [number, number] => [(lon + 5.2) * 0.69 * 32, (51.6 - lat) * 32];
+
+/** La carte de France de la leçon : les 7 villes en points ; marque : celle à montrer en jaune ;
+ *  toucher : on touche une ville (ses points ne portent pas de nom). */
+export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGElement) => void): SVGSVGElement {
+  const s = svg('svg', { viewBox: '0 0 330 345', class: 'essai-carte' });
+  const chemin = (pts: Array<[number, number]>): string => `M${pts.map((p) => projeter(p).map((c) => c.toFixed(1)).join(' ')).join(' L')} Z`;
+  s.append(svg('path', { d: chemin(FRANCE), class: 'pays' }), svg('path', { d: chemin(CORSE), class: 'pays' }));
+  for (const [ville, lieu] of Object.entries(VILLES_CARTE)) {
+    const [x, y] = projeter(lieu);
+    const rond = svg('circle', { cx: x, cy: y, r: 6, class: `ville${ville === marque ? ' marquee' : ''}`, 'data-id': ville });
+    s.append(rond);
+    if (toucher) {
+      const zone = svg('circle', { cx: x, cy: y, r: 15, class: 'zone-toucher' });
+      zone.addEventListener('click', () => toucher(ville, rond));
+      s.append(zone);
+    }
+  }
+  return s;
+}
+
 function visuel(v: Visuel): SVGSVGElement | HTMLElement {
+  if (v.sorte === 'carte') return dessinCarte(v.marque);
   if (v.sorte === 'segment') return dessinSegment(v.droite, v.points);
   if (v.sorte === 'silhouette') return dessinSilhouette(v.marque);
   if (v.sorte === 'bras') return dessinBras(v.flexion);
@@ -307,18 +336,16 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
       zone.append(plateau, somme, caisse, valider);
       maj();
     } else if (q.type === 'toucher') {
-      const dessin = dessinSilhouette(undefined, (id, rond) => {
+      const quandTouche = (id: string, rond: SVGElement): void => {
         if (fait) return;
         const ok = q.cibles.includes(id);
         rond.classList.add(ok ? 'juste' : 'faux');
         if (!ok) setTimeout(() => rond.classList.remove('faux'), 700);
         juger(ok, id);
-        // Après deux erreurs, la bonne articulation s'allume.
-        if (fait && !ok) for (const c of q.cibles) dessin.querySelectorAll<SVGElement>('.articulation').forEach((r) => {
-          const [x, y] = POINTS_SILHOUETTE[c]!;
-          if (Number(r.getAttribute('cx')) === x && Number(r.getAttribute('cy')) === y) r.classList.add('marquee');
-        });
-      });
+        // Après deux erreurs, la bonne réponse s'allume.
+        if (fait && !ok) dessin.querySelectorAll<SVGElement>('[data-id]').forEach((r) => r.classList.toggle('marquee', q.cibles.includes(r.dataset.id ?? r.getAttribute('data-id') ?? '')));
+      };
+      const dessin = q.visuel.sorte === 'carte' ? dessinCarte(undefined, quandTouche) : dessinSilhouette(undefined, quandTouche);
       zone.append(dessin);
     } else {
       const colorees = new Set<number>();

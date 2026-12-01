@@ -74,7 +74,7 @@ describe('les essais de stands', () => {
       for (const q of P.questions(Math.random)) {
         if (q.type !== 'choix') continue;
         expect(new Set(q.choix).size).toBe(3 + (q.choix.length - 3));
-        if (q.enonce.startsWith('«')) for (const g of q.choix) expect(q.enonce).toContain(g);
+        if (q.competence.startsWith('phrases.groupe')) for (const g of q.choix) expect(q.enonce).toContain(g);
       }
     }
   });
@@ -119,6 +119,16 @@ describe('les essais de stands', () => {
         for (const u of q.tableau!.unites) expect(colonnes).toContain(u);
         if (q.type === 'nombre' && q.unite) expect(q.tableau!.unites).toContain(q.unite);
         if (q.competence.includes('kg-g') || q.competence.endsWith('masse')) expect(q.tableau!.grandeur).toBe('masse');
+      }
+  });
+
+  it('les fractions égales sont vraiment égales', () => {
+    const f = STANDS_ESSAI.find((a) => a.id === 'fractions')!;
+    for (let k = 0; k < 300; k++)
+      for (const q of f.questions(Math.random, 6, ['fractions.egales'], 1 + (k % 3))) {
+        if (!q.competence.startsWith('fractions.egales') || q.type !== 'nombre') continue;
+        const [a, b, c] = (q.enonce.match(/(\d+)\/(\d+) = \?\/(\d+)/) ?? []).slice(1).map(Number);
+        expect(a! * c!).toBe(q.reponse * b!);
       }
   });
 

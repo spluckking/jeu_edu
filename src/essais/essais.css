@@ -316,6 +316,40 @@ svg.essai-silhouette {
   cursor: pointer;
 }
 
+/* La carte de France : les villes en points. */
+svg.essai-carte {
+  flex: none;
+  width: min(340px, 70vw);
+  height: auto;
+  max-height: 50vh;
+}
+.essai-carte .pays {
+  fill: #dff0d0;
+  stroke: var(--encre);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.essai-carte .ville {
+  fill: #e0443a;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.essai-carte .ville.marquee {
+  fill: var(--jaune);
+  stroke: var(--encre);
+  r: 9;
+}
+.essai-carte .ville.juste {
+  fill: var(--vert);
+}
+.essai-carte .ville.faux {
+  fill: #555;
+}
+.essai-carte .zone-toucher {
+  fill: transparent;
+  cursor: pointer;
+}
+
 /* Le bras : l'os, le coude, les deux muscles (celui qui se contracte est gonflé et foncé). */
 svg.essai-bras {
   flex: none;

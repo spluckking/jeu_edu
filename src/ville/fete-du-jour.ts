@@ -1,7 +1,8 @@
 // Les 3 exercices du jour à la fête foraine (docs/VILLE.md, « La journée »). Pas plus de 3 par
 // jour, choisis dans cet ordre :
 //   1. les devoirs de la semaine (les mots ou les calculs arrivés cette semaine, les ateliers du
-//      programme validé par le parent) ;
+//      programme validé par le parent) ; s'il y en a plus de 3, ceux qu'on n'a pas faits depuis
+//      le plus longtemps d'abord : ils tournent sur la semaine ;
 //   2. un point faible : l'exercice le moins réussi ces 7 derniers jours (sous 70 %), ou celui que
 //      le rêve a choisi pour aujourd'hui ;
 //   3. un exercice bien réussi (80 % ou plus) qu'on n'a pas vu depuis longtemps : il revient, et son
@@ -75,8 +76,10 @@ export function exercicesDuJour(e: EntreeDuJour): ExerciceDuJour[] {
       .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.h - b.h))
       .map((o) => o.x);
 
-  // 1. Les devoirs.
-  for (const x of e.devoirs) prendre(x, 'devoirs');
+  // 1. Les devoirs : le moins récemment fait d'abord (jamais fait : tout au début), dans l'ordre
+  //    donné à égalité.
+  const devoirs = e.devoirs.map((x, i) => ({ x, i, d: e.historique[x]?.dernier ?? '' })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.i - b.i));
+  for (const { x } of devoirs) prendre(x, 'devoirs');
   // 2. Un point faible : le choix du rêve, sinon le moins réussi.
   const faibles = [...possibles].filter((x) => libre(x) && (taux(e.historique[x]) ?? 1) < 0.7).sort((a, b) => taux(e.historique[a])! - taux(e.historique[b])!);
   const duReve = (e.duReve ?? []).find(libre);

@@ -8,7 +8,7 @@ import type { Jour } from '../memoire/jours.ts';
 export type StandRegle = 'defis' | 'horloge' | 'peche';
 
 /** Les ateliers que peut prendre un stand de la fête (voir src/ville/programme.ts). */
-export const ATELIERS = ['monnaie', 'mesures', 'fractions', 'nombres', 'formes', 'phrases', 'corps'] as const;
+export const ATELIERS = ['monnaie', 'mesures', 'fractions', 'nombres', 'formes', 'phrases', 'corps', 'geographie'] as const;
 export type IdAtelier = (typeof ATELIERS)[number];
 const STANDS = ['chamboule', 'confiserie', 'chantier', 'horloge', 'peche'] as const;
 const COMPETENCE = /^[a-zA-Z0-9-]{1,30}(.[a-zA-Z0-9àâäçéèêëîïôöùûüÿ'-]{1,30}){0,3}$/;

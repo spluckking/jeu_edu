@@ -4,7 +4,8 @@
   "rubrique": "La leçon du jour",
   "matieres": {
     "histoire": "Histoire",
-    "sciences": "Sciences"
+    "sciences": "Sciences",
+    "geographie": "Géographie"
   },
   "lecons": [
     {
@@ -453,6 +454,65 @@
             "le coude"
           ],
           "indice": 2
+        }
+      ]
+    },
+    {
+      "id": "villes-france",
+      "matiere": "geographie",
+      "titre": "Les principales villes françaises",
+      "phrases": [
+        "Nous avons appris à placer 7 villes sur la carte des villes françaises.",
+        "Ce sont Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse et Marseille."
+      ],
+      "questions": [
+        {
+          "question": "Combien de villes avons-nous appris à placer ?",
+          "choix": [
+            "7",
+            "3",
+            "20"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Laquelle de ces villes est sur la carte de la leçon ?",
+          "choix": [
+            "Lyon",
+            "Bruxelles",
+            "Genève"
+          ],
+          "indice": 2
+        }
+      ]
+    },
+    {
+      "id": "agglomeration",
+      "matiere": "geographie",
+      "titre": "L’agglomération",
+      "phrases": [
+        "Une agglomération urbaine est composée d’un centre-ville et de sa banlieue (ou de plusieurs villes principales et de leur banlieue).",
+        "Les mots de la leçon : centre historique, centre-ville, banlieue, périphérie, campagne.",
+        "Dans la périphérie, on peut travailler dans des usines, des centres commerciaux ; à la campagne, dans des exploitations agricoles."
+      ],
+      "questions": [
+        {
+          "question": "Une agglomération urbaine est composée d’un centre-ville et…",
+          "choix": [
+            "de sa banlieue",
+            "d’une forêt",
+            "d’une plage"
+          ],
+          "indice": 1
+        },
+        {
+          "question": "Où peut-on travailler dans des exploitations agricoles ?",
+          "choix": [
+            "à la campagne",
+            "au centre-ville",
+            "dans le centre historique"
+          ],
+          "indice": 3
         }
       ]
     }
