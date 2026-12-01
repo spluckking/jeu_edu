@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EXERCICES_PAR_JOUR, exercicesDuJour, type EntreeDuJour, type IdExercice } from './fete-du-jour.ts';
 
-const TOUS: IdExercice[] = ['tables', 'mots', 'calcul', 'heure', 'homophones', 'monnaie', 'mesures', 'fractions', 'nombres', 'formes', 'phrases'];
+const TOUS: IdExercice[] = ['tables', 'mots', 'calcul', 'heure', 'homophones', 'monnaie', 'mesures', 'fractions', 'nombres', 'formes', 'phrases', 'corps', 'geographie'];
 const h = (justes: number, total: number, dernier?: string) => ({ recents: { justes, total }, ...(dernier ? { dernier } : {}) });
 const entree = (e: Partial<EntreeDuJour>): EntreeDuJour => ({ devoirs: [], possibles: TOUS, historique: {}, hasard: () => 0.5, ...e });
 
@@ -24,6 +24,15 @@ describe('les 3 exercices du jour à la fête', () => {
     // Le mot du forain de la confiserie est pris : l'atelier va ailleurs.
     expect(choix[1]!.stand).not.toBe('confiserie');
     expect(choix[2]).toMatchObject({ exercice: 'heure', raison: 'faible' });
+  });
+
+  it('plus de 3 devoirs : ils tournent, le moins récemment fait d’abord', () => {
+    const devoirs: IdExercice[] = ['formes', 'corps', 'homophones', 'fractions', 'geographie', 'phrases'];
+    const lundi = exercicesDuJour(entree({ devoirs, historique: {} }));
+    expect(lundi.map((c) => c.exercice)).toEqual(['formes', 'corps', 'homophones']);
+    const mardi = exercicesDuJour(entree({ devoirs, historique: { formes: h(5, 6, '2026-11-30'), corps: h(5, 6, '2026-11-30'), homophones: h(5, 6, '2026-11-30') } }));
+    expect(mardi.map((c) => c.exercice)).toEqual(['fractions', 'geographie', 'phrases']);
+    expect(mardi.every((c) => c.raison === 'devoirs')).toBe(true);
   });
 
   it('puis le point faible le moins réussi, puis un exercice réussi pas vu depuis longtemps', () => {

@@ -17,6 +17,7 @@ export type Visuel =
   | { sorte: 'figure'; figure: Figure | AutreFigure; tourne: number }
   | { sorte: 'segment'; droite: boolean; points: string[] }
   | { sorte: 'silhouette'; marque?: string }
+  | { sorte: 'carte'; marque?: string }
   | { sorte: 'bras'; flexion: boolean };
 /** Des figures qui ne sont pas des polygones (lignes courbes). */
 export type AutreFigure = 'coeur' | 'arche';
@@ -314,6 +315,45 @@ export const fractions: StandEssai = atelier({
   brouillon: false,
   melange: ['nommer', 'manger', 'colorier', 'collection', 'comparer', 'manger'],
   sortes: {
+    // Le numérateur et le dénominateur (leçon M11).
+    vocabulaire(hasard, rang, niveau) {
+      const { k, n, forme, v } = tirerFraction(hasard, rang, niveau);
+      const numerateur = hasard() < 0.5;
+      return {
+        type: 'nombre',
+        enonce: remplir(numerateur ? T.fractions.numerateur : T.fractions.denominateur, v),
+        reponse: numerateur ? k : n,
+        aide: remplir(T.fractions.aideVocabulaire, v),
+        visuel: { sorte: 'parts', forme, n, colorees: k },
+        detail: numerateur ? 'numerateur' : 'denominateur',
+      };
+    },
+    // 3/5 se lit « trois cinquièmes ».
+    lire(hasard, rang, niveau) {
+      const { k, n, v } = tirerFraction(hasard, rang, niveau);
+      const autre = n === 2 ? 3 : 2;
+      const choix = new Set([nomFraction(k, n), nomFraction(Math.min(k, autre - 1) || 1, autre), `${lettres(k)} ${lettres(n)}`]);
+      for (let d = 1; choix.size < 3; d++) choix.add(nomFraction(1, PARTS[(PARTS.indexOf(n) + d) % PARTS.length]!));
+      return { type: 'choix', enonce: remplir(T.fractions.lire, v), choix: melanger(hasard, [...choix]), reponse: nomFraction(k, n), aide: remplir(T.fractions.aideLire, v) };
+    },
+    // Les fractions égales (leçon M12) : 1/3 = ?/6. Niveau 1 : × 2 ; niveau 3 : jusqu'à × 5, et
+    // dans l'autre sens (3/6 = ?/2).
+    egales(hasard, _rang, niveau) {
+      const n = parmi(hasard, [2, 3, 4, 5]);
+      const k = entier(hasard, 1, n - 1);
+      const fois = niveau <= 1 ? 2 : parmi(hasard, niveau >= 3 ? [2, 3, 4, 5] : [2, 3]);
+      const reduire = niveau >= 3 && hasard() < 0.4;
+      const [a, b, c, reponse] = reduire ? [k * fois, n * fois, n, k] : [k, n, n * fois, k * fois];
+      const v = { a, b, c, reponse, fois };
+      return {
+        type: 'nombre',
+        enonce: remplir(T.fractions.egales, v),
+        reponse,
+        aide: remplir(reduire ? T.fractions.aideEgalesReduire : T.fractions.aideEgales, v),
+        visuel: { sorte: 'parts', forme: 'barre', n: b, colorees: a },
+        detail: reduire ? 'simplifier' : `fois-${fois}`,
+      };
+    },
     colorier(hasard, rang, niveau) {
       const { k, n, forme, v } = tirerFraction(hasard, rang, niveau);
       return { type: 'colorier', enonce: remplir(T.fractions.colorier, v), forme, n, k, aide: remplir(T.fractions.aideColorier, v) };
@@ -604,8 +644,20 @@ export const phrases: StandEssai = atelier({
   titre: T.phrases.titre,
   consigne: T.phrases.consigne,
   brouillon: false,
-  melange: ['pluriel', 'groupe'],
+  melange: ['pluriel', 'groupe', 'pronom'],
   sortes: {
+    // Les pronoms personnels sujets et leur personne (leçon M15).
+    pronom(hasard) {
+      const liste = T.phrases.pronoms as Array<{ pronoms: string[]; personne: string }>;
+      const bonne = parmi(hasard, liste);
+      const autres = melanger(hasard, liste.filter((p) => p !== bonne)).slice(0, 2);
+      if (hasard() < 0.5) {
+        const pronom = parmi(hasard, bonne.pronoms);
+        return { type: 'choix', enonce: remplir(T.phrases.quellePersonne, { pronom }), choix: melanger(hasard, [bonne.personne, ...autres.map((p) => p.personne)]), reponse: bonne.personne, aide: remplir(T.phrases.aidePronom, { pronoms: bonne.pronoms.join(', '), personne: bonne.personne }), detail: 'personne' };
+      }
+      const reponse = parmi(hasard, bonne.pronoms);
+      return { type: 'choix', enonce: remplir(T.phrases.quelPronom, { personne: bonne.personne }), choix: melanger(hasard, [reponse, ...autres.map((p) => parmi(hasard, p.pronoms))]), reponse, aide: remplir(T.phrases.aidePronom, { pronoms: bonne.pronoms.join(', '), personne: bonne.personne }), detail: 'pronom' };
+    },
     pluriel(hasard) {
       const m = parmi(hasard, T.phrases.mots);
       const regle = (T.phrases.regles as Record<string, string>)[m.regle] ?? '';
@@ -696,4 +748,57 @@ export const corps: StandEssai = atelier({
   },
 });
 
-export const STANDS_ESSAI: readonly StandEssai[] = [monnaie, mesures, fractions, nombres, formes, phrases, corps];
+// --- Les villes de France et l'agglomération (leçon de géographie) -----------------------------
+
+/** Les 7 villes de la carte de la leçon, en longitude et latitude (pour les placer sur la carte). */
+export const VILLES_CARTE: Record<string, [number, number]> = {
+  Lille: [3.06, 50.63],
+  Paris: [2.35, 48.86],
+  Strasbourg: [7.75, 48.58],
+  Nevers: [3.16, 46.99],
+  Lyon: [4.84, 45.76],
+  Toulouse: [1.44, 43.6],
+  Marseille: [5.37, 43.3],
+};
+
+export const geographie: StandEssai = atelier({
+  id: 'geographie',
+  titre: T.geographie.titre,
+  consigne: T.geographie.consigne,
+  brouillon: false,
+  melange: ['placer', 'secteur', 'nommer', 'metier', 'placer', 'agglomeration'],
+  sortes: {
+    // Touche Lyon sur la carte.
+    placer(hasard) {
+      const ville = parmi(hasard, Object.keys(VILLES_CARTE));
+      return { type: 'toucher', enonce: remplir(T.geographie.placer, { ville }), cibles: [ville], aide: remplir(T.geographie.aidePlacer, { ville }), visuel: { sorte: 'carte' }, detail: ville };
+    },
+    // Quelle est la ville en jaune ?
+    nommer(hasard) {
+      const villes = Object.keys(VILLES_CARTE);
+      const ville = parmi(hasard, villes);
+      const choix = melanger(hasard, [ville, ...melanger(hasard, villes.filter((v) => v !== ville)).slice(0, 2)]);
+      return { type: 'choix', enonce: T.geographie.nommer, choix, reponse: ville, aide: remplir(T.geographie.aideNommer, { ville }), visuel: { sorte: 'carte', marque: ville }, detail: ville };
+    },
+    // Le vocabulaire : centre historique, centre-ville, banlieue, périphérie, campagne.
+    secteur(hasard) {
+      const secteurs = T.geographie.secteurs as Array<{ nom: string; metier: string }>;
+      const s = parmi(hasard, secteurs);
+      return { type: 'choix', enonce: remplir(T.geographie.secteurMetier, { metier: s.metier }), choix: melanger(hasard, secteurs.map((x) => x.nom)), reponse: s.nom, aide: remplir(T.geographie.aideSecteur, { nom: s.nom, metier: s.metier }), detail: 'secteur' };
+    },
+    // Le même, dans l'autre sens : où travaille-t-on, et à quoi ?
+    metier(hasard) {
+      const secteurs = T.geographie.secteurs as Array<{ nom: string; metier: string }>;
+      const s = parmi(hasard, secteurs);
+      const choix = melanger(hasard, [s.metier, ...melanger(hasard, secteurs.filter((x) => x !== s)).slice(0, 2).map((x) => x.metier)]);
+      return { type: 'choix', enonce: remplir(T.geographie.metierSecteur, { nom: s.nom }), choix, reponse: s.metier, aide: remplir(T.geographie.aideSecteur, { nom: s.nom, metier: s.metier }), detail: 'metier' };
+    },
+    // Une agglomération urbaine, c'est…
+    agglomeration(hasard) {
+      const a = T.geographie.agglomeration;
+      return { type: 'choix', enonce: a.question, choix: melanger(hasard, [...a.choix]), reponse: a.choix[0]!, aide: a.aide, detail: 'agglomeration' };
+    },
+  },
+});
+
+export const STANDS_ESSAI: readonly StandEssai[] = [monnaie, mesures, fractions, nombres, formes, phrases, corps, geographie];

@@ -145,6 +145,14 @@
     "comparer": "Les deux tartes sont pareilles. Quelle part est la plus grande ?",
     "aideComparer": "Plus on coupe la tarte en parts, plus chaque part est petite : {grande} ({nomGrande}) est plus grand que {petite} ({nomPetite}).",
     "aideComparerMemes": "Les parts ont la même taille : {grande}, c’est plus de parts que {petite}.",
+    "numerateur": "Dans la fraction {fraction}, quel est le numérateur ?",
+    "denominateur": "Dans la fraction {fraction}, quel est le dénominateur ?",
+    "aideVocabulaire": "Dans {fraction} : le numérateur ({k}) est le nombre de parts que l’on prend ; le dénominateur ({n}) est le nombre de parts égales découpées dans l’unité.",
+    "lire": "Comment se lit la fraction {fraction} ?",
+    "aideLire": "{fraction} se lit « {nom} ».",
+    "egales": "Complète pour que les fractions soient égales : {a}/{b} = ?/{c}",
+    "aideEgales": "On fait des parts {fois} fois plus petites ({b} × {fois} = {c}) et on prend {fois} fois plus de parts : {a} × {fois} = {reponse}. Donc {a}/{b} = {reponse}/{c}.",
+    "aideEgalesReduire": "Les parts sont {fois} fois plus grandes ({b} : {fois} = {c}) : on prend {fois} fois moins de parts, {a} : {fois} = {reponse}. Donc {a}/{b} = {reponse}/{c}.",
     "collection": "Il y a {total} bonbons. Combien font {nom} ({fraction}) des bonbons ?",
     "aideCollection": "On fait {n} paquets égaux avec les {total} bonbons : il y a {reponse} bonbons dans chaque paquet. {Nom} de {total}, c’est {reponse}.",
     "partDe": {
@@ -229,6 +237,29 @@
       { "question": "À l’épaule, quelle est l’articulation ?", "reponse": "une rotule", "aide": "À l’épaule, c’est une rotule : le haut de l’os du bras est arrondi comme une boule." },
       { "question": "Un os de l’avant-bras tourne autour de l’autre. Quelle articulation permet ça ?", "reponse": "un pivot", "aide": "Des articulations appelées pivots permettent cette rotation." }
     ]
+  },
+  "geographie": {
+    "titre": "Le stand des villes",
+    "consigne": "Les principales villes françaises sur la carte, et les quartiers d’une agglomération.",
+    "placer": "Touche {ville} sur la carte de France.",
+    "aidePlacer": "{ville} est ici, en jaune.",
+    "nommer": "Quelle est la ville en jaune sur la carte ?",
+    "aideNommer": "C’est {ville}.",
+    "secteurs": [
+      { "nom": "le centre historique", "metier": "travailler dans des anciennes boutiques" },
+      { "nom": "le centre-ville", "metier": "travailler dans des boutiques, des bureaux (le centre des affaires)" },
+      { "nom": "la banlieue", "metier": "travailler dans des grandes surfaces (les gens viennent faire leurs courses)" },
+      { "nom": "la périphérie", "metier": "travailler dans des usines, des centres commerciaux" },
+      { "nom": "la campagne", "metier": "travailler dans des exploitations agricoles" }
+    ],
+    "secteurMetier": "Où peut-on {metier} ?",
+    "metierSecteur": "Dans {nom}, que peut-on faire comme métier ?",
+    "aideSecteur": "Dans {nom}, on peut {metier}.",
+    "agglomeration": {
+      "question": "Une agglomération urbaine est composée…",
+      "choix": ["d’un centre-ville et de sa banlieue", "d’une seule rue", "de champs et de forêts"],
+      "aide": "Une agglomération urbaine est composée d’un centre-ville et de sa banlieue (ou de plusieurs villes principales et de leur banlieue)."
+    }
   },
   "nombres": {
     "titre": "Le stand des grands nombres",
@@ -343,9 +374,20 @@
   },
   "phrases": {
     "titre": "Le stand des phrases",
-    "consigne": "Le pluriel des noms et des adjectifs, et les groupes de mots dans la phrase.",
+    "consigne": "Le pluriel des noms et des adjectifs, les groupes de mots dans la phrase, et les pronoms personnels sujets.",
     "pluriel": "Mets au pluriel : {singulier}.",
     "aidePluriel": "{regle} Au pluriel : {reponse}.",
+    "quellePersonne": "« {pronom} » : à quelle personne est ce pronom ?",
+    "quelPronom": "Quel pronom personnel sujet est à la {personne} ?",
+    "aidePronom": "{pronoms} : {personne}.",
+    "pronoms": [
+      { "pronoms": ["je"], "personne": "1re personne du singulier" },
+      { "pronoms": ["tu"], "personne": "2e personne du singulier" },
+      { "pronoms": ["il", "elle", "on"], "personne": "3e personne du singulier" },
+      { "pronoms": ["nous"], "personne": "1re personne du pluriel" },
+      { "pronoms": ["vous"], "personne": "2e personne du pluriel" },
+      { "pronoms": ["ils", "elles"], "personne": "3e personne du pluriel" }
+    ],
     "regles": {
       "s": "Le s est généralement la marque du pluriel des noms et des adjectifs.",
       "x": "Pour les mots en -al, -au et -eu, la marque du pluriel est un x.",

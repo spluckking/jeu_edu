@@ -3,14 +3,17 @@
   "semaines": [
     {
       "lundi": "2026-11-30",
-      "titre": "Géométrie : revoir les leçons M38 à M41 (droite, segment, milieu ; décrire une figure plane). Sciences : les mouvements du corps. Orthographe : les mots de la dictée n°6 et la fiche F51 (a / à).",
+      "titre": "Géométrie : revoir les leçons M38 à M41 (droite, segment, milieu ; décrire une figure plane). Sciences : les mouvements du corps. Orthographe : les mots de la dictée n°6 et la fiche F51 (a / à). Ajouté le 1er décembre : les fractions (M11, M12), les pronoms personnels sujets (M15), les principales villes françaises et l’agglomération (géographie).",
       "valide": true,
       "ateliers": {
         "horloge": "formes",
-        "chamboule": "corps"
+        "chamboule": "corps",
+        "confiserie": "fractions",
+        "chantier": "geographie"
       },
       "exercices": [
-        "homophones"
+        "homophones",
+        "phrases"
       ],
       "focus": [
         "formes.polygone",
@@ -19,7 +22,11 @@
         "formes.cotesEgaux",
         "formes.milieu",
         "formes.droiteSegment",
-        "homophones.a"
+        "homophones.a",
+        "fractions.vocabulaire",
+        "fractions.lire",
+        "fractions.egales",
+        "phrases.pronom"
       ]
     }
   ]
