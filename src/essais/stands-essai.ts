@@ -47,6 +47,24 @@ export type QuestionBrute =
 /** Une question, et la compétence qu'elle travaille (« mesures.convertir.m-cm »). */
 export type Question = QuestionBrute & { competence: string };
 
+/** Ce que l'enfant a répondu, selon la sorte de question. */
+export type ReponseDonnee =
+  | { type: 'nombre'; saisie: string }
+  | { type: 'choix'; choix: string }
+  | { type: 'argent'; pieces: readonly number[] }
+  | { type: 'colorier'; colorees: number }
+  | { type: 'toucher'; id: string };
+
+/** La correction d'une réponse : la règle de chaque sorte de question, à un seul endroit. */
+export function estJuste(q: QuestionBrute, r: ReponseDonnee): boolean {
+  if (q.type === 'nombre' && r.type === 'nombre') return r.saisie.trim() !== '' && Number(r.saisie) === q.reponse;
+  if (q.type === 'choix' && r.type === 'choix') return r.choix === q.reponse;
+  if (q.type === 'argent' && r.type === 'argent') return r.pieces.reduce((a, b) => a + b, 0) === q.montant;
+  if (q.type === 'colorier' && r.type === 'colorier') return r.colorees === q.k;
+  if (q.type === 'toucher' && r.type === 'toucher') return q.cibles.includes(r.id);
+  return false;
+}
+
 /** Une sorte de question. rang : sa place dans la partie (à partir de 0), pour monter doucement ;
  *  niveau : celui de l'atelier (1 à NIVEAU_ATELIER_MAX, tout dans le programme de CE2) ;
  *  detail : la précision de la compétence (« m-cm »). */

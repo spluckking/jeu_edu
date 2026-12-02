@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLONNES, conversion, niveauApres, NIVEAU_ATELIER_MAX, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, STANDS_ESSAI } from './stands-essai.ts';
+import { COLONNES, conversion, estJuste, niveauApres, NIVEAU_ATELIER_MAX, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, STANDS_ESSAI } from './stands-essai.ts';
 
 describe('les essais de stands', () => {
   it('écrit les nombres en lettres', () => {
@@ -159,5 +159,19 @@ describe('les essais de stands', () => {
           expect(a.k / a.n).not.toBe(b.k / b.n);
         }
       }
+  });
+});
+
+describe('la correction des réponses', () => {
+  it('chaque sorte de question a sa règle', () => {
+    const base = { enonce: '', aide: '' };
+    expect(estJuste({ ...base, type: 'nombre', reponse: 120 }, { type: 'nombre', saisie: '120' })).toBe(true);
+    expect(estJuste({ ...base, type: 'nombre', reponse: 0 }, { type: 'nombre', saisie: '' })).toBe(false);
+    expect(estJuste({ ...base, type: 'choix', choix: ['a', 'b'], reponse: 'b' }, { type: 'choix', choix: 'a' })).toBe(false);
+    expect(estJuste({ ...base, type: 'argent', montant: 350, pieces: [] }, { type: 'argent', pieces: [200, 100, 50] })).toBe(true);
+    expect(estJuste({ ...base, type: 'colorier', forme: 'disque', n: 4, k: 3 }, { type: 'colorier', colorees: 3 })).toBe(true);
+    expect(estJuste({ ...base, type: 'toucher', cibles: ['coude', 'genou'], visuel: { sorte: 'silhouette' } as never }, { type: 'toucher', id: 'genou' })).toBe(true);
+    // Une réponse d'une autre sorte n'est jamais juste.
+    expect(estJuste({ ...base, type: 'choix', choix: ['3'], reponse: '3' }, { type: 'nombre', saisie: '3' })).toBe(false);
   });
 });

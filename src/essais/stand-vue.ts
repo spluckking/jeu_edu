@@ -7,7 +7,7 @@ import { bouton as touche } from '../stands/stand.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
-import { euros, VILLES_CARTE, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
+import { estJuste, euros, VILLES_CARTE, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributs: Record<string, string | number>): SVGElementTagNameMap[K] => {
@@ -274,7 +274,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
         bruitage.touche();
         if (t === 'effacer') saisie = saisie.slice(0, -1);
         else if (t === 'valider') {
-          const ok = Number(saisie) === q.reponse;
+          const ok = estJuste(q, { type: 'nombre', saisie });
           if (ok) caseR.className = 'case juste';
           juger(ok, saisie);
           if (!ok) saisie = '';
@@ -291,7 +291,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
         const b = bouton('bouton-secondaire essai-choix-bouton', c);
         b.addEventListener('click', () => {
           if (fait) return;
-          const ok = c === q.reponse;
+          const ok = estJuste(q, { type: 'choix', choix: c });
           b.classList.add(ok ? 'juste' : 'faux');
           if (!ok) b.disabled = true;
           juger(ok, c);
@@ -330,15 +330,14 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
       }
       valider = bouton('bouton-principal', T.commun.valider);
       valider.addEventListener('click', () => {
-        const s = donnes.reduce((a, b) => a + b, 0);
-        juger(s === q.montant, String(s));
+        juger(estJuste(q, { type: 'argent', pieces: donnes }), String(donnes.reduce((a, b) => a + b, 0)));
       });
       zone.append(plateau, somme, caisse, valider);
       maj();
     } else if (q.type === 'toucher') {
       const quandTouche = (id: string, rond: SVGElement): void => {
         if (fait) return;
-        const ok = q.cibles.includes(id);
+        const ok = estJuste(q, { type: 'toucher', id });
         rond.classList.add(ok ? 'juste' : 'faux');
         if (!ok) setTimeout(() => rond.classList.remove('faux'), 700);
         juger(ok, id);
@@ -356,7 +355,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
       });
       valider = bouton('bouton-principal', T.commun.valider);
       valider.disabled = true;
-      valider.addEventListener('click', () => juger(colorees.size === q.k, `${colorees.size}/${q.n}`));
+      valider.addEventListener('click', () => juger(estJuste(q, { type: 'colorier', colorees: colorees.size }), `${colorees.size}/${q.n}`));
       zone.append(dessin, valider);
     }
 
