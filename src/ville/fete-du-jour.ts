@@ -13,7 +13,7 @@
 // Pur : testé dans fete-du-jour.test.ts.
 
 import type { IdAtelier } from '../reve/preparation.ts';
-import type { IdStand } from '../scene/fete.ts';
+import { STANDS, type IdStand } from '../scene/stands.ts';
 import type { Jour } from '../memoire/jours.ts';
 
 export const EXERCICES_PAR_JOUR = 3;
@@ -29,7 +29,7 @@ export const STAND_HABITUEL: Record<Habituel, IdStand> = {
   heure: 'horloge',
   homophones: 'peche',
 };
-const ORDRE_STANDS: readonly IdStand[] = ['chamboule', 'confiserie', 'chantier', 'horloge', 'peche'];
+const ORDRE_STANDS: readonly IdStand[] = STANDS;
 
 export const estHabituel = (e: IdExercice): e is Habituel => e in STAND_HABITUEL;
 

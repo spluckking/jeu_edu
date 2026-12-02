@@ -1,9 +1,9 @@
 // Les histoires et leurs questions de lecture : format, vérification, tirage des questions.
 // Fonctions pures, testées. Les textes sont dans content/histoires/*.json et passent par le parent.
 
-import type { IdStand } from '../scene/fete.ts';
+import { STANDS, type IdStand } from '../scene/stands.ts';
 
-export const FORAINS: readonly IdStand[] = ['chamboule', 'confiserie', 'chantier', 'horloge', 'peche'];
+export const FORAINS: readonly IdStand[] = STANDS;
 
 /** Les prénoms proposés à l'enfant pour chaque forain ; il peut aussi taper le sien. */
 export const PROPOSITIONS: Record<IdStand, readonly string[]> = {

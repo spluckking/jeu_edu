@@ -6,7 +6,8 @@ import { AMPOULES, Atelier, COULEURS, ombree, type Peinture, type Vec3 } from '.
 import { creerPersonne, type Accessoires, type Allure, type Personne } from './personne.ts';
 import type { Decoration, Teinte } from '../detente/objectifs.ts';
 
-export type IdStand = 'chamboule' | 'confiserie' | 'chantier' | 'horloge' | 'peche';
+import type { IdStand } from './stands.ts';
+export type { IdStand };
 /** Les stands de détente : jeu libre seulement, sans forain à nommer. */
 export type IdDetente = 'autos' | 'trampoline' | 'glaces' | 'chaises';
 export type IdLieu = IdStand | IdDetente;
