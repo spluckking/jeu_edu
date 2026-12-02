@@ -1302,6 +1302,8 @@ function verifierLeSac(): void {
   }
   // Ce qui a été retiré pendant ce temps (donné, vendu) reste retiré.
   for (const [p, n] of Object.entries(etat.panier)) if (n < (sac[p] ?? 0)) sac[p] = n;
+  // … y compris une sorte retirée en entier (sa clé a disparu du sac) : avant, elle revenait.
+  for (const p of Object.keys(sac)) if (!(p in etat.panier)) delete sac[p];
   etat.panier = sac;
   dernierSac = sac;
   for (const [p, n] of tombes) poserParTerre(p, n, false);
