@@ -139,14 +139,35 @@ const capteur = (() => {
   };
 })();
 
-/** Garde l'écran dans son sens pendant la course (pencher la tablette ne doit pas le tourner). */
+/** Pendant la course : l'écran garde son sens (pencher la tablette ne doit pas le tourner) et ne
+ *  se met pas en veille (en pilotant à l'inclinaison, on ne touche pas l'écran pendant 3 minutes).
+ *  Le verrouillage du sens demande le plein écran : on le demande s'il n'y est pas déjà (dans un
+ *  onglet de Chrome), et on en ressort à la fin. */
+let veille: { release(): Promise<void> } | null = null;
+let pleinEcranDemande = false;
 function bloquerEcran(oui: boolean): void {
   const o = screen.orientation as unknown as { type: string; lock?(x: string): Promise<void> };
-  try {
-    void o.lock?.(oui ? o.type : 'landscape')?.catch(() => undefined);
-  } catch {
-    // Pas de verrouillage possible (hors plein écran) : tant pis.
+  const verrouiller = (): void => {
+    try {
+      void o.lock?.(oui ? o.type : 'landscape')?.catch(() => undefined);
+    } catch {
+      // Pas de verrouillage possible : tant pis.
+    }
+  };
+  const nav = navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } };
+  if (oui) {
+    void nav.wakeLock?.request('screen').then((v) => (veille = v)).catch(() => undefined);
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      pleinEcranDemande = true;
+      void document.documentElement.requestFullscreen().then(verrouiller, () => (pleinEcranDemande = false));
+    } else verrouiller();
+    return;
   }
+  void veille?.release().catch(() => undefined);
+  veille = null;
+  verrouiller();
+  if (pleinEcranDemande && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  pleinEcranDemande = false;
 }
 
 // --- Les dessins des cartes (2D) ----------------------------------------------------------------
@@ -419,6 +440,8 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
     const mettrePause = (oui: boolean): void => {
       enPause = oui;
       carton.hidden = !oui;
+      // Au retour (après être sorti de l'appli, la veille a été relâchée) : on la redemande.
+      if (!oui && !veille) bloquerEcran(true);
     };
     pause.addEventListener('click', () => {
       bruitage.touche();
