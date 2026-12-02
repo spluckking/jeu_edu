@@ -40,8 +40,11 @@ export function lireDemandeRecue(brut: unknown): Demande | string {
 
 /** Les demandes venues d'ailleurs : celles du rêve (validées), et la tâche de l'aventure. */
 export function demandesVenues(e: EtatVille, jour: string): { recues: Demande[]; imposees: Demande[] } {
-  const { quete } = aventureAujourdhui(e, jour);
-  const t = tacheDuJour(e.grandeQuete, quete);
+  // Sur une copie : lire les demandes du jour ne doit pas modifier l'état en douce (c'est le
+  // lancement de la ville qui fait avancer l'aventure, et qui l'enregistre).
+  const copie = { ...e };
+  const { quete } = aventureAujourdhui(copie, jour);
+  const t = tacheDuJour(copie.grandeQuete, quete);
   const recues = e.demandesRecues.map(lireDemandeRecue).filter((d): d is Demande => typeof d !== 'string');
   return { recues, imposees: t ? [{ id: t.id, ...t.tache }] : [] };
 }
