@@ -111,8 +111,16 @@ Les paires des devoirs de la semaine restent prioritaires, quel que soit le pali
 | --- | --- | --- |
 | 1 à 3 | aujourd'hui, le niveau change peu ces questions | en partie ❓ |
 
-❓ Il faudrait définir ce qui rend une question de phrases plus difficile (plus de choix, des pièges plus
-proches, des phrases plus longues). C'est à valider avant de l'écrire.
+**Proposition (à valider)**, avec les mots, les phrases et les règles déjà dans le jeu, sans texte nouveau :
+
+| Palier | Contenu | Exemple |
+| --- | --- | --- |
+| 1 | pluriel avec s seulement ; les pronoms du singulier (je, tu, il, elle, on) ; dans une phrase, le sujet et « Où ? » | « un chat → des chats » ; « tu : quelle personne ? » |
+| 2 | + pluriel en x (-al, -au, -eu) ; + ceux du pluriel (nous, vous, ils, elles) ; + « Quand ? » et ce que fait le sujet | « un animal → des animaux » ; « nous : quelle personne ? » |
+| 3 | + les mots qui ne changent pas (-s, -x, -z) et les groupes avec un adjectif ; « Quel groupe peut-on supprimer ? » | « une souris → des souris » ; « un manteau neuf → des manteaux neufs » |
+
+Attention : au palier 1, il n'y a aujourd'hui que 3 mots avec s (chat, noir, magazine). Ils reviendraient
+souvent ; d'autres mots pourraient venir de vos prochains devoirs.
 
 ### Le corps : 3 paliers en CE2
 
@@ -127,6 +135,14 @@ proches, des phrases plus longues). C'est à valider avant de l'écrire.
 | Palier | Contenu | Existe |
 | --- | --- | --- |
 | 1 à 3 | le niveau change peu ces questions aujourd'hui | en partie ❓ |
+
+**Proposition (à valider)**, avec les 7 villes de la carte (Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse, Marseille) et les secteurs déjà dans le jeu, sans texte nouveau :
+
+| Palier | Contenu | Exemple |
+| --- | --- | --- |
+| 1 | reconnaître une ville montrée sur la carte, parmi 3 villes très éloignées ; le secteur des métiers les plus parlants | la carte montre Marseille : « Paris, Marseille ou Lille ? » ; « travailler dans des exploitations agricoles » → la campagne |
+| 2 | toucher la ville sur la carte (grande zone autour) ; secteurs et métiers | « Touche Lyon sur la carte » |
+| 3 | toucher la ville avec une zone plus petite ; choix entre villes proches (Paris, Nevers, Lyon) ; l'agglomération | « Touche Nevers » (zone plus petite) ; « Une agglomération urbaine est composée… » |
 
 ### Sans paliers : la mémoire espacée suffit
 
