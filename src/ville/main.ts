@@ -1119,18 +1119,23 @@ ajouterALEchange({
     const retour = lireRetourDictee(brut);
     if (!retour || (retour.jour && retour.jour === etat.dictee.retourLu)) return;
     const ecritures = new Map((await toutesLesEcritures()).map((x) => [x.id, x]));
-    let d: EtatDictee = { ...etat.dictee, prioritaires: retour.prioritaires, retourLu: retour.jour };
+    // Les corrections sont d'abord rassemblées (les écritures se mettent à jour une à une), puis
+    // appliquées d'un coup sur la dictée du moment : une réponse de l'enfant ou une correction du
+    // parent arrivée pendant ce temps n'est pas écrasée.
+    const corrections: Array<(d: EtatDictee) => EtatDictee> = [];
     for (const l of retour.lectures) {
       const x = ecritures.get(l.id);
       if (!x || x.reve !== null) continue;
       await changerEcriture(l.id, { reve: l.juste, ...(l.lu ? { lu: l.lu } : {}) });
       // Le parent a déjà vérifié : son avis compte plus que celui du rêve.
       if (x.parent !== null) continue;
-      d = corrigerEssai(d, l.mot, l.id, l.juste, 'reve', l.lu);
-      // Il s'était dit juste, le rêve a lu une faute : il revoit son écriture demain.
-      if (x.enfant === true && !l.juste && x.sorte !== 'reprise') d = { ...d, aRevoir: [...d.aRevoir, { w: l.mot, ecriture: l.id, jour: x.jour }].slice(-5) };
+      corrections.push((d) => {
+        const c = corrigerEssai(d, l.mot, l.id, l.juste, 'reve', l.lu);
+        // Il s'était dit juste, le rêve a lu une faute : il revoit son écriture demain.
+        return x.enfant === true && !l.juste && x.sorte !== 'reprise' ? { ...c, aRevoir: [...c.aRevoir, { w: l.mot, ecriture: l.id, jour: x.jour }].slice(-5) } : c;
+      });
     }
-    etat.dictee = d;
+    etat.dictee = corrections.reduce((d, f) => f(d), { ...etat.dictee, prioritaires: retour.prioritaires, retourLu: retour.jour } as EtatDictee);
     void sauverEtat(etat);
   },
 });

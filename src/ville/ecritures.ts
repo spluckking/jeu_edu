@@ -83,8 +83,20 @@ export async function toutesLesEcritures(): Promise<Ecriture[]> {
 
 export async function changerEcriture(id: string, changement: Partial<Ecriture>): Promise<void> {
   try {
-    const e = await magasin<Ecriture | undefined>('readonly', (m) => m.get(id) as IDBRequest<Ecriture | undefined>);
-    if (e) await magasin('readwrite', (m) => m.put({ ...e, ...changement }));
+    // Lire et réécrire dans la même transaction : l'avis du parent et celui du rêve, arrivés en
+    // même temps, ne s'écrasent pas.
+    const db = await ouvrir();
+    await new Promise<void>((ok, ko) => {
+      const t = db.transaction('ecritures', 'readwrite');
+      const m = t.objectStore('ecritures');
+      const r = m.get(id) as IDBRequest<Ecriture | undefined>;
+      r.onsuccess = () => {
+        if (r.result) m.put({ ...r.result, ...changement });
+      };
+      t.oncomplete = () => ok();
+      t.onerror = () => ko(t.error);
+      t.onabort = () => ko(t.error ?? new Error('Transaction annulée'));
+    });
   } catch {
     // Rien à faire : la vérification reste à faire.
   }
