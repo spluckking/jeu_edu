@@ -53,6 +53,11 @@ export interface EntreeJournal {
   reponse: string;
   /** Juste au premier essai. */
   reussi: boolean;
+  /**
+   * L'enfant a reçu de l'aide pour cette question, partout le même sens : un indice demandé
+   * (stands des tables, des mots, de l'heure…) ou l'explication montrée après deux erreurs
+   * (ateliers). « Juste » pour les statistiques = reussi et pas aide.
+   */
   aide: boolean;
   duree: number;
   /** La compétence travaillée (« mesures.convertir.m-cm ») ; déduite pour les anciens stands. */
