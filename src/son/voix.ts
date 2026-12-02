@@ -23,7 +23,9 @@ export function reglerVolumeVoix(v: number): void {
 
 function choisirVoix(): void {
   const francaises = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('fr'));
-  voix = francaises.find((v) => v.lang === 'fr-FR' && v.localService) ?? francaises[0] ?? null;
+  // La tablette écrit « fr_FR » : sans cette conversion, elle prenait la voix du Canada.
+  const deFrance = (v: SpeechSynthesisVoice): boolean => v.lang.replace('_', '-') === 'fr-FR';
+  voix = francaises.find((v) => deFrance(v) && v.localService) ?? francaises.find(deFrance) ?? francaises[0] ?? null;
 }
 
 if ('speechSynthesis' in window) {

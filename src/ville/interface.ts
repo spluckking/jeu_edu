@@ -22,10 +22,26 @@ export const bouton = (classe: string, texte: string): HTMLButtonElement => {
 export { remplir } from '../ui/texte.ts';
 export const majuscule = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Un texte que l'enfant lit lui-même : chaque mot se touche pour l'entendre. */
-export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'): HTMLElement {
+/** À partir de ce nombre de mots, une consigne a son bouton pour l'écouter en entier. */
+const MOTS_POUR_ECOUTER = 5;
+
+/**
+ * Un texte que l'enfant lit lui-même : chaque mot se touche pour l'entendre. ecouter : un bouton
+ * 🔊 lit aussi la phrase entière (les consignes ; pas les textes de lecture, comme la Gazette).
+ */
+export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire', ecouter = true): HTMLElement {
   const p = creer('p', classe);
-  for (const m of decouper(avecPrenom(texte))) {
+  const morceaux = decouper(avecPrenom(texte));
+  if (ecouter && morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
+    const b = bouton('ecouter-tout', '🔊');
+    b.setAttribute('aria-label', 'Écouter toute la phrase');
+    b.addEventListener('click', () => {
+      bruitage.touche();
+      dire(aEntendre(avecPrenom(texte)));
+    });
+    p.append(b);
+  }
+  for (const m of morceaux) {
     if (!m.mot) {
       p.append(m.texte);
       continue;

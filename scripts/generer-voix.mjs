@@ -63,10 +63,6 @@ function rassemblerPhrases() {
     const code = readFileSync(f, 'utf8');
     for (const m of code.matchAll(appel)) ajouter((m[1] ?? m[2] ?? m[3]).replace(/\\'/g, "'"));
   }
-  // Les phrases de la pause calme sont dans des listes.
-  for (const f of fichiers.filter((x) => /detente[\\/](pause|regles)\.ts$/.test(x))) {
-    for (const m of readFileSync(f, 'utf8').matchAll(/'([^'\n]{12,})'/g)) if (/[.!?]$/.test(m[1])) ajouter(m[1]);
-  }
 
   // 2. Les mots de la dictée et leurs corrections, depuis les paquets de contenus.
   const paquets = join(RACINE, 'content', 'packs');

@@ -57,7 +57,7 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
     const paragraphe = (lignes: string[]): HTMLElement => {
       const p = creer('div', 'gazette-texte');
       for (const l of lignes) {
-        const s = texteALire(l, 'gazette-phrase texte-a-lire');
+        const s = texteALire(l, 'gazette-phrase texte-a-lire', false);
         phrases.set(l, s);
         p.append(s, ' ');
       }
@@ -219,7 +219,7 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
       liste.append(...boutons);
       cote.replaceChildren(
         creer('p', 'gazette-numero', remplir(T.textes.question, { n: i + 1, total: v.questions.length })),
-        texteALire(q.question, 'gazette-question texte-a-lire'),
+        texteALire(q.question, 'gazette-question texte-a-lire', false),
         liste,
         retour,
       );
