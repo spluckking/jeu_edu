@@ -18,7 +18,7 @@ import { jourDe, type Jour } from '../memoire/jours.ts';
 import { avancer, elementEnCours, enregistrer, estRattrapage, etatNeuf, mancheFinie, melanger, nouvelleManche, revisionsDuJour, type ElementSuivi, type Manche, type Revisions } from '../memoire/moteur.ts';
 import { DEFIS_PAR_SEANCE, HEURES_PAR_SEANCE, journeeNeuve, PECHES_PAR_SEANCE, type Journee } from '../recompenses/recompenses.ts';
 import { ordonner } from '../reve/preparation.ts';
-import type { Sauvegarde } from '../sauvegarde/format.ts';
+import { sauvegardeNeuve, type Sauvegarde } from '../sauvegarde/format.ts';
 import { ecrireSauvegarde, lireSauvegarde } from '../sauvegarde/stockage.ts';
 import type { Fete, IdStand } from '../scene/fete.ts';
 import { bruitage, reglerVolumes } from '../son/bruitages.ts';
@@ -696,7 +696,20 @@ async function monterSurLeManege(id: IdManege): Promise<void> {
 // --- Installation --------------------------------------------------------------------------------
 export async function installerFete(c: ContexteFete): Promise<void> {
   ctx = c;
-  sauvegarde = await lireSauvegarde();
+  try {
+    sauvegarde = await lireSauvegarde();
+  } catch (e) {
+    // Sauvegarde illisible (abîmée, ou d'une version plus récente) : la fête s'installe quand même
+    // sur une sauvegarde neuve, sans rien enregistrer par-dessus l'ancienne, pour que le parent
+    // puisse toujours ouvrir son espace et réimporter sa copie de secours.
+    console.error('Sauvegarde des stands illisible', e);
+    sauvegarde = sauvegardeNeuve();
+    remplacement = true;
+    const b = document.createElement('p');
+    b.className = 'bandeau-essai bandeau-lecture-seule';
+    b.textContent = 'Les révisions de la fête n’ont pas pu être chargées : rien n’est enregistré. Demande à un adulte.';
+    document.body.append(b);
+  }
   // Les réponses de la ville (Gazette, poste, épicerie, pêche) vont dans le même journal.
   brancherJournal((r) => {
     sauvegarde.journal.push({ ...r, manche: 'ville' });
