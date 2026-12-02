@@ -15,7 +15,7 @@ export const VERSION = 8;
 export interface Reglages {
   /** Stands éteints par le parent : ils ne s'allument plus et ne comptent plus dans la séance. */
   standsEteints: string[];
-  /** Minutes de jeu dans la journée avant que la pause soit proposée. */
+  /** Plus utilisé (la pause de l'ancienne fête) ; gardé pour lire les anciennes sauvegardes. */
   tempsDeJeu: number;
   /** Volumes de 0 à 1. */
   volumeMusique: number;
@@ -24,7 +24,7 @@ export interface Reglages {
   vitesseVoix: number;
   /** Volume de la voix, à part (absent dans les sauvegardes d'avant : 1). */
   volumeVoix?: number;
-  /** Palette de couleurs de la fête (absente : pastel). */
+  /** Plus utilisé (les couleurs de l'ancienne fête) ; gardé pour lire les anciennes sauvegardes. */
   palette?: string;
   /** Qualité graphique : « haute » (défaut) ou « standard » pour une tablette moins puissante. */
   qualite?: string;
@@ -142,10 +142,6 @@ export function sauvegardeNeuve(): Sauvegarde {
 
 function parentNeuf(): Pick<Sauvegarde, 'reglages' | 'validations' | 'listesRapides' | 'synchro'> {
   return { reglages: reglagesNeufs(), validations: {}, listesRapides: [], synchro: {} };
-}
-
-export function suiviNeuf(): SuiviLecture {
-  return { lectures: 0, questions: 0, justes: 0, posees: [], reussie: false };
 }
 
 /** Amène une sauvegarde lue, de n'importe quelle version connue, au format actuel. */

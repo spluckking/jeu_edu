@@ -1,12 +1,7 @@
-// Donner un prénom à un forain arrivé après l'introduction (la première fois qu'on le rencontre).
+// Donner un prénom à un habitant ou à un forain, ou en écrire un.
 
-import { METIERS, nettoyerPrenom, PROPOSITIONS } from '../histoire/lecture.ts';
-import type { IdStand } from '../scene/fete.ts';
+import { nettoyerPrenom } from '../histoire/lecture.ts';
 import { bruitage } from '../son/bruitages.ts';
-
-export function demanderPrenom(id: IdStand, presentation: string): Promise<string> {
-  return demanderUnPrenom(PROPOSITIONS[id], METIERS[id], presentation);
-}
 
 /** Le même choix pour un autre personnage : trois prénoms proposés, ou un prénom écrit. */
 export function demanderUnPrenom(propositions: readonly string[], metier: string, presentation: string): Promise<string> {

@@ -111,18 +111,6 @@ export function estMuet(): boolean {
   return muet;
 }
 
-export function basculerMuet(): boolean {
-  muet = !muet;
-  if (volume && contexte) volume.gain.setTargetAtTime(muet ? 0 : 0.7, contexte.currentTime, 0.02);
-  if (muet) speechSynthesis.cancel();
-  try {
-    localStorage.setItem(CLE_MUET, muet ? '1' : '0');
-  } catch {
-    // Stockage indisponible : le choix vaudra pour cette fois seulement.
-  }
-  return muet;
-}
-
 /** Une note douce : attaque rapide, extinction en douceur. */
 function note(frequence: number, debut: number, duree: number, forceDemandee = 0.25, forme: OscillatorType = 'sine'): void {
   if (!contexte || !volume || volumes.bruitages <= 0) return;

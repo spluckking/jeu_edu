@@ -125,11 +125,6 @@ export function remplir(texte: string, noms: Noms): string {
   return texte.replace(MARQUE, (tout, cle: string) => (estForain(cle) ? (noms[cle] ?? PROPOSITIONS[cle][0] ?? tout) : tout));
 }
 
-/** Le texte entier de l'histoire, pour le relire d'un coup. */
-export function texteEntier(histoire: Histoire, noms: Noms): string[] {
-  return histoire.plans.map((p) => remplir(p.texte, noms));
-}
-
 /** Nombre de mots d'un texte (la ponctuation seule ne compte pas). */
 export function mots(texte: string): number {
   return texte.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;

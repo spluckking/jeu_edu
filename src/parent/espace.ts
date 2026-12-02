@@ -5,7 +5,6 @@
 import type { Semaine } from '../histoire/feuilleton.ts';
 import { FORAINS, METIERS, nettoyerPrenom, PROPOSITIONS } from '../histoire/lecture.ts';
 import type { IdStand } from '../scene/fete.ts';
-import { PALETTES } from '../scene/palette.ts';
 import { ajouterJours, type Jour } from '../memoire/jours.ts';
 import { semaineDe } from '../recompenses/recompenses.ts';
 import { DEPOT_VALIDE, ecrireAcces, lireAcces } from '../reve/synchro.ts';
@@ -25,14 +24,12 @@ export interface OptionsEspace {
   appliquer(): void;
   /** Lance un échange avec le dépôt privé ; renvoie un message pour le parent. */
   synchroniser(): Promise<string>;
-  /** Rejouer l'introduction du jeu d'avant (absent dans la ville : pas de bouton). */
-  rejouerIntroduction?(): void;
   /** Remplace toute la sauvegarde par celle d'un fichier, puis relance le jeu. */
   remplacer(s: Sauvegarde): Promise<void>;
   /** Les réglages de la ville (mots de la semaine, photos, statistiques…) : un bouton chacun.
    *  S'il rend une promesse, l'espace parent se cache pendant le réglage et revient à sa fermeture. */
   ville?: Array<{ titre: string; ouvrir(): void | Promise<unknown> }>;
-  /** L'état de la ville, pour la copie de secours (absent dans l'ancienne fête). */
+  /** L'état de la ville, pour la copie de secours (absent : la copie ne contient que les stands). */
   etatVille?: { lire(): unknown; remplacer(brut: unknown): Promise<void> };
 }
 
@@ -288,20 +285,6 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     curseur('Voix', Math.round((s.reglages.volumeVoix ?? 1) * 100), 0, 100, 10, (v) => ((s.reglages.volumeVoix = v / 100), changer()), (v) => `${v} %`),
     curseur('Vitesse de la voix (tablette)', s.reglages.vitesseVoix, 0.6, 1.1, 0.05, (v) => ((s.reglages.vitesseVoix = v), changer()), (v) => (v < 0.85 ? 'lente' : v > 0.97 ? 'rapide' : 'normale')),
   );
-  // Couleurs de la fête : même style, palettes différentes. Le jeu redémarre pour les appliquer.
-  const ligneCouleurs = el('label', 'parent-ligne');
-  const choixCouleurs = el('select', 'parent-champ');
-  for (const [cle, pal] of Object.entries(PALETTES)) {
-    const option = el('option', '', pal.nom);
-    option.value = cle;
-    option.selected = (s.reglages.palette ?? ((s.reglages.qualite ?? 'haute') === 'haute' ? 'naturelle' : 'pastel')) === cle;
-    choixCouleurs.append(option);
-  }
-  choixCouleurs.addEventListener('change', () => {
-    s.reglages.palette = choixCouleurs.value;
-    void o.remplacer(s);
-  });
-  ligneCouleurs.append(el('span', 'parent-etiquette', 'Couleurs de la fête'), choixCouleurs);
   // Qualité graphique : « haute » (ombres, herbe en brins, matières) ou « standard » si la tablette peine.
   const ligneQualite = el('label', 'parent-ligne');
   const choixQualite = el('select', 'parent-champ');
@@ -316,16 +299,7 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     void o.remplacer(s);
   });
   ligneQualite.append(el('span', 'parent-etiquette', 'Qualité graphique'), choixQualite);
-  reglages.append(ligneCouleurs, ligneQualite);
-  if (o.rejouerIntroduction) {
-    const rejouerIntro = o.rejouerIntroduction;
-    const rejouer = el('button', 'bouton-secondaire', 'Rejouer l’introduction');
-    rejouer.addEventListener('click', () => {
-      fermer();
-      rejouerIntro();
-    });
-    reglages.append(rejouer);
-  }
+  reglages.append(ligneQualite);
 
   // Clé du dépôt privé.
   const acces = lireAcces();

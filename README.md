@@ -13,7 +13,6 @@ Pile : Vite, TypeScript strict, Three.js, vite-plugin-pwa, Vitest, Playwright (c
 | `npm test` | Tests unitaires |
 | `npm run voix` | Génère les voix (Azure) des phrases connues d'avance dans `public/voix/` |
 | `npm run sons` | Génère musiques et bruitages (ElevenLabs) dans `public/sons/` |
-| `node scripts/captures.mjs <dossier>` | Captures au format tablette et mesures (serveur de dev lancé sur le port 5175) |
 
 Adresses d'essai : `?fps` affiche les images par seconde ; `?essai` expose des commandes de test ; `?jour=AAAA-MM-JJ` simule un autre jour.
 
