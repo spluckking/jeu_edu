@@ -1624,6 +1624,19 @@ button.produit {
 }
 
 /* Le mode essai du parent (« ?test ») : un bandeau toujours visible. */
+/* La partie n'a pas pu être lue : en haut, bien visible, sur deux lignes si besoin. */
+.bandeau-essai.bandeau-lecture-seule {
+  top: calc(80px + env(safe-area-inset-top));
+  bottom: auto;
+  z-index: 60;
+  max-width: min(90vw, 720px);
+  padding: 8px 18px;
+  border-radius: 16px;
+  font-size: 1rem;
+  white-space: normal;
+  text-align: center;
+}
+
 .bandeau-essai {
   position: fixed;
   left: 50%;

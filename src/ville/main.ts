@@ -72,7 +72,7 @@ import { installerRiviere } from './riviere-ville.ts';
 import type { Etape } from './jardin.ts';
 import epicerie from '../../content/ville/epicerie.json';
 import meubles from '../../content/ville/meubles.json';
-import { chargerEtat, sauverEtat } from './etat.ts';
+import { chargerEtat, sauvegardeEnLectureSeule, sauverEtat } from './etat.ts';
 import { creerSol, semerGazon } from './gazon.ts';
 import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
 import { dessinerMonde, guirlandes, placesDesArbres, planterArbres } from './monde-scene.ts';
@@ -847,6 +847,14 @@ const heros: Heros = glbEnfant
       peau: 0xfadcc6,
     });
 const etat = await chargerEtat();
+// La partie n'a pas pu être lue : le jeu tourne quand même, mais n'enregistre rien (pour ne pas
+// écraser la vraie partie), et un bandeau le dit.
+if (sauvegardeEnLectureSeule()) {
+  const b = document.createElement('p');
+  b.className = 'bandeau-essai bandeau-lecture-seule';
+  b.textContent = 'Ta partie n’a pas pu être chargée : rien n’est enregistré. Demande à un adulte de fermer puis rouvrir le jeu.';
+  document.body.append(b);
+}
 // La liste de dictée de la semaine arrive avec le jeu (MiniVille remplace Dictée-Blocs).
 {
   const installee = installerListeDeLaSemaine(etat.dictee, listeDicteeDuJeu, aujourdhuiVille());

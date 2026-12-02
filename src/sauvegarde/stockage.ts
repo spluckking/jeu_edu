@@ -20,8 +20,23 @@ function ouvrir(): Promise<IDBDatabase> {
 
 let base: Promise<IDBDatabase> | null = null;
 
+/** La connexion, gardée ouverte ; oubliée si l'ouverture échoue ou si la base se ferme, pour
+ *  réessayer au prochain appel au lieu d'échouer jusqu'au rechargement. */
 function laBase(): Promise<IDBDatabase> {
-  base ??= ouvrir();
+  base ??= ouvrir().then(
+    (db) => {
+      db.onclose = () => (base = null);
+      db.onversionchange = () => {
+        db.close();
+        base = null;
+      };
+      return db;
+    },
+    (e: unknown) => {
+      base = null;
+      throw e;
+    },
+  );
   return base;
 }
 
@@ -30,9 +45,11 @@ export async function lireSauvegarde(): Promise<Sauvegarde> {
   void navigator.storage?.persist?.().catch(() => false);
   const db = await laBase();
   const brut = await new Promise<unknown>((resoudre, rejeter) => {
-    const demande = db.transaction(MAGASIN, 'readonly').objectStore(MAGASIN).get(CLE);
+    const transaction = db.transaction(MAGASIN, 'readonly');
+    const demande = transaction.objectStore(MAGASIN).get(CLE);
     demande.onsuccess = () => resoudre(demande.result);
     demande.onerror = () => rejeter(demande.error);
+    transaction.onabort = () => rejeter(transaction.error ?? new Error('Lecture annulée'));
   });
   return migrer(brut);
 }
@@ -47,5 +64,8 @@ export async function ecrireSauvegarde(sauvegarde: Sauvegarde): Promise<void> {
     transaction.objectStore(MAGASIN).put(sauvegarde, CLE);
     transaction.oncomplete = () => resoudre();
     transaction.onerror = () => rejeter(transaction.error);
+    // Une transaction annulée (place pleine, base fermée) ne déclenche pas toujours « error » :
+    // sans ceci, la promesse ne se réglerait jamais et bloquerait toutes les écritures suivantes.
+    transaction.onabort = () => rejeter(transaction.error ?? new Error('Sauvegarde annulée'));
   });
 }

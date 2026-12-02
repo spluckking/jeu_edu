@@ -110,6 +110,25 @@ function compteur(v: unknown): Record<string, number> {
   return Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => Number.isInteger(e[1]) && e[1] > 0));
 }
 
+/** La dernière version de l'état de la ville que ce code sait lire. */
+export const VERSION_ETAT = 12;
+
+/** Peut-on enregistrer par-dessus ce qui est en base ? « vide » : rien d'enregistré (première
+ *  partie) ; « connu » : un état que ce code sait relire sans rien perdre ; « inconnu » : une
+ *  version plus récente, ou une dictée d'une forme inattendue. Dans ce dernier cas, le jeu tourne
+ *  mais n'enregistre rien, pour ne jamais écraser une vraie partie. */
+export function natureDeLEtat(brut: unknown): 'vide' | 'connu' | 'inconnu' {
+  if (brut === undefined || brut === null) return 'vide';
+  if (typeof brut !== 'object') return 'inconnu';
+  const o = brut as { version?: unknown; dictee?: unknown };
+  if (o.version !== undefined && !(Number.isInteger(o.version) && (o.version as number) >= 1 && (o.version as number) <= VERSION_ETAT)) return 'inconnu';
+  if (o.dictee !== undefined) {
+    const d = o.dictee as { version?: unknown; mots?: unknown } | null;
+    if (typeof d !== 'object' || d === null || d.version !== 1 || !Array.isArray(d.mots)) return 'inconnu';
+  }
+  return 'connu';
+}
+
 /** Relit un état brut (versions 1 à 12) ; un état illisible repart de zéro plutôt que de bloquer le jeu. */
 export function lireEtat(brut: unknown): EtatVille {
   const neuf = etatNeuf();
@@ -195,34 +214,64 @@ export function lireEtat(brut: unknown): EtatVille {
 
 const BASE = memoire('jeu-edu-ville');
 
+// Une seule connexion à la base, gardée ouverte ; oubliée si elle se ferme ou si l'ouverture
+// échoue, pour réessayer au prochain appel.
+let connexion: Promise<IDBDatabase> | null = null;
 function ouvrir(): Promise<IDBDatabase> {
-  return new Promise((ok, ko) => {
+  connexion ??= new Promise<IDBDatabase>((ok, ko) => {
     const d = indexedDB.open(BASE, 1);
     d.onupgradeneeded = () => d.result.createObjectStore('donnees');
-    d.onsuccess = () => ok(d.result);
+    d.onsuccess = () => {
+      const db = d.result;
+      db.onclose = () => (connexion = null);
+      db.onversionchange = () => {
+        db.close();
+        connexion = null;
+      };
+      ok(db);
+    };
     d.onerror = () => ko(d.error);
+    d.onblocked = () => ko(new Error('Base de la ville bloquée'));
+  }).catch((e: unknown) => {
+    connexion = null;
+    throw e;
   });
+  return connexion;
 }
+
+/** Vrai si la sauvegarde n'a pas pu être lue (ou vient d'une version plus récente) : le jeu tourne
+ *  sur une ville neuve, mais n'enregistre plus rien jusqu'au prochain lancement. */
+let lectureSeule = false;
+export const sauvegardeEnLectureSeule = (): boolean => lectureSeule;
 
 export async function chargerEtat(): Promise<EtatVille> {
   try {
     const db = await ouvrir();
-    return await new Promise((ok) => {
-      const r = db.transaction('donnees').objectStore('donnees').get('etat');
-      r.onsuccess = () => ok(lireEtat(r.result));
-      r.onerror = () => ok(etatNeuf());
+    const brut = await new Promise<unknown>((ok, ko) => {
+      const t = db.transaction('donnees');
+      const r = t.objectStore('donnees').get('etat');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+      t.onabort = () => ko(t.error ?? new Error('Lecture annulée'));
     });
-  } catch {
+    if (natureDeLEtat(brut) === 'inconnu') lectureSeule = true;
+    return lireEtat(brut);
+  } catch (e) {
+    // Une erreur de lecture n'est pas « pas de partie » : on ne doit surtout pas écrire par-dessus.
+    console.error('Lecture de la ville impossible', e);
+    lectureSeule = true;
     return etatNeuf();
   }
 }
 
 export async function sauverEtat(e: EtatVille): Promise<void> {
+  if (lectureSeule) return;
   const db = await ouvrir();
   await new Promise<void>((ok, ko) => {
     const t = db.transaction('donnees', 'readwrite');
     t.objectStore('donnees').put(structuredClone(e), 'etat');
     t.oncomplete = () => ok();
     t.onerror = () => ko(t.error);
+    t.onabort = () => ko(t.error ?? new Error('Sauvegarde annulée'));
   });
 }

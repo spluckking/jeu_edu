@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { etatNeuf, lireEtat } from './etat.ts';
+import { etatNeuf, lireEtat, natureDeLEtat, VERSION_ETAT } from './etat.ts';
 
 describe('état de la ville', () => {
   it('un état illisible repart de zéro', () => {
@@ -61,5 +61,17 @@ describe('état de la ville', () => {
     expect(e.parcelles[0]).toEqual({ graine: 'graines-carotte', arrosages: ['2026-11-18'] });
     expect(e.parcelles[1]).toEqual({ graine: null, arrosages: [] });
     expect(e.parcelles).toHaveLength(4);
+  });
+
+  it('ne jamais écraser une partie que ce code ne sait pas relire', () => {
+    expect(natureDeLEtat(undefined)).toBe('vide');
+    expect(natureDeLEtat({ version: VERSION_ETAT, prenom: 'x' })).toBe('connu');
+    expect(natureDeLEtat({ version: 1, position: { x: 1, z: 2, cap: 0 } })).toBe('connu');
+    expect(natureDeLEtat({ ...etatNeuf() })).toBe('connu');
+    // Une version plus récente : on la garde intacte, sans rien enregistrer.
+    expect(natureDeLEtat({ version: VERSION_ETAT + 1 })).toBe('inconnu');
+    // Une dictée d'une autre forme serait remise à zéro : pareil.
+    expect(natureDeLEtat({ version: VERSION_ETAT, dictee: { version: 2, mots: [] } })).toBe('inconnu');
+    expect(natureDeLEtat('abîmé')).toBe('inconnu');
   });
 });
