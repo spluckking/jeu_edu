@@ -41,7 +41,7 @@ import { fichierForain } from './voix-forains.ts';
 import { avecPrenom } from './prenom-ecrit.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { jouerAtelier } from '../essais/stand-vue.ts';
-import { atelierDuJour, programme } from './programme.ts';
+import { atelierDuJour, programme, STANDS_FETE } from './programme.ts';
 import { brancherJournal } from '../stats/noter.ts';
 import { statistiques } from '../stats/stats.ts';
 import { NIVEAU_ATELIER_DEPART, niveauApres, STANDS_ESSAI } from '../essais/stands-essai.ts';
@@ -168,8 +168,12 @@ const elementsDuStand = (): string[] => [...elements.values()].filter((e) => e.t
 /** Les 3 exercices du jour : choisis à la première visite du jour, puis gardés pour la journée. */
 function exercicesFete(): ExerciceDuJour[] {
   const j = journee();
-  if (j.exercices) return j.exercices as ExerciceDuJour[];
   const jour = aujourdhui();
+  // La préparation du rêve arrive souvent juste après l'ouverture du jeu : si le choix du jour a
+  // été fait sans elle et que l'enfant n'a encore rien fait à la fête, on le refait avec elle.
+  const prepDuJour = sauvegarde.preparation?.jour === jour;
+  const rienFait = !sauvegarde.journal.some((r) => r.manche !== 'ville' && jourDe(new Date(r.instant)) === jour && (STANDS_FETE as readonly string[]).includes(r.stand));
+  if (j.exercices && !(prepDuJour && !j.exercicesAvecReve && rienFait)) return j.exercices as ExerciceDuJour[];
   const semaine = programme.semaines.find((s) => s.valide && s.lundi === lundiDe(jour));
   const ontDuTravail = (id: IdStand): boolean => {
     const r = revisions(jeux[id]);
@@ -197,7 +201,8 @@ function exercicesFete(): ExerciceDuJour[] {
   }
   const prep = sauvegarde.preparation;
   const duReve = prep?.jour === jour ? (Object.values(prep.ateliers ?? {}) as IdExercice[]) : [];
-  j.exercices = exercicesDuJour({ devoirs, possibles, historique, duReve, hasard: Math.random });
+  j.exercicesAvecReve = prepDuJour;
+  j.exercices = exercicesDuJour({ devoirs, possibles, historique, duReve, hasard: Math.random, standsEteints: sauvegarde.reglages.standsEteints });
   sauver();
   return j.exercices as ExerciceDuJour[];
 }
@@ -274,13 +279,14 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
       },
     });
     musique.arreter();
-    // Le niveau de l'atelier : plus dur quand c'est réussi, plus facile sinon (dans le CE2).
-    if (reste && posees) {
+    // Le niveau de l'atelier : plus dur quand c'est réussi, plus facile sinon (dans le CE2). Seulement
+    // sur une partie entière (si l'enfant est sorti avant la fin, on ne juge pas).
+    if (reste && posees >= reste) {
       sauvegarde.niveauxAteliers = { ...sauvegarde.niveauxAteliers, [a.atelier.id]: niveauApres(niveauAtelier(a.atelier.id), reussies, posees) };
       sauver();
     }
     // Le travail du jour fini : le merci du forain, qui part aider à l'attraction.
-    if (reste) {
+    if (reste && atelierFait(id) >= a.n) {
       parlerForain(id, fete.apresUneManche);
       await carte(f, 'Bravo !', avecPrenom(fete.apresUneManche), [fete.atelierRetour]);
       verifierLaJournee();

@@ -76,6 +76,7 @@ import type { Etape } from './jardin.ts';
 import epicerie from '../../content/ville/epicerie.json';
 import meubles from '../../content/ville/meubles.json';
 import { chargerEtat, sauvegardeEnLectureSeule, sauverEtat } from './etat.ts';
+import { lireSauvegarde } from '../sauvegarde/stockage.ts';
 import { creerSol, semerGazon } from './gazon.ts';
 import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
 import { dessinerMonde, guirlandes, placesDesArbres, planterArbres } from './monde-scene.ts';
@@ -92,7 +93,9 @@ const adresse = new URLSearchParams(location.search);
 let grosPlan: { angle: number } | null = null;
 /** Essais seulement : une caméra fixe (position, cible). */
 let vueFixe: [number, number, number, number, number, number] | null = null;
-const qualite = choisirQualite(adresse.get('qualite') ?? 'haute');
+// La qualité graphique choisie dans l'espace parent (« Standard » si la tablette peine) ; on la lit
+// avant de construire la scène. Une sauvegarde illisible n'empêche rien : qualité haute.
+const qualite = choisirQualite(adresse.get('qualite') ?? (await lireSauvegarde().then((s) => s.reglages.qualite).catch(() => undefined)) ?? 'haute');
 const palette = choisirPalette('naturelle');
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -1157,7 +1160,12 @@ void feteInstallee.then(() => {
       { titre: 'Les essais de la fête (Golem Express…)', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
     ],
   );
-  void echanger();
+  // La préparation du rêve peut changer les exercices du jour (voir exercicesFete) : les forains
+  // se replacent ensuite.
+  void echanger().then(
+    () => majFete(),
+    () => undefined,
+  );
 });
 
 installerEpicerie({

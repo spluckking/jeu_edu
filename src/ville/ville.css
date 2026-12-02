@@ -1696,6 +1696,7 @@ button.produit {
   position: static;
 }
 .bouton-sortir {
+  min-height: 44px;
   padding: 6px 16px;
   border: 0;
   border-radius: 999px;

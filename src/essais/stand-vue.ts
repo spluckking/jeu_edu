@@ -417,17 +417,31 @@ export interface PartieAtelier {
 }
 
 /** Une partie d'atelier de n questions, puis le bilan ; se résout avec le nombre de questions
- *  trouvées quand l'enfant sort. */
+ *  trouvées quand l'enfant sort. « Sortir », en haut, arrête la partie à tout moment : les
+ *  réponses déjà données sont gardées (elles ont été notées une à une). */
 export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieAtelier): Promise<number> {
   const carte = creer('section', 'exercice essai-stand');
   f.replaceChildren(carte);
   brouillonDisponible(stand.brouillon);
   let trouves = 0;
+  let quitter = (): void => {};
+  const sortie = new Promise<null>((ok) => (quitter = () => ok(null)));
   const qs = stand.questions(Math.random, p.n, p.focus, p.niveau);
   for (const [i, q] of qs.entries()) {
     const corps = creer('div', 'essai-corps');
-    carte.replaceChildren(creer('p', 'exercice-titre', p.titre), corps);
-    const r = await poser(corps, q, i + 1, qs.length);
+    const tete = creer('div', 'exercice-tete');
+    const sortir = bouton('bouton-sortir', T.commun.sortir);
+    sortir.addEventListener('click', () => {
+      bruitage.touche();
+      quitter();
+    });
+    tete.append(creer('p', 'exercice-titre', p.titre), sortir);
+    carte.replaceChildren(tete, corps);
+    const r = await Promise.race([poser(corps, q, i + 1, qs.length), sortie]);
+    if (!r) {
+      brouillonDisponible(false);
+      return trouves;
+    }
     p.noter(q, r);
     if (r.trouve) trouves++;
   }
