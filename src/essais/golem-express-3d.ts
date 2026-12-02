@@ -615,6 +615,8 @@ export function creerScene(toile: HTMLCanvasElement, lieu: IdLieu, wagons: numbe
         }
       });
       rendu.dispose();
+      // Rend tout de suite le contexte WebGL à la tablette (sinon chaque manche en garde un de plus).
+      rendu.forceContextLoss();
     },
   };
 }
