@@ -235,7 +235,10 @@ async function comparerTout(f: HTMLElement, ecrits: Array<{ w: string; ecriture:
       const rangee = creer('div', 'comparaison');
       const img = creer('img', 'comparaison-image');
       const b = images.get(x.ecriture);
-      if (b) img.src = URL.createObjectURL(b);
+      if (b) {
+        img.src = URL.createObjectURL(b);
+        img.onload = () => URL.revokeObjectURL(img.src);
+      }
       const mot = creer('span', 'comparaison-mot', x.w);
       const pareil = bouton('choix-petit', 'Pareil');
       const faux = bouton('choix-petit', 'Trompé');
