@@ -132,8 +132,33 @@ function soleilSur(x: number, z: number): void {
 
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 300);
 const suivi = new CameraHaute();
+// Résolution dynamique (comme dans l'ancienne fête) : elle baisse quand la tablette n'arrive plus à
+// tenir environ 60 images par seconde (chaleur, batterie faible), et remonte ensuite, sans
+// dépasser 1,5. Mesurée seulement quand la ville est dessinée (pas derrière un écran).
+const RESOLUTION_MAX = Math.min(devicePixelRatio, 1.5);
+let resolution = RESOLUTION_MAX;
+let imagesMesurees = 0;
+// Les premières secondes (shaders, textures) sont lentes pour tout le monde : on attend.
+let debutMesure = performance.now() + 5000;
+function ajusterResolution(maintenant: number): void {
+  if (maintenant < debutMesure) return;
+  imagesMesurees++;
+  const ecoule = maintenant - debutMesure;
+  if (ecoule < 2000) return;
+  const ips = (imagesMesurees * 1000) / ecoule;
+  imagesMesurees = 0;
+  debutMesure = maintenant;
+  if (ips < 5) return;
+  let nouvelle = resolution;
+  if (ips < 48) nouvelle = Math.max(0.75, resolution - 0.15);
+  else if (ips > 58) nouvelle = Math.min(RESOLUTION_MAX, resolution + 0.1);
+  if (Math.abs(nouvelle - resolution) > 0.01) {
+    resolution = nouvelle;
+    redimensionner();
+  }
+}
 function redimensionner(): void {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(resolution);
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -1472,9 +1497,13 @@ renderer.setAnimationLoop(() => {
   }
   if (ecranParDessus) {
     sonDeLEndroit(performance.now());
+    // La mesure de la fluidité reprendra au retour dans la ville.
+    debutMesure = performance.now() + 1500;
+    imagesMesurees = 0;
     return;
   }
   imageNumero++;
+  ajusterResolution(performance.now());
   const pas = promenade(dt);
   heros.animer(t, pas, 0);
   for (const m of melangeurs) m.update(dt);
@@ -1515,7 +1544,7 @@ renderer.setAnimationLoop(() => {
     images++;
     const ecoule = performance.now() - debutFps;
     if (ecoule > 1000) {
-      boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles`;
+      boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles · résolution ${resolution.toFixed(2)}`;
       document.body.dataset.ips = String((images * 1000) / ecoule);
       images = 0;
       debutFps = performance.now();
