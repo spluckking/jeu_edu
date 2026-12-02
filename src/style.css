@@ -599,6 +599,38 @@ svg {
   display: grid;
   place-items: center;
   background: rgba(58, 47, 74, 0.35);
+  /* Si elle ne tient pas (clavier ouvert, petit écran), la fenêtre défile. */
+  overflow-y: auto;
+}
+
+/* Clavier ouvert (voir ui/clavier.ts) : la fenêtre tient dans la partie visible au-dessus du
+   clavier, plus serrée et collée en haut. */
+.clavier-ouvert .vitrine-fond {
+  inset: auto 0 auto 0;
+  top: var(--haut-visible, 0px);
+  height: var(--hauteur-visible, 100%);
+  place-items: start center;
+  padding-top: 6px;
+}
+.clavier-ouvert .vitrine {
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 24px;
+  max-height: none;
+}
+.clavier-ouvert .vitrine .lecture-titre {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.clavier-ouvert .vitrine input {
+  height: auto;
+  min-height: 0;
+  padding-block: 4px;
+  font-size: 1.5rem;
+}
+.clavier-ouvert .vitrine .lecture-boutons button {
+  padding: 6px 22px;
+  font-size: 1.2rem;
 }
 
 .vitrine {

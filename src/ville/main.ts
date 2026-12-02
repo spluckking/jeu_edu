@@ -46,6 +46,7 @@ import { jourDe } from '../memoire/jours.ts';
 import { surveillerModeApp } from '../app/modeApp.ts';
 import { surveillerMiseAJour } from '../app/miseAJour.ts';
 import { bandeauEssai } from '../app/essai.ts';
+import { suivreLeClavier } from '../ui/clavier.ts';
 import { ecrirePrenom } from '../ui/prenom.ts';
 import { avecPrenom, retenirPrenomEcrit } from './prenom-ecrit.ts';
 import { choisirPhoto, lirePhoto, type IdPhoto } from './photos.ts';
@@ -1553,6 +1554,7 @@ renderer.setAnimationLoop(() => {
 });
 
 await peupler();
+suivreLeClavier();
 // Une nouvelle journée : sur Android, l'appli reste souvent ouverte en arrière-plan d'un jour à
 // l'autre. Quand elle revient au premier plan un autre jour, on relance le jeu (tout est déjà
 // enregistré) : le sac se vide, la Gazette est proposée, la nouvelle liste arrive, la fête tire
