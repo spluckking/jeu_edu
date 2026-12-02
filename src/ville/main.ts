@@ -1510,6 +1510,16 @@ renderer.setAnimationLoop(() => {
 });
 
 await peupler();
+// Le geste « retour » d'Android (glisser le pouce depuis le bord, là où est le joystick) ne doit
+// pas fermer le jeu : une étape d'historique est gardée devant la ville. Chrome ignore les étapes
+// ajoutées sans geste de l'enfant : on la remet donc à chaque toucher, si un « retour » l'a consommée.
+addEventListener(
+  'pointerdown',
+  () => {
+    if ((history.state as { miniville?: boolean } | null)?.miniville !== true) history.pushState({ miniville: true }, '');
+  },
+  { capture: true },
+);
 document.body.dataset.pret = '1';
 
 // --- La maison : on y entre par la porte, en fondu ; on ressort par le paillasson ---------------
