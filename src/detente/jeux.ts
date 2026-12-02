@@ -390,6 +390,7 @@ export function jouerDetente(id: IdDetente, suivi: SuiviDetente): Promise<void> 
     const cadeau = document.createElement('div');
     cadeau.className = 'detente-cadeau';
     cadeau.hidden = true;
+    cadeau.addEventListener('pointerdown', () => (cadeau.hidden = true));
     let finCadeau = 0;
     const montrerCadeau = (c: { titre: string; texte: string }): void => {
       cadeau.replaceChildren();
@@ -404,7 +405,8 @@ export function jouerDetente(id: IdDetente, suivi: SuiviDetente): Promise<void> 
       const r = cadeau.getBoundingClientRect();
       confettis(60, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
       window.clearTimeout(finCadeau);
-      finCadeau = window.setTimeout(() => (cadeau.hidden = true), 4200);
+      // Assez longtemps pour lire le nom du cadeau (avant : 4,2 s) ; un toucher le ferme plus tôt.
+      finCadeau = window.setTimeout(() => (cadeau.hidden = true), 9000);
     };
     const compte = (): void => {
       const gagne = suivi.avancer();

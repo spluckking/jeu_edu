@@ -245,7 +245,8 @@ body.ville #scene {
 .correction-lettres .fausse,
 .correction-lettres .manque,
 .correction-lettres .trop {
-  color: #e07a1f;
+  /* Orange foncé : lisible sur le papier (5:1 ; avant 2,85:1). */
+  color: #a85208;
   text-decoration: underline wavy;
 }
 
