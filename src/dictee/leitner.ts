@@ -8,31 +8,17 @@
 // d'Anki simplifié) ; il est « su pour toujours » après 4 réussites sûres d'affilée et un
 // prochain intervalle d'au moins 45 jours. Pur, sans navigateur. Dates locales « AAAA-MM-JJ ».
 
-export type Jour = string;
+import { ajouterJours, ecartEnJours, jourDe, jourDeSemaine, type Jour } from '../memoire/jours.ts';
 
-export function aujourdhui(date = new Date()): Jour {
-  const p = (n: number): string => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
-}
-
-function lire(j: Jour): Date {
-  const [a, m, d] = j.split('-').map(Number);
-  return new Date(a ?? 2000, (m ?? 1) - 1, d ?? 1, 12); // midi : pas de souci d'heure d'été
-}
-
-export function ajouter(j: Jour, n: number): Jour {
-  const d = lire(j);
-  d.setDate(d.getDate() + n);
-  return aujourdhui(d);
-}
-
-export function ecart(a: Jour, b: Jour): number {
-  return Math.round((lire(b).getTime() - lire(a).getTime()) / 86400000);
-}
+// Les dates : celles du moteur (memoire/jours.ts), sous les noms qu'utilisent la dictée et la ville.
+export type { Jour };
+export const aujourdhui = (date = new Date()): Jour => jourDe(date);
+export const ajouter = (j: Jour, n: number): Jour => ajouterJours(j, n);
+export const ecart = (a: Jour, b: Jour): number => ecartEnJours(a, b);
 
 /** Jours avant la dictée (0 le jour même, 1 la veille). jourDictee : 0 = dimanche … 5 = vendredi. */
 export function joursAvantDictee(jourDictee: number, j: Jour): number {
-  return (jourDictee - lire(j).getDay() + 7) % 7;
+  return (jourDictee - jourDeSemaine(j) + 7) % 7;
 }
 
 // --- La semaine : les boîtes ---------------------------------------------------------------

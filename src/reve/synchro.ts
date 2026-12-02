@@ -7,8 +7,7 @@ import { memoire } from '../app/essai.ts';
 import type { Sauvegarde } from '../sauvegarde/format.ts';
 import { lirePreparation, type Preparation } from './preparation.ts';
 import { pointsFaibles, statistiques } from '../stats/stats.ts';
-import { programme } from '../ville/programme.ts';
-import { lundiDe } from '../ville/gazette.ts';
+import { programme, semaineDuJour } from '../ville/programme.ts';
 
 export interface Acces {
   /** « propriétaire/nom » du dépôt privé. */
@@ -87,7 +86,7 @@ export function envoisAPreparer(s: Sauvegarde, aujourdhui: Jour, jours = 3): Env
   // choisir les exercices du lendemain (preparation.competences, preparation.ateliers).
   const stats = statistiques(s.journal, aujourdhui);
   // Le programme de la semaine (les devoirs) : le rêve ne choisit que pour les stands libres.
-  const semaine = programme.semaines.find((x) => x.valide && x.lundi === lundiDe(aujourdhui)) ?? null;
+  const semaine = semaineDuJour(programme, aujourdhui) ?? null;
   envois.push({ chemin: 'stats.json', contenu: { jour: aujourdhui, programme: semaine, pointsFaibles: pointsFaibles(stats), competences: stats } });
   return envois;
 }

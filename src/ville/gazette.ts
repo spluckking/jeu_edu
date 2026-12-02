@@ -6,7 +6,7 @@
 
 import T from '../../content/ville/gazette.json';
 import L from '../../content/ville/lecons.json';
-import { ajouterJours, jourDeSemaine, type Jour } from '../memoire/jours.ts';
+import { ajouterJours, lundiDe, type Jour } from '../memoire/jours.ts';
 import { REUSSIS_POUR_FINIR, type EtatAttraction } from './attraction.ts';
 import type { EtatDictee } from '../dictee/etat.ts';
 
@@ -51,12 +51,7 @@ export function primeDuReporter(premierCoup: number, total: number): number[] {
   return [];
 }
 
-/** Le lundi de la semaine de ce jour. */
-export function lundiDe(jour: Jour): Jour {
-  let j = jour;
-  while (jourDeSemaine(j) !== 1) j = ajouterJours(j, -1);
-  return j;
-}
+export { lundiDe };
 
 export interface Question {
   question: string;

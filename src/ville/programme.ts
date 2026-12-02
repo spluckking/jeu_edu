@@ -8,10 +8,9 @@
 
 import P from '../../content/ville/programme.json';
 import type { StandEssai } from '../essais/stands-essai.ts';
-import type { Jour } from '../memoire/jours.ts';
+import { lundiDe, type Jour } from '../memoire/jours.ts';
 import { ATELIERS, type IdAtelier, type Preparation } from '../reve/preparation.ts';
 import { STANDS, type IdStand } from '../scene/stands.ts';
-import { lundiDe } from './gazette.ts';
 
 export { ATELIERS, type IdAtelier };
 export const STANDS_FETE: readonly IdStand[] = STANDS;
