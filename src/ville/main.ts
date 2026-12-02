@@ -1430,9 +1430,26 @@ let debutFps = performance.now();
 const horloge = new THREE.Clock();
 /** Les petits « ! » des quêtes : branchés une fois la ville prête (voir animerMarques). */
 let animerLesMarques: ((t: number, maintenant: number) => void) | null = null;
+/** Les écrans qui couvrent la ville (exercices, stands, carte, Gazette, espace parent, manèges…) :
+ *  derrière eux, la ville ne bouge pas, donc on ne la redessine pas (la tablette chauffe moins, et
+ *  le stylet répond mieux). L'image d'avant reste affichée. */
+const ECRANS_PAR_DESSUS = '.exercice-fond, .carte-fond, .gazette-fond, .parent-fond, .photo-fond, .vitrine-fond, .pause-fond, .stand-ville:not([hidden])';
+let ecranParDessus = false;
+let imagesDepuisVerification = 0;
+let imageNumero = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, horloge.getDelta());
   const t = horloge.elapsedTime;
+  // Quelques fois par seconde suffisent pour savoir si un écran couvre la ville.
+  if (++imagesDepuisVerification >= 10) {
+    imagesDepuisVerification = 0;
+    ecranParDessus = document.querySelector(ECRANS_PAR_DESSUS) !== null;
+  }
+  if (ecranParDessus) {
+    sonDeLEndroit(performance.now());
+    return;
+  }
+  imageNumero++;
   const pas = promenade(dt);
   heros.animer(t, pas, 0);
   for (const m of melangeurs) m.update(dt);
@@ -1458,8 +1475,9 @@ renderer.setAnimationLoop(() => {
     camera.fov = pose.champ;
     camera.updateProjectionMatrix();
   }
-  // L'ombre suit l'enfant (voir soleilSur).
-  if (qualite === 'haute') {
+  // L'ombre suit l'enfant (voir soleilSur). Recalculée une image sur trois, comme dans l'ancienne
+  // fête : la carte d'ombre (2048 × 2048) redessine toute la scène.
+  if (qualite === 'haute' && imageNumero % 3 === 0) {
     soleilSur(heros.racine.position.x, heros.racine.position.z);
     renderer.shadowMap.needsUpdate = true;
   }
