@@ -11,7 +11,8 @@ export type StandRegle = 'defis' | 'horloge' | 'peche';
 export const ATELIERS = ['monnaie', 'mesures', 'fractions', 'nombres', 'formes', 'phrases', 'corps', 'geographie'] as const;
 export type IdAtelier = (typeof ATELIERS)[number];
 const STANDS = ['chamboule', 'confiserie', 'chantier', 'horloge', 'peche'] as const;
-const COMPETENCE = /^[a-zA-Z0-9-]{1,30}(.[a-zA-Z0-9àâäçéèêëîïôöùûüÿ'-]{1,30}){0,3}$/;
+// Le point est échappé : avant, il acceptait n'importe quel caractère entre deux parties.
+const COMPETENCE = /^[a-zA-Z0-9-]{1,30}(\.[a-zA-Z0-9àâäçéèêëîïôöùûüÿ'-]{1,30}){0,3}$/;
 
 export interface Preparation {
   /** Le jour pour lequel elle a été préparée. */

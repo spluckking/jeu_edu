@@ -21,16 +21,18 @@ export function lireRetourDictee(brut: unknown): RetourDictee | null {
   const o = brut as { jour?: unknown; dictee?: unknown };
   const d = o.dictee as { prioritaires?: unknown; lectures?: unknown } | undefined;
   if (!d || typeof d !== 'object') return null;
-  const textes = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  // Tout vient du réseau : nombres et longueurs bornés avant d'être enregistrés.
+  const court = (x: unknown, n: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= n;
+  const textes = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => court(x, 60)) : []);
   const lectures = Array.isArray(d.lectures)
-    ? d.lectures.flatMap((l: unknown) => {
+    ? d.lectures.slice(0, 200).flatMap((l: unknown) => {
         const x = l as { id?: unknown; mot?: unknown; juste?: unknown; lu?: unknown };
-        return typeof x?.id === 'string' && typeof x.mot === 'string' && typeof x.juste === 'boolean'
-          ? [{ id: x.id, mot: x.mot, juste: x.juste, ...(typeof x.lu === 'string' ? { lu: x.lu } : {}) }]
+        return court(x?.id, 80) && court(x.mot, 60) && typeof x.juste === 'boolean'
+          ? [{ id: x.id, mot: x.mot, juste: x.juste, ...(court(x.lu, 60) ? { lu: x.lu } : {}) }]
           : [];
       })
     : [];
-  return { jour: typeof o.jour === 'string' ? o.jour : '', prioritaires: textes(d.prioritaires).slice(0, 20), lectures };
+  return { jour: court(o.jour, 10) ? o.jour : '', prioritaires: textes(d.prioritaires).slice(0, 20), lectures };
 }
 
 /** Les fichiers à déposer : l'état de la dictée, puis, par jour, la liste des écritures et les images pas encore parties. */
