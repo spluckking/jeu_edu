@@ -20,7 +20,7 @@ import { Atelier } from '../scene/atelier.ts';
 import { choisirPalette } from '../scene/palette.ts';
 import { creerPersonne } from '../scene/personne.ts';
 import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
-import { CameraHaute } from '../scene/suivi.ts';
+import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { dire } from '../son/voix.ts';
 import { installerDictee, type PointInteret } from './dictee-ville.ts';
 import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, sourcesDeDemandes } from './demandes-ville.ts';
@@ -1526,8 +1526,9 @@ renderer.setAnimationLoop(() => {
     camera.lookAt(h.position.x, 1.05, h.position.z);
   }
   cameraDuTour(t);
-  if (Math.abs(camera.fov - pose.champ) > 0.05) {
-    camera.fov = pose.champ;
+  const champ = champPourLEcran(pose.champ, camera.aspect);
+  if (Math.abs(camera.fov - champ) > 0.05) {
+    camera.fov = champ;
     camera.updateProjectionMatrix();
   }
   // L'ombre suit l'enfant (voir soleilSur). Recalculée une image sur trois, comme dans l'ancienne
