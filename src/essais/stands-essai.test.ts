@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLONNES, conversion, estJuste, NIVEAU_ATELIER_MAX, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, STANDS_ESSAI } from './stands-essai.ts';
+import { COLONNES, conversion, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, STANDS_ESSAI } from './stands-essai.ts';
 
 describe('les essais de stands', () => {
   it('écrit les nombres en lettres', () => {
@@ -166,5 +166,37 @@ describe('la correction des réponses', () => {
     expect(estJuste({ ...base, type: 'toucher', cibles: ['coude', 'genou'], visuel: { sorte: 'silhouette' } as never }, { type: 'toucher', id: 'genou' })).toBe(true);
     // Une réponse d'une autre sorte n'est jamais juste.
     expect(estJuste({ ...base, type: 'choix', choix: ['3'], reponse: '3' }, { type: 'nombre', saisie: '3' })).toBe(false);
+  });
+});
+
+describe('les paliers des phrases et des villes', () => {
+  const graine = (g = 3) => () => (g = (g * 16807) % 2147483647) / 2147483647;
+  const atelier = (id: string) => STANDS_ESSAI.find((a) => a.id === id)!;
+
+  it('phrases : le pluriel, les pronoms et les groupes s’ouvrent palier par palier', () => {
+    expect(motsDuPalier(1).every((m) => m.regle === 's' && m.singulier.split(' ').length <= 2)).toBe(true);
+    expect(motsDuPalier(1).length).toBeGreaterThan(0);
+    expect(motsDuPalier(2).some((m) => m.regle === 'x')).toBe(true);
+    expect(motsDuPalier(2).some((m) => m.regle === 'sxz')).toBe(false);
+    expect(motsDuPalier(3).some((m) => m.regle === 'sxz')).toBe(true);
+    expect(rolesDuPalier(1)).toEqual(['sujet', 'ou']);
+    expect(rolesDuPalier(3)).toContain('supprimer');
+    const h = graine();
+    for (let i = 0; i < 40; i++)
+      for (const q of atelier('phrases').questions(h, 6, [], 1)) {
+        if (q.competence.startsWith('phrases.groupe')) expect(['sujet', 'ou']).toContain(q.competence.split('.')[2]);
+        if (q.competence.startsWith('phrases.pronom') && q.type === 'choix') expect(q.choix.every((c) => !/pluriel|nous|vous|ils|elles/.test(c))).toBe(true);
+      }
+  });
+
+  it('villes : reconnaître au palier 1, toucher ensuite (zone plus petite au palier 3), agglomération au 3', () => {
+    const h = graine(9);
+    for (let i = 0; i < 40; i++) {
+      const p1 = atelier('geographie').questions(h, 6, [], 1);
+      expect(p1.some((q) => q.type === 'toucher')).toBe(false);
+      expect(p1.some((q) => q.competence.endsWith('agglomeration'))).toBe(false);
+      for (const q of p1) if (q.competence.endsWith('secteur') && q.type === 'choix') expect(q.choix).toHaveLength(3);
+      for (const q of atelier('geographie').questions(h, 6, [], 3)) if (q.type === 'toucher' && q.visuel.sorte === 'carte') expect(q.visuel.zone).toBe(14);
+    }
   });
 });

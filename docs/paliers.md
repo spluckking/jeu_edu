@@ -61,7 +61,7 @@ Colonne « existe » : ce que le jeu fait déjà aujourd'hui à ce niveau.
 | 1 | a / à, et / est | oui |
 | 2 | + on / ont | oui |
 | 3 | + son / sont | oui (niveaux 3 à 5, identiques aujourd'hui) |
-| plus tard | ce / se, ces / ses… | **à créer** ❓ (CE2 ou CM1 ?) |
+| plus tard | ce / se, ces / ses… | à créer avec les devoirs qui les introduisent |
 
 Les paires des devoirs de la semaine restent prioritaires, quel que soit le palier.
 
@@ -107,11 +107,7 @@ Les paires des devoirs de la semaine restent prioritaires, quel que soit le pali
 
 ### Phrases (pronoms, pluriel) : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 à 3 | aujourd'hui, le niveau change peu ces questions | en partie ❓ |
-
-**Proposition (à valider)**, avec les mots, les phrases et les règles déjà dans le jeu, sans texte nouveau :
+**Validé par le parent et en place (2026-12-02)**, avec les mots, les phrases et les règles déjà dans le jeu, sans texte nouveau :
 
 | Palier | Contenu | Exemple |
 | --- | --- | --- |
@@ -132,15 +128,11 @@ souvent ; d'autres mots pourraient venir de vos prochains devoirs.
 
 ### Les villes (géographie) : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 à 3 | le niveau change peu ces questions aujourd'hui | en partie ❓ |
-
-**Proposition (à valider)**, avec les 7 villes de la carte (Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse, Marseille) et les secteurs déjà dans le jeu, sans texte nouveau :
+**Validé par le parent et en place (2026-12-02)**, avec les 7 villes de la carte (Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse, Marseille) et les secteurs déjà dans le jeu, sans texte nouveau :
 
 | Palier | Contenu | Exemple |
 | --- | --- | --- |
-| 1 | reconnaître une ville montrée sur la carte, parmi 3 villes très éloignées ; le secteur des métiers les plus parlants | la carte montre Marseille : « Paris, Marseille ou Lille ? » ; « travailler dans des exploitations agricoles » → la campagne |
+| 1 | reconnaître une ville montrée sur la carte, parmi 3 villes très éloignées ; le secteur d.un métier, avec 3 choix au lieu de 5 | la carte montre Marseille : « Paris, Marseille ou Lille ? » ; « travailler dans des exploitations agricoles » → la campagne |
 | 2 | toucher la ville sur la carte (grande zone autour) ; secteurs et métiers | « Touche Lyon sur la carte » |
 | 3 | toucher la ville avec une zone plus petite ; choix entre villes proches (Paris, Nevers, Lyon) ; l'agglomération | « Touche Nevers » (zone plus petite) ; « Une agglomération urbaine est composée… » |
 
@@ -155,4 +147,4 @@ souvent ; d'autres mots pourraient venir de vos prochains devoirs.
 2. Calcul, palier 5 : oui, les nombres à 3 chiffres avec retenue.
 3. Homophones : ce / se et ces / ses n'ont pas encore été vus en classe. Ils seront ajoutés avec
    les devoirs qui les introduisent (le parent les dépose).
-4. Phrases et villes : de vrais paliers sont à proposer, avec des exemples, avant d'être écrits.
+4. Phrases et villes : les paliers proposés sont validés (tableaux ci-dessus).

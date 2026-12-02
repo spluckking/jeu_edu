@@ -163,7 +163,7 @@ const projeter = ([lon, lat]: [number, number]): [number, number] => [(lon + 5.2
 
 /** La carte de France de la leçon : les 7 villes en points ; marque : celle à montrer en jaune ;
  *  toucher : on touche une ville (ses points ne portent pas de nom). */
-export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGElement) => void): SVGSVGElement {
+export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGElement) => void, rayon = 22): SVGSVGElement {
   const s = svg('svg', { viewBox: '0 0 330 345', class: 'essai-carte' });
   const chemin = (pts: Array<[number, number]>): string => `M${pts.map((p) => projeter(p).map((c) => c.toFixed(1)).join(' ')).join(' L')} Z`;
   s.append(svg('path', { d: chemin(FRANCE), class: 'pays' }), svg('path', { d: chemin(CORSE), class: 'pays' }));
@@ -172,7 +172,7 @@ export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGEle
     const rond = svg('circle', { cx: x, cy: y, r: 6, class: `ville${ville === marque ? ' marquee' : ''}`, 'data-id': ville });
     s.append(rond);
     if (toucher) {
-      const zone = svg('circle', { cx: x, cy: y, r: 22, class: 'zone-toucher' });
+      const zone = svg('circle', { cx: x, cy: y, r: rayon, class: 'zone-toucher' });
       zone.addEventListener('click', () => toucher(ville, rond));
       s.append(zone);
     }
@@ -344,7 +344,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
         // Après deux erreurs, la bonne réponse s'allume.
         if (fait && !ok) dessin.querySelectorAll<SVGElement>('[data-id]').forEach((r) => r.classList.toggle('marquee', q.cibles.includes(r.dataset.id ?? r.getAttribute('data-id') ?? '')));
       };
-      const dessin = q.visuel.sorte === 'carte' ? dessinCarte(undefined, quandTouche) : dessinSilhouette(undefined, quandTouche);
+      const dessin = q.visuel.sorte === 'carte' ? dessinCarte(undefined, quandTouche, q.visuel.zone) : dessinSilhouette(undefined, quandTouche);
       zone.append(dessin);
     } else {
       const colorees = new Set<number>();
