@@ -76,7 +76,7 @@ import { installerRiviere } from './riviere-ville.ts';
 import type { Etape } from './jardin.ts';
 import epicerie from '../../content/ville/epicerie.json';
 import meubles from '../../content/ville/meubles.json';
-import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat } from './etat.ts';
+import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat, type EtatVille } from './etat.ts';
 import { lireSauvegarde } from '../sauvegarde/stockage.ts';
 import { creerSol, semerGazon } from './gazon.ts';
 import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
@@ -998,6 +998,22 @@ boutonDiscuter.addEventListener('click', () => {
   choixPour?.action();
 });
 
+// Le branchement commun des lieux de la ville : ils lisent l'état, le changent (enregistré aussitôt),
+// et occupent l'enfant (les commandes se coupent) le temps d'une activité.
+function occuper(oui: boolean): void {
+  occupe = oui;
+  commandes.actives = !oui;
+  ui.interagir.hidden = true;
+}
+const lieuDeLaVille = {
+  etat: (): EtatVille => etat,
+  changer: (e: EtatVille): void => {
+    Object.assign(etat, e);
+    void sauverEtat(etat);
+  },
+  occupe: occuper,
+};
+
 const dictee = installerDictee({
   atelier,
   ville,
@@ -1009,24 +1025,11 @@ const dictee = installerDictee({
     void sauverEtat(etat);
     majSeance();
   },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  occupe: occuper,
 });
 
 installerDemandes({
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   noms: { 'forain-chamboule': 'Le forain', epiciere: epicerie.textes.nom, postiere: posteT.textes.nom },
   poserMeuble: (id) => void poserMeuble(id),
   apresUnChangement: rafraichirHud,
@@ -1034,16 +1037,7 @@ installerDemandes({
 
 installerJardin({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   places: PLACES_PARCELLES,
   dessiner: (i, e, mur) => void dessinerParcelle(i, e, mur),
@@ -1051,16 +1045,7 @@ installerJardin({
 
 installerRiviere({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   ponton: PONTON,
   buissons: BUISSONS_MURES,
@@ -1069,32 +1054,14 @@ installerRiviere({
 
 installerPoste({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   postiere: POSTIERE,
 });
 
 installerProjets({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   lieux: LIEUX_PROJETS,
   montrerChantier: (id) => void montrerChantier(id),
@@ -1121,11 +1088,7 @@ points.push({
 });
 const feteInstallee = installerFete({
   points,
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  occupe: occuper,
   forainAttraction: FORAIN_ROUE,
   etat: () => etat.attraction,
   changer: (e) => {
@@ -1193,16 +1156,7 @@ void feteInstallee.then(() => {
 
 installerEpicerie({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   epiciere: EPICIERE,
   pommier: POMMIER,
   pommesSurLArbre: montrerPommes,
