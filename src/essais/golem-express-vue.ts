@@ -7,7 +7,7 @@ import { aujourdhui } from '../dictee/leitner.ts';
 import { bruitage } from '../son/bruitages.ts';
 import { confettis } from '../ui/confettis.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
-import { COULEURS, creerScene, PORTEE_VUE } from './golem-express-3d.ts';
+import { COULEURS, creerScene, PORTEE_VUE, SYMBOLES, type Symbole } from './golem-express-3d.ts';
 import {
   affiner,
   ajuster,
@@ -194,15 +194,7 @@ export function dessinerObjet(c: CanvasRenderingContext2D, o: Objet, x: number, 
     c.fillRect(-24, -24, 48, 48);
     c.fillStyle = a;
     c.fillRect(-20, -20, 40, 40);
-    c.fillStyle = b;
-    for (const [px, py] of [
-      [-12, -12],
-      [6, -8],
-      [-6, 6],
-      [10, 10],
-      [-14, 12],
-    ] as const)
-      c.fillRect(px, py, 7, 7);
+    // Plus de petits éclats carrés ici : on les prenait pour le symbole du fer.
     c.fillStyle = 'rgba(255,255,255,0.45)';
     c.fillRect(-20, -20, 40, 5);
   } else {
@@ -239,6 +231,35 @@ export function dessinerObjet(c: CanvasRenderingContext2D, o: Objet, x: number, 
     c.fillStyle = 'rgba(255,255,255,0.6)';
     c.fillRect(-4, -6, 5, 5);
   }
+  if (o.sorte === 'minerai') dessinerSymbole(c, SYMBOLES[o.matiere], o.forme === 'bloc' ? 11 : 8, COULEURS[o.matiere][1]);
+  c.restore();
+}
+
+/** Le symbole de la matière au milieu de son image (le même que sur ses éclats en 3D). */
+function dessinerSymbole(c: CanvasRenderingContext2D, s: Symbole, r: number, couleur: string): void {
+  c.save();
+  c.fillStyle = couleur;
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2.5;
+  c.lineJoin = 'round';
+  c.beginPath();
+  const trait = (largeur: number, angles: number[]): void => {
+    for (const a of angles) {
+      c.save();
+      c.rotate(a);
+      c.rect(-r * 1.1, -largeur / 2, r * 2.2, largeur);
+      c.restore();
+    }
+  };
+  if (s === 'carre') c.rect(-r, -r, 2 * r, 2 * r);
+  else if (s === 'rond') c.arc(0, 0, r, 0, Math.PI * 2);
+  else if (s === 'triangle') (c.moveTo(0, -r * 1.1), c.lineTo(r * 1.1, r * 0.8), c.lineTo(-r * 1.1, r * 0.8), c.closePath());
+  else if (s === 'losange') (c.moveTo(0, -r * 1.2), c.lineTo(r, 0), c.lineTo(0, r * 1.2), c.lineTo(-r, 0), c.closePath());
+  else if (s === 'anneau') (c.arc(0, 0, r, 0, Math.PI * 2), c.moveTo(r * 0.5, 0), c.arc(0, 0, r * 0.5, 0, Math.PI * 2, true));
+  else if (s === 'croix') trait(r * 0.6, [Math.PI / 4, -Math.PI / 4]);
+  else trait(r * 0.5, [Math.PI / 2, Math.PI / 2 + Math.PI / 3, Math.PI / 2 - Math.PI / 3]);
+  c.stroke();
+  c.fill('evenodd');
   c.restore();
 }
 

@@ -22,6 +22,48 @@ export const COULEURS: Record<Matiere, [string, string]> = {
   pierreRouge: ['#e0443a', '#ff8a7a'],
 };
 
+/**
+ * Le symbole de chaque matière, sur ses éclats en 3D et sur son image : on reconnaît un minerai
+ * sans la couleur (émeraude, cuivre et pierre rouge se confondent pour un enfant daltonien).
+ */
+export type Symbole = 'carre' | 'rond' | 'triangle' | 'losange' | 'etoile' | 'croix' | 'anneau';
+export const SYMBOLES: Record<Matiere, Symbole> = {
+  fer: 'carre',
+  or: 'rond',
+  cuivre: 'triangle',
+  emeraude: 'losange',
+  diamant: 'etoile',
+  charbon: 'croix',
+  pierreRouge: 'anneau',
+};
+
+/** Un éclat en forme de symbole, tourné vers +z (on le tourne ensuite vers sa face). */
+function eclatSymbole(s: Symbole, m: THREE.Material): THREE.Object3D {
+  const t = 0.24;
+  switch (s) {
+    case 'carre':
+      return new THREE.Mesh(new THREE.BoxGeometry(t, t, 0.08), m);
+    case 'rond':
+      return new THREE.Mesh(new THREE.CylinderGeometry(t / 2, t / 2, 0.08, 16).rotateX(Math.PI / 2), m);
+    case 'triangle':
+      return new THREE.Mesh(new THREE.CylinderGeometry(t * 0.62, t * 0.62, 0.08, 3).rotateX(Math.PI / 2), m);
+    case 'losange':
+      return new THREE.Mesh(new THREE.BoxGeometry(t * 0.75, t * 0.75, 0.08).rotateZ(Math.PI / 4), m);
+    case 'anneau':
+      return new THREE.Mesh(new THREE.TorusGeometry(t * 0.42, 0.04, 6, 16), m);
+    case 'croix': {
+      const g = new THREE.Group();
+      for (const a of [Math.PI / 4, -Math.PI / 4]) g.add(new THREE.Mesh(new THREE.BoxGeometry(t * 1.1, 0.06, 0.08).rotateZ(a), m));
+      return g;
+    }
+    case 'etoile': {
+      const g = new THREE.Group();
+      for (let i = 0; i < 3; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(t * 1.15, 0.06, 0.08).rotateZ((i * Math.PI) / 3 + Math.PI / 2), m));
+      return g;
+    }
+  }
+}
+
 interface Decor {
   ciel: number;
   brume: [number, number];
@@ -114,27 +156,40 @@ export function modeleObjet(o: Objet): THREE.Group {
   const [a, b] = COULEURS[o.matiere];
   const brillant = o.matiere === 'diamant' || o.matiere === 'emeraude' || o.matiere === 'or' || o.matiere === 'pierreRouge';
   const matiere = mat(a, { emissive: new THREE.Color(a), emissiveIntensity: brillant ? 0.35 : 0.12, roughness: brillant ? 0.4 : 0.85 });
+  // Les éclats ont la forme du symbole de la matière, un sur chaque face visible.
+  const eclat = mat(b, { emissive: new THREE.Color(b), emissiveIntensity: 0.25 });
+  const symbole = SYMBOLES[o.matiere];
+  const poser = (x: number, y: number, z: number, echelle = 1): void => {
+    const e = eclatSymbole(symbole, eclat);
+    e.position.set(x, y, z);
+    e.lookAt(x * 2, y * 2, z * 2);
+    e.scale.setScalar(echelle);
+    g.add(e);
+  };
   if (o.forme === 'bloc') {
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), matiere));
-    // Des éclats en petits cubes sur les faces : chaque matière a les siens.
-    const eclat = mat(b);
     for (const [x, y, z] of [
-      [0.37, 0.15, -0.1],
-      [-0.37, -0.12, 0.15],
-      [0.1, 0.37, 0.12],
-      [-0.15, -0.37, -0.1],
-      [0.12, 0.1, 0.37],
-      [-0.1, -0.15, -0.37],
-    ] as const) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), eclat);
-      p.position.set(x, y, z);
-      g.add(p);
-    }
+      [0.37, 0, 0],
+      [-0.37, 0, 0],
+      [0, 0.37, 0],
+      [0, -0.37, 0],
+      [0, 0, 0.37],
+      [0, 0, -0.37],
+    ] as const)
+      poser(x, y, z, 1.25);
   } else {
     // La pépite : un caillou à facettes, plus petit et tout en angles.
     const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), matiere);
     p.scale.set(1.15, 0.85, 1);
     g.add(p);
+    for (const [x, y, z] of [
+      [0, 0, 0.42],
+      [0, 0, -0.42],
+      [0.47, 0, 0],
+      [-0.47, 0, 0],
+      [0, 0.36, 0],
+    ] as const)
+      poser(x, y, z, 0.9);
   }
   return g;
 }
