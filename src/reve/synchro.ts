@@ -5,10 +5,10 @@
 import { ajouterJours, jourDe, type Jour } from '../memoire/jours.ts';
 import { memoire } from '../app/essai.ts';
 import type { Sauvegarde } from '../sauvegarde/format.ts';
-import { lirePreparation, type Preparation } from './preparation.ts';
+import { ATELIERS, lirePreparation, type Preparation } from './preparation.ts';
+import { EXERCICES_A_PALIERS, maitriseDe } from '../ville/maitrise-fete.ts';
 import { pointsFaibles, statistiques } from '../stats/stats.ts';
-import { programme } from '../ville/programme.ts';
-import { lundiDe } from '../ville/gazette.ts';
+import { programme, semaineDuJour } from '../ville/programme.ts';
 
 export interface Acces {
   /** « propriétaire/nom » du dépôt privé. */
@@ -35,12 +35,15 @@ export function lireAcces(): Acces | null {
   }
 }
 
-export function ecrireAcces(acces: Acces | null): void {
+/** Rend faux si la tablette n'a pas pu garder la clé (stockage plein ou indisponible). */
+export function ecrireAcces(acces: Acces | null): boolean {
   try {
     if (acces) localStorage.setItem(CLE_ACCES, JSON.stringify(acces));
     else localStorage.removeItem(CLE_ACCES);
+    return true;
   } catch {
     // Stockage indisponible : l'échange ne se fera pas.
+    return false;
   }
 }
 
@@ -68,7 +71,9 @@ export function envoisAPreparer(s: Sauvegarde, aujourdhui: Jour, jours = 3): Env
         jour,
         journee: journee ?? null,
         reponses,
-        niveaux: { defis: s.niveauDefis.niveau, horloge: s.niveauHorloge.niveau, peche: s.niveauPeche.niveau },
+        // Le palier de chaque exercice (et la note, plus fine), pour que le rêve suive les progrès.
+        niveaux: Object.fromEntries([...EXERCICES_A_PALIERS, ...ATELIERS].map((id) => [id, maitriseDe(s, id).palier])),
+        maitrise: Object.fromEntries([...EXERCICES_A_PALIERS, ...ATELIERS].map((id) => [id, maitriseDe(s, id).note])),
         tickets: s.tickets,
         roue: s.roue,
         jetons: s.jetons,
@@ -84,7 +89,7 @@ export function envoisAPreparer(s: Sauvegarde, aujourdhui: Jour, jours = 3): Env
   // choisir les exercices du lendemain (preparation.competences, preparation.ateliers).
   const stats = statistiques(s.journal, aujourdhui);
   // Le programme de la semaine (les devoirs) : le rêve ne choisit que pour les stands libres.
-  const semaine = programme.semaines.find((x) => x.valide && x.lundi === lundiDe(aujourdhui)) ?? null;
+  const semaine = semaineDuJour(programme, aujourdhui) ?? null;
   envois.push({ chemin: 'stats.json', contenu: { jour: aujourdhui, programme: semaine, pointsFaibles: pointsFaibles(stats), competences: stats } });
   return envois;
 }
@@ -107,9 +112,36 @@ function depuisBase64(b64: string): string {
   return new TextDecoder().decode(Uint8Array.from(binaire, (c) => c.charCodeAt(0)));
 }
 
+/** Une empreinte courte d'un fichier envoyé (sa taille et un condensé FNV-1a) : on retient
+ *  celle-ci plutôt que le texte entier, qui remplissait la mémoire du navigateur (5 Mo) au fil
+ *  des mois. */
+export function empreinte(texte: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texte.length; i++) {
+    h ^= texte.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `e:${texte.length}:${h.toString(36)}`;
+}
+
+/** Les fichiers déjà envoyés : chemin → empreinte. Les anciennes listes (le texte entier) sont
+ *  converties, pour ne pas tout renvoyer. */
+export function lireEnvoyes(brut: string | null): Record<string, string> {
+  try {
+    const o = JSON.parse(brut ?? '{}') as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(o)
+        .filter((e): e is [string, string] => typeof e[1] === 'string')
+        .map(([chemin, v]) => [chemin, v.startsWith('e:') || v.startsWith('image:') ? v : empreinte(v)]),
+    );
+  } catch {
+    return {};
+  }
+}
+
 function dejaEnvoyes(): Record<string, string> {
   try {
-    return JSON.parse(localStorage.getItem(CLE_ENVOIS) ?? '{}') as Record<string, string>;
+    return lireEnvoyes(localStorage.getItem(CLE_ENVOIS));
   } catch {
     return {};
   }
@@ -145,7 +177,8 @@ export async function synchroniser(s: Sauvegarde, acces: Acces, aujourdhui: Jour
   for (const envoi of [...envoisAPreparer(s, aujourdhui), ...extras]) {
     // Une image : on retient seulement qu'elle est partie (son nom est unique).
     const texte = envoi.octets ? `image:${envoi.octets.length}` : `${JSON.stringify(envoi.contenu, null, 2)}\n`;
-    if (envoyes[envoi.chemin] === texte) continue;
+    const marque = envoi.octets ? texte : empreinte(texte);
+    if (envoyes[envoi.chemin] === marque) continue;
     const existant = await recuperer(base + envoi.chemin, { headers: entetes });
     verifier(existant, 'lire');
     const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
@@ -155,7 +188,7 @@ export async function synchroniser(s: Sauvegarde, acces: Acces, aujourdhui: Jour
       body: JSON.stringify({ message: `Tablette : ${envoi.chemin}`, content: envoi.octets ? octetsEnBase64(envoi.octets) : enBase64(texte), ...(sha ? { sha } : {}) }),
     });
     verifier(r, 'écrire');
-    envoyes[envoi.chemin] = texte;
+    envoyes[envoi.chemin] = marque;
     chemins.push(envoi.chemin);
     nombre++;
   }

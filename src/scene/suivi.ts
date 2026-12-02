@@ -11,6 +11,16 @@ export const CHAMP_HAUT = 34;
 /** Champ de vision pendant le zoom sur un stand. */
 export const CHAMP_STAND = 42;
 
+/** Les champs ci-dessus sont réglés pour un écran en paysage (environ 16/10). Plus étroit (en
+ *  portrait), on agrandit le champ vertical pour garder la même largeur de vue autour du
+ *  personnage : avant, en portrait, on ne voyait presque rien sur les côtés. */
+export const FORMAT_REFERENCE = 1.6;
+export function champPourLEcran(champ: number, format: number): number {
+  if (format >= FORMAT_REFERENCE || format <= 0) return champ;
+  const demi = (champ * Math.PI) / 360;
+  return Math.min(80, (Math.atan((Math.tan(demi) * FORMAT_REFERENCE) / format) * 360) / Math.PI);
+}
+
 /** Ce qu'il faut savoir d'un stand pour le cadrer : où l'on se tient, et vers où l'on regarde. */
 export interface Cadrage {
   approche: THREE.Vector3;

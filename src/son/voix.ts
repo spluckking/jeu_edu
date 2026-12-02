@@ -23,7 +23,9 @@ export function reglerVolumeVoix(v: number): void {
 
 function choisirVoix(): void {
   const francaises = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('fr'));
-  voix = francaises.find((v) => v.lang === 'fr-FR' && v.localService) ?? francaises[0] ?? null;
+  // La tablette écrit « fr_FR » : sans cette conversion, elle prenait la voix du Canada.
+  const deFrance = (v: SpeechSynthesisVoice): boolean => v.lang.replace('_', '-') === 'fr-FR';
+  voix = francaises.find((v) => deFrance(v) && v.localService) ?? francaises.find(deFrance) ?? francaises[0] ?? null;
 }
 
 if ('speechSynthesis' in window) {
@@ -55,7 +57,12 @@ function tampon(fichier: string, c: AudioContext): Promise<AudioBuffer | null> {
     t = fetch(`${DOSSIER}${fichier}`)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((o) => (o ? c.decodeAudioData(o) : null))
-      .catch(() => null);
+      .catch(() => null)
+      .then((b) => {
+        // Un échec (réseau, fichier abîmé) n'est pas retenu : on réessaiera la prochaine fois.
+        if (!b) tampons.delete(fichier);
+        return b;
+      });
     tampons.set(fichier, t);
   }
   return t;
@@ -82,8 +89,15 @@ function jouer(fichier: string, canal: 'principal' | 'salut', secours: () => voi
     const audio = new Audio(`${DOSSIER}${fichier}`);
     audio.volume = volume;
     if (canal === 'principal') enCours = audio;
-    audio.addEventListener('error', secours);
-    audio.play().catch(secours);
+    // « error » et l'échec de play() arrivent souvent tous les deux : le secours ne parle qu'une fois.
+    let fait = false;
+    const unSecours = (): void => {
+      if (fait) return;
+      fait = true;
+      secours();
+    };
+    audio.addEventListener('error', unSecours);
+    audio.play().catch(unSecours);
     return;
   }
   const c = canaux[canal];
@@ -106,7 +120,11 @@ function jouer(fichier: string, canal: 'principal' | 'salut', secours: () => voi
   });
 }
 
+/** La phrase de la voix de la tablette qui attend son tour (voir parSynthese). */
+let syntheseEnAttente: number | undefined;
+
 function arreter(): void {
+  window.clearTimeout(syntheseEnAttente);
   if (enCours) {
     enCours.pause();
     enCours = null;
@@ -130,7 +148,8 @@ function parSynthese(texte: string, dictee: boolean, suivi?: (r: string) => void
   phrase.addEventListener('start', () => suivi?.('la voix de la tablette parle'));
   phrase.addEventListener('error', (e) => suivi?.(`erreur de la voix de la tablette : ${(e as SpeechSynthesisErrorEvent).error}`));
   // Sur Chrome pour Android, parler juste après « cancel » peut ne rien dire : on laisse un instant.
-  window.setTimeout(() => speechSynthesis.speak(phrase), speechSynthesis.speaking || speechSynthesis.pending ? 120 : 0);
+  window.clearTimeout(syntheseEnAttente);
+  syntheseEnAttente = window.setTimeout(() => speechSynthesis.speak(phrase), speechSynthesis.speaking || speechSynthesis.pending ? 120 : 0);
 }
 
 /** Pour l'espace parent : ce que la tablette sait faire avec les voix. */

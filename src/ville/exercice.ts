@@ -48,16 +48,21 @@ function motColore(mot: string): HTMLElement {
   return p;
 }
 
+/** La phrase qui attend d'être dite après le mot (annulée si on réécoute ou si on sort). */
+let phraseEnAttente: number | undefined;
+
 /** Dit le mot, puis sa phrase. */
 function ecouter(mot: string, phrase: string): void {
+  window.clearTimeout(phraseEnAttente);
   dire(mot, true);
-  if (phrase) window.setTimeout(() => dire(phrase, true), 1600);
+  if (phrase) phraseEnAttente = window.setTimeout(() => dire(phrase, true), 1600);
 }
 
 /** Lance l'exercice d'un mot ; se résout avec la première réponse (celle qui compte). */
 /** Se résout avec la réponse qui compte, ou null si l'enfant a touché « Sortir ». */
 export function exercer(fond: HTMLElement, o: OptionsExercice): Promise<Reponse | null> {
   return new Promise((fini) => {
+    let sorti = false;
     const carte = creer('section', 'exercice');
     fond.replaceChildren(carte);
     const { lieu } = detecter(o.mot);
@@ -66,6 +71,8 @@ export function exercer(fond: HTMLElement, o: OptionsExercice): Promise<Reponse 
     const sortir = bouton('bouton-sortir', 'Sortir');
     sortir.addEventListener('click', () => {
       bruitage.touche();
+      sorti = true;
+      window.clearTimeout(phraseEnAttente);
       fini(null);
     });
     tete.append(creer('p', 'exercice-rang', o.rang), sortir);
@@ -82,7 +89,9 @@ export function exercer(fond: HTMLElement, o: OptionsExercice): Promise<Reponse 
       ecouter(o.mot, o.phrase);
       if (bref) {
         suite.hidden = true;
-        window.setTimeout(puis, 3500);
+        window.setTimeout(() => {
+          if (!sorti) puis();
+        }, 3500);
       } else {
         suite.addEventListener('click', () => {
           bruitage.touche();

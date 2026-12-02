@@ -4,9 +4,9 @@
 // préparation renvoie ce qu'il a lu (juste ou faux, ce qui est écrit) et les mots à revoir en
 // priorité. Voir docs/reve-dictee.md (la consigne à donner au rêve).
 
-import type { EtatDictee } from '../dictee/etat.ts';
+import { corrigerEssai, type EtatDictee } from '../dictee/etat.ts';
 import type { Envoi } from '../reve/synchro.ts';
-import { changerEcriture, oublierLesAnciennes, toutesLesEcritures } from './ecritures.ts';
+import { changerEcriture, oublierLesAnciennes, toutesLesEcritures, type Ecriture } from './ecritures.ts';
 
 /** Ce que le rêve renvoie pour la dictée (dans preparation.json, champ « dictee »). */
 export interface RetourDictee {
@@ -21,16 +21,51 @@ export function lireRetourDictee(brut: unknown): RetourDictee | null {
   const o = brut as { jour?: unknown; dictee?: unknown };
   const d = o.dictee as { prioritaires?: unknown; lectures?: unknown } | undefined;
   if (!d || typeof d !== 'object') return null;
-  const textes = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  // Tout vient du réseau : nombres et longueurs bornés avant d'être enregistrés.
+  const court = (x: unknown, n: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= n;
+  const textes = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => court(x, 60)) : []);
   const lectures = Array.isArray(d.lectures)
-    ? d.lectures.flatMap((l: unknown) => {
+    ? d.lectures.slice(0, 200).flatMap((l: unknown) => {
         const x = l as { id?: unknown; mot?: unknown; juste?: unknown; lu?: unknown };
-        return typeof x?.id === 'string' && typeof x.mot === 'string' && typeof x.juste === 'boolean'
-          ? [{ id: x.id, mot: x.mot, juste: x.juste, ...(typeof x.lu === 'string' ? { lu: x.lu } : {}) }]
+        return court(x?.id, 80) && court(x.mot, 60) && typeof x.juste === 'boolean'
+          ? [{ id: x.id, mot: x.mot, juste: x.juste, ...(court(x.lu, 60) ? { lu: x.lu } : {}) }]
           : [];
       })
     : [];
-  return { jour: typeof o.jour === 'string' ? o.jour : '', prioritaires: textes(d.prioritaires).slice(0, 20), lectures };
+  return { jour: court(o.jour, 10) ? o.jour : '', prioritaires: textes(d.prioritaires).slice(0, 20), lectures };
+}
+
+/** Les mots revus le lendemain après une faute lue par le rêve : les 5 derniers seulement. */
+export const A_REVOIR_MAX = 5;
+
+/**
+ * Ce que le retour du rêve change : les écritures à marquer (ce que le rêve a lu), et la
+ * correction à appliquer à la dictée du moment. La correction est rendue à part, pour être
+ * appliquée d'un coup après l'écriture des marques : une réponse de l'enfant ou une correction
+ * du parent arrivée entre-temps n'est pas écrasée. Pur : le jeu fait l'écriture et l'enregistrement.
+ */
+export function effetsDuRetour(
+  retour: RetourDictee,
+  ecritures: ReadonlyMap<string, Pick<Ecriture, 'jour' | 'sorte' | 'enfant' | 'parent' | 'reve'>>,
+): { marques: Array<{ id: string; reve: boolean; lu?: string }>; corriger(d: EtatDictee): EtatDictee } {
+  const marques: Array<{ id: string; reve: boolean; lu?: string }> = [];
+  const corrections: Array<(d: EtatDictee) => EtatDictee> = [];
+  for (const l of retour.lectures) {
+    const x = ecritures.get(l.id);
+    if (!x || x.reve !== null) continue;
+    marques.push({ id: l.id, reve: l.juste, ...(l.lu ? { lu: l.lu } : {}) });
+    // Le parent a déjà vérifié : son avis compte plus que celui du rêve.
+    if (x.parent !== null) continue;
+    corrections.push((d) => {
+      const c = corrigerEssai(d, l.mot, l.id, l.juste, 'reve', l.lu);
+      // Il s'était dit juste, le rêve a lu une faute : il revoit son écriture demain.
+      return x.enfant === true && !l.juste && x.sorte !== 'reprise' ? { ...c, aRevoir: [...c.aRevoir, { w: l.mot, ecriture: l.id, jour: x.jour }].slice(-A_REVOIR_MAX) } : c;
+    });
+  }
+  return {
+    marques,
+    corriger: (d) => corrections.reduce((e, f) => f(e), { ...d, prioritaires: retour.prioritaires, retourLu: retour.jour } as EtatDictee),
+  };
 }
 
 /** Les fichiers à déposer : l'état de la dictée, puis, par jour, la liste des écritures et les images pas encore parties. */

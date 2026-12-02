@@ -11,8 +11,8 @@ export default defineConfig(({ command, isPreview }) => {
       target: 'es2022',
       // Three.js pèse à lui seul environ 500 ko : c'est attendu.
       chunkSizeWarningLimit: 800,
-      // ville.html : la ville en construction (docs/VILLE.md), à part du jeu actuel.
-      rollupOptions: { input: { accueil: 'index.html', ville: 'ville.html', ancienne: 'ancienne-fete.html', essais: 'essais-fete.html' } },
+      // ville.html : le jeu (docs/VILLE.md) ; essais-fete.html : les essais des stands.
+      rollupOptions: { input: { accueil: 'index.html', ville: 'ville.html', essais: 'essais-fete.html' } },
     },
     plugins: [
       VitePWA({
@@ -28,8 +28,7 @@ export default defineConfig(({ command, isPreview }) => {
           // Identité explicite et adresses absolues : Android ouvre alors l'icône comme une vraie
           // application (même correctif que Golémanciens).
           id: 'jeu-edu',
-          // L'appli s'ouvre sur la ville ; index.html y renvoie aussi. L'ancien jeu est archivé
-          // (ancienne-fete.html), à une adresse que rien n'affiche.
+          // L'appli s'ouvre sur la ville ; index.html y renvoie aussi.
           start_url: `${base}ville.html`,
           scope: base,
           // Plein écran et paysage sont demandés par le jeu au premier toucher (src/app/modeApp.ts) :
@@ -46,7 +45,9 @@ export default defineConfig(({ command, isPreview }) => {
         },
         workbox: {
           // Tout est mis en cache dès la première ouverture : le jeu marche ensuite sans réseau.
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,mp3,ogg,webmanifest}'],
+          // Les modèles 3D (.glb) et les textures (.webp) aussi : sans eux, hors ligne, la ville perdait
+          // ses bâtiments et le forain du chamboule-tout (AUDIT.md, point 10).
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,glb,woff2,json,mp3,ogg,webmanifest}'],
           navigateFallback: `${base}ville.html`,
           cleanupOutdatedCaches: true,
         },

@@ -1,0 +1,29 @@
+# Vérifie chaque demande de fusion avant qu'elle n'arrive sur main : les types, les tests et la
+# construction. Sans ce filet, un test cassé n'était découvert qu'au moment de publier (le
+# déploiement échouait après la fusion). Rien n'est publié ici.
+name: Vérifier
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+      - run: npm run build

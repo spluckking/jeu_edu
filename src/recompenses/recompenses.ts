@@ -3,12 +3,7 @@
 
 import { ajouterJours, jourDeSemaine, type Jour } from '../memoire/jours.ts';
 
-export const TICKETS_PAR_MANCHE = 3;
-export const TICKETS_HISTOIRE = 2;
-export const BONUS_SEANCE = 2;
 export const PRIX_PIECE = 8;
-/** Chaque manche de révision finie donne un jeton de manège (les tickets restent pour la roue). */
-export const JETONS_PAR_MANCHE = 1;
 /** Un tour de manège (autos, trampoline, palais des glaces), en jetons, tant que la séance du jour n'est pas finie. */
 export const PRIX_MANEGE = 1;
 
@@ -21,8 +16,6 @@ export const PIECES_ROUE = 10;
 export const DEFIS_PAR_SEANCE = 5;
 export const HEURES_PAR_SEANCE = 4;
 export const PECHES_PAR_SEANCE = 4;
-/** Après ce temps de jeu dans la journée, un forain propose une pause (minutes). */
-export const TEMPS_DE_JEU = 30;
 
 /** Ce que l'enfant a fait un jour donné. */
 export interface Journee {
@@ -43,6 +36,8 @@ export interface Journee {
   ateliers?: Record<string, number>;
   /** Les 3 exercices de la fête aujourd'hui (choisis à la première visite du jour). */
   exercices?: Array<{ exercice: string; stand: string; raison: string }>;
+  /** Le choix a été fait avec la préparation du rêve pour ce jour (sinon, il peut être refait). */
+  exercicesAvecReve?: boolean;
   /** Secondes de jeu aujourd'hui (écran ouvert et visible), et la pause proposée. */
   secondes?: number;
   pauseProposee?: boolean;
@@ -62,14 +57,6 @@ export function journeeNeuve(): Journee {
 /** Les lots sont des accessoires, rangés par place sur le personnage. */
 export const GENRES = ['chapeau', 'lunettes', 'haut', 'chaussures', 'objet'] as const;
 export type GenreLot = (typeof GENRES)[number];
-
-export const NOMS_GENRES: Record<GenreLot, string> = {
-  chapeau: 'Chapeaux',
-  lunettes: 'Lunettes',
-  haut: 'Hauts',
-  chaussures: 'Chaussures',
-  objet: 'Objets',
-};
 
 export interface Lot {
   id: string;

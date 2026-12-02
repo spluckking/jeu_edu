@@ -35,3 +35,8 @@ export function jourDeSemaine(jour: Jour): number {
 export function ecartEnJours(depuis: Jour, jusqua: Jour): number {
   return Math.round((versUtc(jusqua) - versUtc(depuis)) / 86_400_000);
 }
+
+/** Le lundi de la semaine de ce jour. */
+export function lundiDe(jour: Jour): Jour {
+  return ajouterJours(jour, -((jourDeSemaine(jour) + 6) % 7));
+}

@@ -7,14 +7,13 @@
 // Pur : testé dans programme.test.ts.
 
 import P from '../../content/ville/programme.json';
-import { STANDS_ESSAI, type StandEssai } from '../essais/stands-essai.ts';
-import type { Jour } from '../memoire/jours.ts';
+import type { StandEssai } from '../essais/stands-essai.ts';
+import { lundiDe, type Jour } from '../memoire/jours.ts';
 import { ATELIERS, type IdAtelier, type Preparation } from '../reve/preparation.ts';
-import type { IdStand } from '../scene/fete.ts';
-import { lundiDe } from './gazette.ts';
+import { STANDS, type IdStand } from '../scene/stands.ts';
 
 export { ATELIERS, type IdAtelier };
-export const STANDS_FETE: readonly IdStand[] = ['chamboule', 'confiserie', 'chantier', 'horloge', 'peche'];
+export const STANDS_FETE: readonly IdStand[] = STANDS;
 
 export interface SemaineProgramme {
   /** Le lundi de la semaine. */
@@ -39,14 +38,23 @@ export interface Programme {
 
 export const programme = P as unknown as Programme;
 
-/** L'atelier d'un stand pour ce jour : celui du programme de la semaine (les devoirs), sinon
- *  celui que le rêve a choisi pour ce jour-là ; null : le stand garde son travail habituel. */
-export function atelierDuJour(stand: IdStand, jour: Jour, prog: Programme, prep: Preparation | null): { atelier: StandEssai; n: number; focus: string[]; source: 'devoirs' | 'reve' } | null {
-  const semaine = prog.semaines.find((s) => s.valide && s.lundi === lundiDe(jour));
-  const duReve = prep?.jour === jour ? (prep.competences ?? []) : [];
-  const id = semaine?.ateliers[stand];
-  const choisi = id ?? (prep?.jour === jour ? prep.ateliers?.[stand] : undefined);
-  const atelier = STANDS_ESSAI.find((a) => a.id === choisi);
-  if (!atelier) return null;
-  return { atelier, n: prog.questionsParStand, focus: [...(semaine?.focus ?? []), ...duReve], source: id ? 'devoirs' : 'reve' };
+/** L'atelier d'un stand aujourd'hui (un des 3 exercices du jour, voir fete-du-jour.ts). */
+export interface AtelierDuJour {
+  atelier: StandEssai;
+  /** Le nombre de questions du jour. */
+  n: number;
+  /** Les compétences sur lesquelles insister. */
+  focus: string[];
+  source: 'devoirs' | 'reve';
+}
+
+/** La semaine validée du programme qui contient ce jour (ou rien). */
+export function semaineDuJour(prog: Programme, jour: Jour): SemaineProgramme | undefined {
+  return prog.semaines.find((s) => s.valide && s.lundi === lundiDe(jour));
+}
+
+/** Les compétences sur lesquelles insister ce jour : celles des devoirs de la semaine, puis celles
+ *  que le rêve a choisies pour ce jour-là. */
+export function focusDuJour(prog: Programme, jour: Jour, prep: Preparation | null): string[] {
+  return [...(semaineDuJour(prog, jour)?.focus ?? []), ...(prep?.jour === jour ? (prep.competences ?? []) : [])];
 }

@@ -197,9 +197,19 @@ async function revisionOuConcours(c: Contexte): Promise<void> {
   }
   // Ce que le rêve a trouvé faux alors qu'il l'avait jugé juste : il revoit son écriture d'hier.
   if (e.aRevoir.length) {
-    for (const x of e.aRevoir) await revoirHier(f, x.w, x.ecriture);
-    c.changer({ ...c.dictee(), aRevoir: [] });
+    // « Sortir » arrête là : les mots pas encore revus le seront la prochaine fois.
+    const revus: string[] = [];
+    let arret = false;
+    for (const x of e.aRevoir) {
+      if (!(await revoirHier(f, x.w, x.ecriture))) {
+        arret = true;
+        break;
+      }
+      revus.push(x.ecriture);
+    }
+    c.changer({ ...c.dictee(), aRevoir: c.dictee().aRevoir.filter((x) => !revus.includes(x.ecriture)) });
     e = c.dictee();
+    if (arret) return fermerFond(c);
   }
   sorti = false;
   await serie(c, f, motsRestants(e), () => sorti);
@@ -225,7 +235,10 @@ async function comparerTout(f: HTMLElement, ecrits: Array<{ w: string; ecriture:
       const rangee = creer('div', 'comparaison');
       const img = creer('img', 'comparaison-image');
       const b = images.get(x.ecriture);
-      if (b) img.src = URL.createObjectURL(b);
+      if (b) {
+        img.src = URL.createObjectURL(b);
+        img.onload = () => URL.revokeObjectURL(img.src);
+      }
       const mot = creer('span', 'comparaison-mot', x.w);
       const pareil = bouton('choix-petit', 'Pareil');
       const faux = bouton('choix-petit', 'Trompé');
@@ -253,8 +266,9 @@ async function comparerTout(f: HTMLElement, ecrits: Array<{ w: string; ecriture:
   });
 }
 
-/** Le retour du lendemain : son écriture d'hier, à côté du mot juste, puis il l'écrit encore. */
-async function revoirHier(f: HTMLElement, w: string, ecriture: string): Promise<void> {
+/** Le retour du lendemain : son écriture d'hier, à côté du mot juste, puis il l'écrit encore.
+ *  Rend faux si l'enfant a touché « Sortir ». */
+async function revoirHier(f: HTMLElement, w: string, ecriture: string): Promise<boolean> {
   const image = (await toutesLesEcritures()).find((x) => x.id === ecriture)?.image;
   await new Promise<void>((ok) => {
     const carte = creer('section', 'exercice');
@@ -262,6 +276,8 @@ async function revoirHier(f: HTMLElement, w: string, ecriture: string): Promise<
     if (image) {
       const img = creer('img');
       img.src = URL.createObjectURL(image);
+      // L'image affichée, son adresse temporaire n'est plus utile.
+      img.onload = () => URL.revokeObjectURL(img.src);
       img.alt = '';
       tienne.append(creer('span', 'ecriture-etiquette', 'Hier'), img);
     }
@@ -275,7 +291,7 @@ async function revoirHier(f: HTMLElement, w: string, ecriture: string): Promise<
     f.replaceChildren(carte);
     dire(w, true);
   });
-  await exercer(f, { mot: w, phrase: '', fiche: false, aide: true, rang: '' });
+  return (await exercer(f, { mot: w, phrase: '', fiche: false, aide: true, rang: '' })) !== null;
 }
 
 /** S'entraîner aux mots qui habitent ce lieu (sans récompense, mais leur mémoire avance). */

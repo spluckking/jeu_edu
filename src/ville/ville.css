@@ -245,7 +245,8 @@ body.ville #scene {
 .correction-lettres .fausse,
 .correction-lettres .manque,
 .correction-lettres .trop {
-  color: #e07a1f;
+  /* Orange foncé : lisible sur le papier (5:1 ; avant 2,85:1). */
+  color: #a85208;
   text-decoration: underline wavy;
 }
 
@@ -300,6 +301,9 @@ body.ville #scene {
   left: 16px;
   z-index: 4;
   display: flex;
+  /* Sur un écran étroit (portrait), elle passe à la ligne au lieu de glisser sous « Carte ». */
+  flex-wrap: wrap;
+  max-width: calc(100% - 190px);
   gap: 10px;
 }
 
@@ -326,7 +330,25 @@ body.ville #scene {
 
 .texte-a-lire .mot {
   border-radius: 8px;
-  padding: 0 2px;
+  /* Une zone à toucher plus haute que le mot (« à », « le » restaient minuscules) ; les lignes
+     ne bougent pas, le rembourrage vertical d'un mot ne les écarte pas. */
+  padding: 6px 3px;
+  cursor: pointer;
+}
+
+/* Le bouton 🔊 devant une consigne : il la lit en entier. */
+.texte-a-lire .ecouter-tout {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 8px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--bleu);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+  font-size: 1.3rem;
+  line-height: 44px;
+  vertical-align: middle;
   cursor: pointer;
 }
 
@@ -876,7 +898,7 @@ button.produit {
   align-items: center;
   gap: 14px;
   max-width: min(92vw, 900px);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   padding: 18px 18px 12px;
   border-radius: 28px;
   background: var(--papier);
@@ -904,12 +926,12 @@ button.produit {
 .photo-cadre img {
   display: block;
   max-width: min(84vw, 840px);
-  max-height: calc(100vh - 260px);
+  max-height: calc(100dvh - 260px);
   border-radius: 4px;
   object-fit: contain;
 }
 .photo-enfant .photo-cadre img {
-  max-height: calc(100vh - 320px);
+  max-height: calc(100dvh - 320px);
 }
 .photo-vide {
   display: grid;
@@ -990,6 +1012,10 @@ button.produit {
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Jamais plus haute que l'écran (dans Chrome, il ne reste parfois que 600 px) : la carte rétrécit,
+     le bouton « Fermer » reste visible. */
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
   gap: 8px;
   padding: 12px 16px 14px;
   border-radius: 24px;
@@ -1010,7 +1036,8 @@ button.produit {
 .carte-vue {
   position: relative;
   width: min(92vw, 1100px);
-  height: calc(100vh - 190px);
+  flex: 0 1 calc(100dvh - 190px);
+  min-height: 160px;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: inset 0 0 0 3px #a8774a;
@@ -1217,7 +1244,7 @@ button.produit {
   display: flex;
   flex-direction: column;
   width: min(96vw, 1180px);
-  height: calc(100vh - 24px);
+  height: calc(100dvh - 24px);
   padding: 14px 22px 16px;
   border-radius: 6px;
   background: #fbf6e9 linear-gradient(180deg, rgba(120, 90, 50, 0.04), rgba(120, 90, 50, 0.1));
@@ -1417,8 +1444,9 @@ button.produit {
   position: absolute;
   top: 6px;
   right: 8px;
-  width: 32px;
-  height: 32px;
+  /* 44 px : la taille conseillée pour un doigt d'enfant. */
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -1447,9 +1475,10 @@ button.produit {
   padding: 12px 24px 12px 14px;
   border: 0;
   border-radius: 32px;
-  background: #f0703c;
+  /* Assez foncé pour le texte blanc (4:1, gros texte gras). */
+  background: #d4582a;
   color: white;
-  box-shadow: 0 7px 0 #b84d22, var(--ombre);
+  box-shadow: 0 7px 0 #9e3d17, var(--ombre);
 }
 .interagir-discuter {
   min-height: 84px;
@@ -1478,9 +1507,9 @@ button.produit {
 
 /* Deux sortes de quêtes sur la carte : longues (orange, plus grandes) et du jour (bleues). */
 .carte-quete.du-jour {
-  width: 32px;
-  height: 32px;
-  margin: -38px 0 0 -16px;
+  width: 40px;
+  height: 40px;
+  margin: -46px 0 0 -20px;
   background: #3b8fd9;
   font-size: 1.2rem;
 }
@@ -1578,7 +1607,7 @@ button.produit {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: calc(100vh - 260px);
+  max-height: calc(100dvh - 260px);
   overflow-y: auto;
 }
 .comparaison {
@@ -1624,6 +1653,19 @@ button.produit {
 }
 
 /* Le mode essai du parent (« ?test ») : un bandeau toujours visible. */
+/* La partie n'a pas pu être lue : en haut, bien visible, sur deux lignes si besoin. */
+.bandeau-essai.bandeau-lecture-seule {
+  top: calc(80px + env(safe-area-inset-top));
+  bottom: auto;
+  z-index: 60;
+  max-width: min(90vw, 720px);
+  padding: 8px 18px;
+  border-radius: 16px;
+  font-size: 1rem;
+  white-space: normal;
+  text-align: center;
+}
+
 .bandeau-essai {
   position: fixed;
   left: 50%;
@@ -1677,6 +1719,7 @@ button.produit {
   position: static;
 }
 .bouton-sortir {
+  min-height: 44px;
   padding: 6px 16px;
   border: 0;
   border-radius: 999px;
@@ -1880,11 +1923,15 @@ button.produit {
   overflow: hidden;
 }
 
+/* La zone à viser : verte, mais aussi rayée et bordée de traits foncés, pour la voir sans
+   distinguer les couleurs. */
 .jauge-verte {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--vert);
+  background: repeating-linear-gradient(135deg, var(--vert) 0 8px, #a8db7e 8px 14px);
+  border-inline: 4px solid var(--vert-fonce);
+  box-sizing: border-box;
 }
 
 .jauge-curseur {

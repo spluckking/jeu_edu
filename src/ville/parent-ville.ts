@@ -5,10 +5,13 @@
 import { chargerFeuilleton, lireSemaine, type Semaine } from '../histoire/feuilleton.ts';
 import { MODE_ESSAI } from '../app/essai.ts';
 import { jourDe } from '../memoire/jours.ts';
-import { ouvrirEspaceParent, porteParent } from '../parent/espace.ts';
+import { ouvrirEspaceParent, porteParent, type OptionsEspace } from '../parent/espace.ts';
 import type { Preparation } from '../reve/preparation.ts';
 import { lireAcces, synchroniser, type Envoi } from '../reve/synchro.ts';
-import { appliquerReglagesDuJeu, remplacerSauvegarde, sauvegardeDuJeu, sauverLeJeu, standsDuJeu } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, modifierLeJeu, remplacerSauvegarde, sauvegardeDuJeu, standsDuJeu } from './fete-ville.ts';
+import type { Sauvegarde } from '../sauvegarde/format.ts';
+import { maitriseAuPalier } from '../memoire/maitrise.ts';
+import { paliersDe } from './maitrise-fete.ts';
 
 const aujourdhui = (): ReturnType<typeof jourDe> => jourDe(new Date());
 
@@ -21,13 +24,9 @@ function semainesProposees(): Semaine[] {
   });
 }
 
-/** Une préparation nouvelle du rêve : ses niveaux conseillés deviennent ceux des stands. */
-function appliquerPreparation(p: Preparation): void {
-  const s = sauvegardeDuJeu();
-  const neuf = { reussitesDeSuite: 0, erreursDeSuite: 0 };
-  if (p.niveaux.defis) s.niveauDefis = { niveau: p.niveaux.defis, ...neuf };
-  if (p.niveaux.horloge) s.niveauHorloge = { niveau: p.niveaux.horloge, ...neuf };
-  if (p.niveaux.peche) s.niveauPeche = { niveau: p.niveaux.peche, ...neuf };
+/** Une préparation nouvelle du rêve : ses paliers conseillés deviennent ceux des exercices. */
+function appliquerPreparation(s: Sauvegarde, p: Preparation): void {
+  for (const [id, n] of Object.entries(p.niveaux)) if (n) s.maitrise = { ...s.maitrise, [id]: maitriseAuPalier(Math.min(n, paliersDe(id))) };
   s.preparation = p;
 }
 
@@ -50,19 +49,20 @@ export async function echanger(): Promise<string> {
   if (!navigator.onLine) return 'Pas de réseau : l’échange se fera plus tard.';
   if (echangeEnCours) return 'Un échange est déjà en cours.';
   echangeEnCours = true;
-  const s = sauvegardeDuJeu();
   try {
-    const r = await synchroniser(s, acces, aujourdhui(), fetch, extra ? await extra.envois() : []);
+    const r = await synchroniser(sauvegardeDuJeu(), acces, aujourdhui(), fetch, extra ? await extra.envois() : []);
     if (extra) await extra.apres(r.chemins, r.brut);
-    s.synchro = { derniere: new Date().toISOString() };
-    if (r.preparation && r.preparation.jour !== s.preparation?.jour) appliquerPreparation(r.preparation);
-    else if (r.preparation) s.preparation = { ...r.preparation };
-    sauverLeJeu();
+    modifierLeJeu((s) => {
+      s.synchro = { derniere: new Date().toISOString() };
+      if (r.preparation && r.preparation.jour !== s.preparation?.jour) appliquerPreparation(s, r.preparation);
+      else if (r.preparation) s.preparation = { ...r.preparation };
+    });
     return `Échange réussi : ${r.envoyes} fichier${r.envoyes > 1 ? 's' : ''} déposé${r.envoyes > 1 ? 's' : ''}${r.preparation ? ', préparation reçue' : ''}.`;
   } catch (erreur) {
     const message = erreur instanceof Error ? erreur.message : 'Échange impossible.';
-    s.synchro = { ...s.synchro, probleme: message };
-    sauverLeJeu();
+    modifierLeJeu((s) => {
+      s.synchro = { ...s.synchro, probleme: message };
+    });
     return message;
   } finally {
     echangeEnCours = false;
@@ -71,24 +71,24 @@ export async function echanger(): Promise<string> {
 
 /** Le bouton discret de l'espace parent : un appui long l'ouvre (un toucher ne fait rien). */
 /** ville : les réglages de la ville, un bouton chacun dans l'espace parent. */
-export function installerParent(peutOuvrir: () => boolean, ville: Array<{ titre: string; ouvrir(): void | Promise<unknown> }> = []): void {
+export function installerParent(peutOuvrir: () => boolean, ville: Array<{ titre: string; ouvrir(): void | Promise<unknown> }> = [], etatVille?: OptionsEspace['etatVille']): void {
   const b = document.body.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'bouton-parent-ville', ariaLabel: 'Espace parent' }));
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   porteParent(b, () => {
     if (!peutOuvrir()) return;
     void ouvrirEspaceParent({
       sauvegarde: sauvegardeDuJeu,
-      sauver: sauverLeJeu,
+      modifier: (f) => {
+        modifierLeJeu(f);
+        appliquerReglagesDuJeu();
+      },
       jour: aujourdhui(),
       stands: standsDuJeu(),
       propositions: () => semainesProposees().filter((s) => !sauvegardeDuJeu().validations[s.id]),
-      appliquer: () => {
-        appliquerReglagesDuJeu();
-        sauverLeJeu();
-      },
       synchroniser: echanger,
       remplacer: remplacerSauvegarde,
       ville,
+      etatVille,
     });
   });
 }

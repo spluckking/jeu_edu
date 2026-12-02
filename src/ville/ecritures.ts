@@ -27,21 +27,38 @@ export interface Ecriture {
 const BASE = memoire('jeu-edu-ecritures');
 const GARDE_JOURS = 14;
 
+// Une seule connexion, gardée ouverte (avant : une nouvelle à chaque appel, jamais fermée).
+let connexion: Promise<IDBDatabase> | null = null;
 function ouvrir(): Promise<IDBDatabase> {
-  return new Promise((ok, ko) => {
+  connexion ??= new Promise<IDBDatabase>((ok, ko) => {
     const d = indexedDB.open(BASE, 1);
     d.onupgradeneeded = () => d.result.createObjectStore('ecritures', { keyPath: 'id' });
-    d.onsuccess = () => ok(d.result);
+    d.onsuccess = () => {
+      const db = d.result;
+      db.onclose = () => (connexion = null);
+      db.onversionchange = () => {
+        db.close();
+        connexion = null;
+      };
+      ok(db);
+    };
     d.onerror = () => ko(d.error);
+  }).catch((e: unknown) => {
+    connexion = null;
+    throw e;
   });
+  return connexion;
 }
 
 async function magasin<T>(mode: IDBTransactionMode, f: (m: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await ouvrir();
   return new Promise((ok, ko) => {
-    const r = f(db.transaction('ecritures', mode).objectStore('ecritures'));
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => ko(r.error);
+    const t = db.transaction('ecritures', mode);
+    const r = f(t.objectStore('ecritures'));
+    // Le résultat n'est acquis qu'une fois la transaction finie (une écriture peut encore être annulée).
+    t.oncomplete = () => ok(r.result);
+    t.onerror = () => ko(t.error ?? r.error);
+    t.onabort = () => ko(t.error ?? new Error('Transaction annulée'));
   });
 }
 
@@ -66,8 +83,20 @@ export async function toutesLesEcritures(): Promise<Ecriture[]> {
 
 export async function changerEcriture(id: string, changement: Partial<Ecriture>): Promise<void> {
   try {
-    const e = await magasin<Ecriture | undefined>('readonly', (m) => m.get(id) as IDBRequest<Ecriture | undefined>);
-    if (e) await magasin('readwrite', (m) => m.put({ ...e, ...changement }));
+    // Lire et réécrire dans la même transaction : l'avis du parent et celui du rêve, arrivés en
+    // même temps, ne s'écrasent pas.
+    const db = await ouvrir();
+    await new Promise<void>((ok, ko) => {
+      const t = db.transaction('ecritures', 'readwrite');
+      const m = t.objectStore('ecritures');
+      const r = m.get(id) as IDBRequest<Ecriture | undefined>;
+      r.onsuccess = () => {
+        if (r.result) m.put({ ...r.result, ...changement });
+      };
+      t.oncomplete = () => ok();
+      t.onerror = () => ko(t.error);
+      t.onabort = () => ko(t.error ?? new Error('Transaction annulée'));
+    });
   } catch {
     // Rien à faire : la vérification reste à faire.
   }

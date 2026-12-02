@@ -36,16 +36,6 @@ export type Modele = (typeof MODELES)[number];
 export const TEINTES = ['rouge', 'bleu', 'jaune', 'vert', 'violet', 'rose'] as const;
 export type Teinte = (typeof TEINTES)[number];
 
-export const NOMS_MODELES: Record<Modele, string> = {
-  ballons: 'Bouquet de ballons',
-  lampions: 'Lampions',
-  fanions: 'Mât à fanions',
-  coupe: 'Coupe dorée',
-  fleurs: 'Massif de fleurs',
-  etoile: 'Grande étoile',
-  nounours: 'Gros nounours',
-};
-
 /** Les teintes par défaut, quand le rêve n'en donne pas. */
 const TEINTE_DE: Record<Modele, Teinte> = {
   ballons: 'rouge',

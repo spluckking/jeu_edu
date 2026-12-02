@@ -3,6 +3,9 @@
 // toucher un mot pour l'entendre, et la sauvegarde de la position. Voir docs/VILLE.md.
 
 import '../style.css';
+// Andika, la police des lecteurs débutants (a, l, I bien distincts), comme dans l'ancienne fête.
+import '@fontsource/andika/latin-400.css';
+import '@fontsource/andika/latin-700.css';
 // L'écriture cursive de l'école (Playwrite France Moderne, licence OFL) : les mots de la dictée.
 import '@fontsource/playwrite-fr-moderne/latin-400.css';
 import './ville.css';
@@ -17,7 +20,7 @@ import { Atelier } from '../scene/atelier.ts';
 import { choisirPalette } from '../scene/palette.ts';
 import { creerPersonne } from '../scene/personne.ts';
 import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
-import { CameraHaute } from '../scene/suivi.ts';
+import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { dire } from '../son/voix.ts';
 import { installerDictee, type PointInteret } from './dictee-ville.ts';
 import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, sourcesDeDemandes } from './demandes-ville.ts';
@@ -43,16 +46,17 @@ import { jourDe } from '../memoire/jours.ts';
 import { surveillerModeApp } from '../app/modeApp.ts';
 import { surveillerMiseAJour } from '../app/miseAJour.ts';
 import { bandeauEssai } from '../app/essai.ts';
+import { suivreLeClavier } from '../ui/clavier.ts';
 import { ecrirePrenom } from '../ui/prenom.ts';
 import { avecPrenom, retenirPrenomEcrit } from './prenom-ecrit.ts';
 import { choisirPhoto, lirePhoto, type IdPhoto } from './photos.ts';
 import { ecrituresDuSoir, statistiquesDictee, testerLesVoix } from './dictee-parent.ts';
-import { corrigerEssai, revisionDuJour, type EtatDictee } from '../dictee/etat.ts';
+import { corrigerEssai, revisionDuJour } from '../dictee/etat.ts';
 import { installerListeDeLaSemaine } from '../dictee/liste-semaine.ts';
 import listeDicteeDuJeu from '../../content/ville/mots-dictee.txt?raw';
 import { voirPhoto } from './photo-vue.ts';
 import { ajouterALEchange, echanger, installerParent } from './parent-ville.ts';
-import { apresEnvoi, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
+import { apresEnvoi, effetsDuRetour, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
 import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import gazetteT from '../../content/ville/gazette.json';
 import { editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
@@ -72,7 +76,8 @@ import { installerRiviere } from './riviere-ville.ts';
 import type { Etape } from './jardin.ts';
 import epicerie from '../../content/ville/epicerie.json';
 import meubles from '../../content/ville/meubles.json';
-import { chargerEtat, sauverEtat } from './etat.ts';
+import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat, type EtatVille } from './etat.ts';
+import { lireSauvegarde } from '../sauvegarde/stockage.ts';
 import { creerSol, semerGazon } from './gazon.ts';
 import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
 import { dessinerMonde, guirlandes, placesDesArbres, planterArbres } from './monde-scene.ts';
@@ -89,7 +94,9 @@ const adresse = new URLSearchParams(location.search);
 let grosPlan: { angle: number } | null = null;
 /** Essais seulement : une caméra fixe (position, cible). */
 let vueFixe: [number, number, number, number, number, number] | null = null;
-const qualite = choisirQualite(adresse.get('qualite') ?? 'haute');
+// La qualité graphique choisie dans l'espace parent (« Standard » si la tablette peine) ; on la lit
+// avant de construire la scène. Une sauvegarde illisible n'empêche rien : qualité haute.
+const qualite = choisirQualite(adresse.get('qualite') ?? (await lireSauvegarde().then((s) => s.reglages.qualite).catch(() => undefined)) ?? 'haute');
 const palette = choisirPalette('naturelle');
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -126,8 +133,33 @@ function soleilSur(x: number, z: number): void {
 
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 300);
 const suivi = new CameraHaute();
+// Résolution dynamique (comme dans l'ancienne fête) : elle baisse quand la tablette n'arrive plus à
+// tenir environ 60 images par seconde (chaleur, batterie faible), et remonte ensuite, sans
+// dépasser 1,5. Mesurée seulement quand la ville est dessinée (pas derrière un écran).
+const RESOLUTION_MAX = Math.min(devicePixelRatio, 1.5);
+let resolution = RESOLUTION_MAX;
+let imagesMesurees = 0;
+// Les premières secondes (shaders, textures) sont lentes pour tout le monde : on attend.
+let debutMesure = performance.now() + 5000;
+function ajusterResolution(maintenant: number): void {
+  if (maintenant < debutMesure) return;
+  imagesMesurees++;
+  const ecoule = maintenant - debutMesure;
+  if (ecoule < 2000) return;
+  const ips = (imagesMesurees * 1000) / ecoule;
+  imagesMesurees = 0;
+  debutMesure = maintenant;
+  if (ips < 5) return;
+  let nouvelle = resolution;
+  if (ips < 48) nouvelle = Math.max(0.75, resolution - 0.15);
+  else if (ips > 58) nouvelle = Math.min(RESOLUTION_MAX, resolution + 0.1);
+  if (Math.abs(nouvelle - resolution) > 0.01) {
+    resolution = nouvelle;
+    redimensionner();
+  }
+}
 function redimensionner(): void {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(resolution);
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -725,10 +757,15 @@ function faireUnTour(): Promise<void> {
     tourDeRoue = { debut: horloge.elapsedTime, fini };
   });
 }
+/** « Réduire les animations » (réglage de la tablette) : pas de tour qui fait tourner la caméra,
+ *  mais une vue fixe du haut de la roue, plus courte. */
+const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)');
 function cameraDuTour(t: number): void {
   if (!tourDeRoue || boiteRoue.isEmpty()) return;
-  const u = (t - tourDeRoue.debut) / DUREE_TOUR;
-  if (u >= 1) return tourDeRoue.fini();
+  const duree = mouvementReduit.matches ? 10 : DUREE_TOUR;
+  const ecoule = (t - tourDeRoue.debut) / duree;
+  if (ecoule >= 1) return tourDeRoue.fini();
+  const u = mouvementReduit.matches ? 0.5 : ecoule;
   const taille = boiteRoue.getSize(new THREE.Vector3());
   const centre = boiteRoue.getCenter(new THREE.Vector3());
   const r = taille.y * 0.42;
@@ -847,6 +884,14 @@ const heros: Heros = glbEnfant
       peau: 0xfadcc6,
     });
 const etat = await chargerEtat();
+// La partie n'a pas pu être lue : le jeu tourne quand même, mais n'enregistre rien (pour ne pas
+// écraser la vraie partie), et un bandeau le dit.
+if (sauvegardeEnLectureSeule()) {
+  const b = document.createElement('p');
+  b.className = 'bandeau-essai bandeau-lecture-seule';
+  b.textContent = 'Ta partie n’a pas pu être chargée : rien n’est enregistré. Demande à un adulte de fermer puis rouvrir le jeu.';
+  document.body.append(b);
+}
 // La liste de dictée de la semaine arrive avec le jeu (MiniVille remplace Dictée-Blocs).
 {
   const installee = installerListeDeLaSemaine(etat.dictee, listeDicteeDuJeu, aujourdhuiVille());
@@ -953,6 +998,22 @@ boutonDiscuter.addEventListener('click', () => {
   choixPour?.action();
 });
 
+// Le branchement commun des lieux de la ville : ils lisent l'état, le changent (enregistré aussitôt),
+// et occupent l'enfant (les commandes se coupent) le temps d'une activité.
+function occuper(oui: boolean): void {
+  occupe = oui;
+  commandes.actives = !oui;
+  ui.interagir.hidden = true;
+}
+const lieuDeLaVille = {
+  etat: (): EtatVille => etat,
+  changer: (e: EtatVille): void => {
+    Object.assign(etat, e);
+    void sauverEtat(etat);
+  },
+  occupe: occuper,
+};
+
 const dictee = installerDictee({
   atelier,
   ville,
@@ -964,24 +1025,11 @@ const dictee = installerDictee({
     void sauverEtat(etat);
     majSeance();
   },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  occupe: occuper,
 });
 
 installerDemandes({
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   noms: { 'forain-chamboule': 'Le forain', epiciere: epicerie.textes.nom, postiere: posteT.textes.nom },
   poserMeuble: (id) => void poserMeuble(id),
   apresUnChangement: rafraichirHud,
@@ -989,16 +1037,7 @@ installerDemandes({
 
 installerJardin({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   places: PLACES_PARCELLES,
   dessiner: (i, e, mur) => void dessinerParcelle(i, e, mur),
@@ -1006,16 +1045,7 @@ installerJardin({
 
 installerRiviere({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   ponton: PONTON,
   buissons: BUISSONS_MURES,
@@ -1024,32 +1054,14 @@ installerRiviere({
 
 installerPoste({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   postiere: POSTIERE,
 });
 
 installerProjets({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   apresUnChangement: rafraichirHud,
   lieux: LIEUX_PROJETS,
   montrerChantier: (id) => void montrerChantier(id),
@@ -1076,11 +1088,7 @@ points.push({
 });
 const feteInstallee = installerFete({
   points,
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  occupe: occuper,
   forainAttraction: FORAIN_ROUE,
   etat: () => etat.attraction,
   changer: (e) => {
@@ -1104,19 +1112,9 @@ ajouterALEchange({
     await apresEnvoi(chemins, jourDe(new Date()));
     const retour = lireRetourDictee(brut);
     if (!retour || (retour.jour && retour.jour === etat.dictee.retourLu)) return;
-    const ecritures = new Map((await toutesLesEcritures()).map((x) => [x.id, x]));
-    let d: EtatDictee = { ...etat.dictee, prioritaires: retour.prioritaires, retourLu: retour.jour };
-    for (const l of retour.lectures) {
-      const x = ecritures.get(l.id);
-      if (!x || x.reve !== null) continue;
-      await changerEcriture(l.id, { reve: l.juste, ...(l.lu ? { lu: l.lu } : {}) });
-      // Le parent a déjà vérifié : son avis compte plus que celui du rêve.
-      if (x.parent !== null) continue;
-      d = corrigerEssai(d, l.mot, l.id, l.juste, 'reve', l.lu);
-      // Il s'était dit juste, le rêve a lu une faute : il revoit son écriture demain.
-      if (x.enfant === true && !l.juste && x.sorte !== 'reprise') d = { ...d, aRevoir: [...d.aRevoir, { w: l.mot, ecriture: l.id, jour: x.jour }].slice(-5) };
-    }
-    etat.dictee = d;
+    const { marques, corriger } = effetsDuRetour(retour, new Map((await toutesLesEcritures()).map((x) => [x.id, x])));
+    for (const m of marques) await changerEcriture(m.id, { reve: m.reve, ...(m.lu ? { lu: m.lu } : {}) });
+    etat.dictee = corriger(etat.dictee);
     void sauverEtat(etat);
   },
 });
@@ -1145,22 +1143,20 @@ void feteInstallee.then(() => {
       // Les jeux en essai (stands, manèges, Golem Express) : une page à part, qui ramène à la ville.
       { titre: 'Les essais de la fête (Golem Express…)', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
     ],
+    // La copie de secours garde aussi la ville (dictée, argent, projets, prénom…).
+    { lire: () => structuredClone(etat), remplacer: remplacerEtat },
   );
-  void echanger();
+  // La préparation du rêve peut changer les exercices du jour (voir exercicesFete) : les forains
+  // se replacent ensuite.
+  void echanger().then(
+    () => majFete(),
+    () => undefined,
+  );
 });
 
 installerEpicerie({
   points,
-  etat: () => etat,
-  changer: (e) => {
-    Object.assign(etat, e);
-    void sauverEtat(etat);
-  },
-  occupe: (oui) => {
-    occupe = oui;
-    commandes.actives = !oui;
-    ui.interagir.hidden = true;
-  },
+  ...lieuDeLaVille,
   epiciere: EPICIERE,
   pommier: POMMIER,
   pommesSurLArbre: montrerPommes,
@@ -1276,6 +1272,8 @@ function verifierLeSac(): void {
   }
   // Ce qui a été retiré pendant ce temps (donné, vendu) reste retiré.
   for (const [p, n] of Object.entries(etat.panier)) if (n < (sac[p] ?? 0)) sac[p] = n;
+  // … y compris une sorte retirée en entier (sa clé a disparu du sac) : avant, elle revenait.
+  for (const p of Object.keys(sac)) if (!(p in etat.panier)) delete sac[p];
   etat.panier = sac;
   dernierSac = sac;
   for (const [p, n] of tombes) poserParTerre(p, n, false);
@@ -1422,9 +1420,30 @@ let debutFps = performance.now();
 const horloge = new THREE.Clock();
 /** Les petits « ! » des quêtes : branchés une fois la ville prête (voir animerMarques). */
 let animerLesMarques: ((t: number, maintenant: number) => void) | null = null;
+/** Les écrans qui couvrent la ville (exercices, stands, carte, Gazette, espace parent, manèges…) :
+ *  derrière eux, la ville ne bouge pas, donc on ne la redessine pas (la tablette chauffe moins, et
+ *  le stylet répond mieux). L'image d'avant reste affichée. */
+const ECRANS_PAR_DESSUS = '.exercice-fond, .carte-fond, .gazette-fond, .parent-fond, .photo-fond, .vitrine-fond, .pause-fond, .stand-ville:not([hidden])';
+let ecranParDessus = false;
+let imagesDepuisVerification = 0;
+let imageNumero = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, horloge.getDelta());
   const t = horloge.elapsedTime;
+  // Quelques fois par seconde suffisent pour savoir si un écran couvre la ville.
+  if (++imagesDepuisVerification >= 10) {
+    imagesDepuisVerification = 0;
+    ecranParDessus = document.querySelector(ECRANS_PAR_DESSUS) !== null;
+  }
+  if (ecranParDessus) {
+    sonDeLEndroit(performance.now());
+    // La mesure de la fluidité reprendra au retour dans la ville.
+    debutMesure = performance.now() + 1500;
+    imagesMesurees = 0;
+    return;
+  }
+  imageNumero++;
+  ajusterResolution(performance.now());
   const pas = promenade(dt);
   heros.animer(t, pas, 0);
   for (const m of melangeurs) m.update(dt);
@@ -1446,12 +1465,14 @@ renderer.setAnimationLoop(() => {
     camera.lookAt(h.position.x, 1.05, h.position.z);
   }
   cameraDuTour(t);
-  if (Math.abs(camera.fov - pose.champ) > 0.05) {
-    camera.fov = pose.champ;
+  const champ = champPourLEcran(pose.champ, camera.aspect);
+  if (Math.abs(camera.fov - champ) > 0.05) {
+    camera.fov = champ;
     camera.updateProjectionMatrix();
   }
-  // L'ombre suit l'enfant (voir soleilSur).
-  if (qualite === 'haute') {
+  // L'ombre suit l'enfant (voir soleilSur). Recalculée une image sur trois, comme dans l'ancienne
+  // fête : la carte d'ombre (2048 × 2048) redessine toute la scène.
+  if (qualite === 'haute' && imageNumero % 3 === 0) {
     soleilSur(heros.racine.position.x, heros.racine.position.z);
     renderer.shadowMap.needsUpdate = true;
   }
@@ -1464,7 +1485,7 @@ renderer.setAnimationLoop(() => {
     images++;
     const ecoule = performance.now() - debutFps;
     if (ecoule > 1000) {
-      boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles`;
+      boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles · résolution ${resolution.toFixed(2)}`;
       document.body.dataset.ips = String((images * 1000) / ecoule);
       images = 0;
       debutFps = performance.now();
@@ -1473,6 +1494,25 @@ renderer.setAnimationLoop(() => {
 });
 
 await peupler();
+suivreLeClavier();
+// Une nouvelle journée : sur Android, l'appli reste souvent ouverte en arrière-plan d'un jour à
+// l'autre. Quand elle revient au premier plan un autre jour, on relance le jeu (tout est déjà
+// enregistré) : le sac se vide, la Gazette est proposée, la nouvelle liste arrive, la fête tire
+// ses exercices du jour.
+const jourDuLancement = aujourdhuiVille();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && aujourdhuiVille() !== jourDuLancement) location.reload();
+});
+// Le geste « retour » d'Android (glisser le pouce depuis le bord, là où est le joystick) ne doit
+// pas fermer le jeu : une étape d'historique est gardée devant la ville. Chrome ignore les étapes
+// ajoutées sans geste de l'enfant : on la remet donc à chaque toucher, si un « retour » l'a consommée.
+addEventListener(
+  'pointerdown',
+  () => {
+    if ((history.state as { miniville?: boolean } | null)?.miniville !== true) history.pushState({ miniville: true }, '');
+  },
+  { capture: true },
+);
 document.body.dataset.pret = '1';
 
 // --- La maison : on y entre par la porte, en fondu ; on ressort par le paillasson ---------------
@@ -1877,6 +1917,20 @@ function animerMarques(t: number, maintenant: number): void {
   });
 }
 
+/** La ville photographiée sans brouillard ni personnage (sa miniature le remplace), une fois par
+ *  partie : elle ne change guère en une séance. La photo gèle l'écran près d'une seconde sur la
+ *  tablette : elle est prise au chargement du jeu, pas à la première ouverture de la carte. */
+function preparerLePlan(lieux = lieuxDeLaCarte(etat.projets.construits.includes('boulangerie'))): Plan {
+  const brume = scene.fog;
+  const visible = heros.racine.visible;
+  scene.fog = null;
+  heros.racine.visible = false;
+  planDeLaVille = photographierLaVille(renderer, scene, lieux);
+  scene.fog = brume;
+  heros.racine.visible = visible;
+  return planDeLaVille;
+}
+
 /** Ouvre la carte, avec un repère sur chaque quête de la semaine pas encore finie ; deLoin : sur
  *  toute la ville (depuis la Gazette). */
 function ouvrirLaCarte(deLoin = false): Promise<void> {
@@ -1887,17 +1941,7 @@ function ouvrirLaCarte(deLoin = false): Promise<void> {
   // Le personnage en miniature (il peut avoir changé de tenue) ; dans la maison, il n'y en a pas
   // de photo à faire hors de la ville : on garde la dernière.
   if (!dansLaMaison || !portrait) portrait = portraitDuHeros();
-  // La ville photographiée sans brouillard ni personnage (sa miniature le remplace), une fois par
-  // partie : elle ne change guère en une séance, et la photo prend une ou deux secondes.
-  if (!planDeLaVille) {
-    const brume = scene.fog;
-    scene.fog = null;
-    heros.racine.visible = false;
-    planDeLaVille = photographierLaVille(renderer, scene, lieux);
-    scene.fog = brume;
-    heros.racine.visible = true;
-  }
-  const plan = planDeLaVille;
+  const plan = planDeLaVille ?? preparerLePlan(lieux);
   return ouvrirCarte(plan, lieux, { x: p.x, z: p.z, portrait }, quetesPourLaCarte(), { deLoin }).then(() => {
     commandes.actives = avant;
   });
@@ -1918,6 +1962,8 @@ async function choisirPrenom(): Promise<void> {
   pastillePrenom.textContent = prenom;
   void sauverEtat(etat);
 }
+// La photo de la carte, pendant le chargement (voir preparerLePlan).
+preparerLePlan();
 if (!etat.prenom && !adresse.has('essai')) void choisirPrenom();
 
 // L'appli MiniVille s'ouvre ici : plein écran au premier toucher, et mise à jour proposée

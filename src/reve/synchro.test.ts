@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sauvegardeNeuve } from '../sauvegarde/format.ts';
-import { envoisAPreparer, synchroniser, type Recuperer } from './synchro.ts';
+import { envoisAPreparer, synchroniser, type Recuperer, empreinte, lireEnvoyes } from './synchro.ts';
 
 const reponse = (instant: string) => ({
   instant,
@@ -44,5 +44,15 @@ describe('échange avec le dépôt privé', () => {
   it('une clé refusée donne un message clair', async () => {
     const faux: Recuperer = async () => new Response('{}', { status: 401 });
     await expect(synchroniser(sauvegardeNeuve(), { depot: 'parent/reve', cle: 'x' }, '2026-11-16', faux)).rejects.toThrow(/clé/);
+  });
+
+  it('retient une empreinte courte des fichiers envoyés, et convertit les anciennes listes', () => {
+    const texte = JSON.stringify({ a: 'x'.repeat(5000) });
+    expect(empreinte(texte).length).toBeLessThan(30);
+    expect(empreinte(texte)).toBe(empreinte(texte));
+    expect(empreinte(texte)).not.toBe(empreinte(texte + ' '));
+    const ancienne = JSON.stringify({ 'journal/2026-11-01.json': texte, 'ecritures/a.png': 'image:12' });
+    expect(lireEnvoyes(ancienne)).toEqual({ 'journal/2026-11-01.json': empreinte(texte), 'ecritures/a.png': 'image:12' });
+    expect(lireEnvoyes('abîmé')).toEqual({});
   });
 });

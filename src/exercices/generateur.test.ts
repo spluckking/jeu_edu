@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajusterNiveau, genererExercice, niveauDeDepart, type Personne } from './generateur.ts';
+import { genererExercice, type Personne } from './generateur.ts';
 
 function hasardFixe(graine = 11): () => number {
   let g = graine;
@@ -25,7 +25,7 @@ function recalculer(id: string): number {
 }
 
 describe('exercices générés', () => {
-  it('la réponse est toujours juste, positive et sous 100, à tous les niveaux', () => {
+  it('la réponse est toujours juste, positive, sous 100 jusqu’au palier 4 et sous 1 000 au palier 5', () => {
     const hasard = hasardFixe();
     for (let niveau = 1; niveau <= 5; niveau++) {
       for (let i = 0; i < 300; i++) {
@@ -33,7 +33,26 @@ describe('exercices générés', () => {
         const r = Number(e.reponse);
         expect(r, e.id).toBe(recalculer(e.id));
         expect(r).toBeGreaterThan(0);
-        expect(r).toBeLessThan(100);
+        expect(r).toBeLessThan(niveau === 5 ? 1000 : 100);
+      }
+    }
+  });
+
+  it('palier 5 : 3 chiffres, une seule retenue, aux unités', () => {
+    const hasard = hasardFixe(11);
+    const d = (n: number): number => Math.floor(n / 10) % 10;
+    for (let i = 0; i < 300; i++) {
+      const e = genererExercice(5, hasard, gens);
+      if (e.probleme) continue;
+      const [, a, signe, b] = /^(\d+)([+-])(\d+)$/.exec(e.id.split(':')[1]!)!.map((x, k) => (k === 2 ? x : Number(x))) as [unknown, number, string, number];
+      expect(a).toBeGreaterThanOrEqual(100);
+      expect(b).toBeGreaterThanOrEqual(100);
+      if (signe === '+') {
+        expect((a % 10) + (b % 10)).toBeGreaterThanOrEqual(10);
+        expect(d(a) + d(b) + 1).toBeLessThan(10);
+      } else {
+        expect(a % 10).toBeLessThan(b % 10);
+        expect(d(a) - 1).toBeGreaterThanOrEqual(d(b));
       }
     }
   });
@@ -56,34 +75,5 @@ describe('exercices générés', () => {
       expect(e.enonce).toContain('Lila');
       expect(e.enonce).not.toMatch(/\bIl en\b|-t-il maintenant|a-t-il de/);
     }
-  });
-});
-
-describe('niveau adaptatif', () => {
-  it('monte après 3 réussites de suite', () => {
-    let n = niveauDeDepart();
-    n = ajusterNiveau(n, true);
-    n = ajusterNiveau(n, true);
-    expect(n.niveau).toBe(1);
-    n = ajusterNiveau(n, true);
-    expect(n.niveau).toBe(2);
-  });
-
-  it('descend après 2 erreurs de suite, sans passer sous 1', () => {
-    let n = { niveau: 3, reussitesDeSuite: 2, erreursDeSuite: 0 };
-    n = ajusterNiveau(n, false);
-    expect(n.niveau).toBe(3);
-    n = ajusterNiveau(n, false);
-    expect(n.niveau).toBe(2);
-    n = ajusterNiveau(ajusterNiveau(ajusterNiveau(ajusterNiveau(n, false), false), false), false);
-    expect(n.niveau).toBe(1);
-  });
-
-  it('une erreur coupe la série de réussites', () => {
-    let n = niveauDeDepart();
-    n = ajusterNiveau(ajusterNiveau(n, true), true);
-    n = ajusterNiveau(n, false);
-    n = ajusterNiveau(n, true);
-    expect(n.niveau).toBe(1);
   });
 });

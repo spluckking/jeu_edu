@@ -5,7 +5,6 @@
 import type { Semaine } from '../histoire/feuilleton.ts';
 import { FORAINS, METIERS, nettoyerPrenom, PROPOSITIONS } from '../histoire/lecture.ts';
 import type { IdStand } from '../scene/fete.ts';
-import { PALETTES } from '../scene/palette.ts';
 import { ajouterJours, type Jour } from '../memoire/jours.ts';
 import { semaineDe } from '../recompenses/recompenses.ts';
 import { DEPOT_VALIDE, ecrireAcces, lireAcces } from '../reve/synchro.ts';
@@ -14,24 +13,24 @@ import type { Sauvegarde } from '../sauvegarde/format.ts';
 import { bilanDepuis, elementsFragiles, lisible, minutesParJour } from './bilan.ts';
 
 export interface OptionsEspace {
-  sauvegarde(): Sauvegarde;
-  sauver(): void;
+  /** La sauvegarde, à lire. */
+  sauvegarde(): Readonly<Sauvegarde>;
+  /** Change la sauvegarde : c'est enregistré, et le jeu applique les réglages tout de suite. */
+  modifier(f: (s: Sauvegarde) => void): void;
   jour: Jour;
   /** Les stands que le parent peut éteindre. */
   stands: Array<{ id: string; titre: string }>;
   /** Semaines de feuilleton proposées par le rêve, pas encore décidées. */
   propositions(): Semaine[];
-  /** Réglages modifiés : le jeu les applique tout de suite. */
-  appliquer(): void;
   /** Lance un échange avec le dépôt privé ; renvoie un message pour le parent. */
   synchroniser(): Promise<string>;
-  /** Rejouer l'introduction du jeu d'avant (absent dans la ville : pas de bouton). */
-  rejouerIntroduction?(): void;
   /** Remplace toute la sauvegarde par celle d'un fichier, puis relance le jeu. */
   remplacer(s: Sauvegarde): Promise<void>;
   /** Les réglages de la ville (mots de la semaine, photos, statistiques…) : un bouton chacun.
    *  S'il rend une promesse, l'espace parent se cache pendant le réglage et revient à sa fermeture. */
   ville?: Array<{ titre: string; ouvrir(): void | Promise<unknown> }>;
+  /** L'état de la ville, pour la copie de secours (absent : la copie ne contient que les stands). */
+  etatVille?: { lire(): unknown; remplacer(brut: unknown): Promise<void> };
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(balise: K, classe = '', texte = ''): HTMLElementTagNameMap[K] {
@@ -51,7 +50,7 @@ const NOMS_STANDS: Record<string, string> = {
 };
 
 /** Le code : 4 chiffres, choisi la première fois. Se résout à vrai si la porte s'ouvre. */
-function demanderCode(s: Sauvegarde, sauver: () => void): Promise<boolean> {
+function demanderCode(s: Readonly<Sauvegarde>, modifier: OptionsEspace['modifier']): Promise<boolean> {
   return new Promise((fini) => {
     const fond = el('div', 'vitrine-fond');
     const carte = el('div', 'vitrine');
@@ -97,8 +96,9 @@ function demanderCode(s: Sauvegarde, sauver: () => void): Promise<boolean> {
         message.textContent = 'Les deux codes sont différents. Recommence.';
         return;
       }
-      s.codeParent = code;
-      sauver();
+      modifier((x) => {
+        x.codeParent = code;
+      });
       fermer(true);
     });
     champ.addEventListener('keydown', (e) => {
@@ -193,9 +193,9 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
       const valider = el('button', 'bouton-principal', 'Valider la semaine');
       const refuser = el('button', 'bouton-secondaire', 'Refuser');
       const decider = (d: 'validee' | 'refusee'): void => {
-        s.validations[semaine.id] = d;
-        o.sauver();
-        o.appliquer();
+        o.modifier((x) => {
+          x.validations[semaine.id] = d;
+        });
         remplirAttente();
       };
       valider.addEventListener('click', () => decider('validee'));
@@ -223,9 +223,9 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
       ajoutMessage.textContent = mots.length === 0 ? 'La liste est vide.' : `À corriger : ${mauvais.join(', ')}`;
       return;
     }
-    s.listesRapides.push({ id: `liste-${o.jour}-${s.listesRapides.length + 1}`, titre: titreListe.value.trim() || `Liste du ${o.jour}`, mots });
-    o.sauver();
-    o.appliquer();
+    o.modifier((x) => {
+      x.listesRapides.push({ id: `liste-${o.jour}-${x.listesRapides.length + 1}`, titre: titreListe.value.trim() || `Liste du ${o.jour}`, mots });
+    });
     zone.value = '';
     titreListe.value = '';
     ajoutMessage.textContent = `${mots.length} mots ajoutés : ils arrivent dès aujourd’hui à la confiserie, en priorité jusqu’à jeudi.`;
@@ -247,13 +247,13 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
   const enregistrerPrenoms = el('button', 'bouton-secondaire', 'Enregistrer les prénoms');
   const messagePrenoms = el('p', 'lecture-texte');
   enregistrerPrenoms.addEventListener('click', () => {
-    for (const [id, champ] of champsPrenoms) {
-      const propre = nettoyerPrenom(champ.value);
-      if (propre.length >= 2) s.forains[id] = propre;
-      champ.value = s.forains[id] ?? '';
-    }
-    o.sauver();
-    o.appliquer();
+    o.modifier((x) => {
+      for (const [id, champ] of champsPrenoms) {
+        const propre = nettoyerPrenom(champ.value);
+        if (propre.length >= 2) x.forains[id] = propre;
+      }
+    });
+    for (const [id, champ] of champsPrenoms) champ.value = s.forains[id] ?? '';
     messagePrenoms.textContent = 'Prénoms enregistrés.';
   });
   prenoms.append(enregistrerPrenoms, messagePrenoms);
@@ -266,40 +266,23 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     caseACocher.type = 'checkbox';
     caseACocher.checked = !s.reglages.standsEteints.includes(st.id);
     caseACocher.addEventListener('change', () => {
-      s.reglages.standsEteints = caseACocher.checked ? s.reglages.standsEteints.filter((x) => x !== st.id) : [...s.reglages.standsEteints, st.id];
-      o.sauver();
-      o.appliquer();
+      o.modifier((x) => {
+        x.reglages.standsEteints = caseACocher.checked ? x.reglages.standsEteints.filter((y) => y !== st.id) : [...x.reglages.standsEteints, st.id];
+      });
     });
     ligne.append(caseACocher, el('span', '', st.titre));
     stands.append(ligne);
   }
 
   // Réglages.
-  const changer = (): void => {
-    o.sauver();
-    o.appliquer();
-  };
+  const regler = (f: (r: Sauvegarde['reglages']) => void): void => o.modifier((x) => f(x.reglages));
   const reglages = el('div');
   reglages.append(
-    curseur('Musique', Math.round(s.reglages.volumeMusique * 100), 0, 100, 10, (v) => ((s.reglages.volumeMusique = v / 100), changer()), (v) => `${v} %`),
-    curseur('Bruitages', Math.round(s.reglages.volumeBruitages * 100), 0, 100, 10, (v) => ((s.reglages.volumeBruitages = v / 100), changer()), (v) => `${v} %`),
-    curseur('Voix', Math.round((s.reglages.volumeVoix ?? 1) * 100), 0, 100, 10, (v) => ((s.reglages.volumeVoix = v / 100), changer()), (v) => `${v} %`),
-    curseur('Vitesse de la voix (tablette)', s.reglages.vitesseVoix, 0.6, 1.1, 0.05, (v) => ((s.reglages.vitesseVoix = v), changer()), (v) => (v < 0.85 ? 'lente' : v > 0.97 ? 'rapide' : 'normale')),
+    curseur('Musique', Math.round(s.reglages.volumeMusique * 100), 0, 100, 10, (v) => regler((r) => (r.volumeMusique = v / 100)), (v) => `${v} %`),
+    curseur('Bruitages', Math.round(s.reglages.volumeBruitages * 100), 0, 100, 10, (v) => regler((r) => (r.volumeBruitages = v / 100)), (v) => `${v} %`),
+    curseur('Voix', Math.round((s.reglages.volumeVoix ?? 1) * 100), 0, 100, 10, (v) => regler((r) => (r.volumeVoix = v / 100)), (v) => `${v} %`),
+    curseur('Vitesse de la voix (tablette)', s.reglages.vitesseVoix, 0.6, 1.1, 0.05, (v) => regler((r) => (r.vitesseVoix = v)), (v) => (v < 0.85 ? 'lente' : v > 0.97 ? 'rapide' : 'normale')),
   );
-  // Couleurs de la fête : même style, palettes différentes. Le jeu redémarre pour les appliquer.
-  const ligneCouleurs = el('label', 'parent-ligne');
-  const choixCouleurs = el('select', 'parent-champ');
-  for (const [cle, pal] of Object.entries(PALETTES)) {
-    const option = el('option', '', pal.nom);
-    option.value = cle;
-    option.selected = (s.reglages.palette ?? ((s.reglages.qualite ?? 'haute') === 'haute' ? 'naturelle' : 'pastel')) === cle;
-    choixCouleurs.append(option);
-  }
-  choixCouleurs.addEventListener('change', () => {
-    s.reglages.palette = choixCouleurs.value;
-    void o.remplacer(s);
-  });
-  ligneCouleurs.append(el('span', 'parent-etiquette', 'Couleurs de la fête'), choixCouleurs);
   // Qualité graphique : « haute » (ombres, herbe en brins, matières) ou « standard » si la tablette peine.
   const ligneQualite = el('label', 'parent-ligne');
   const choixQualite = el('select', 'parent-champ');
@@ -310,20 +293,11 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     choixQualite.append(option);
   }
   choixQualite.addEventListener('change', () => {
-    s.reglages.qualite = choixQualite.value;
-    void o.remplacer(s);
+    // La qualité se choisit au chargement : le jeu redémarre avec elle.
+    void o.remplacer({ ...structuredClone(s), reglages: { ...s.reglages, qualite: choixQualite.value } });
   });
   ligneQualite.append(el('span', 'parent-etiquette', 'Qualité graphique'), choixQualite);
-  reglages.append(ligneCouleurs, ligneQualite);
-  if (o.rejouerIntroduction) {
-    const rejouerIntro = o.rejouerIntroduction;
-    const rejouer = el('button', 'bouton-secondaire', 'Rejouer l’introduction');
-    rejouer.addEventListener('click', () => {
-      fermer();
-      rejouerIntro();
-    });
-    reglages.append(rejouer);
-  }
+  reglages.append(ligneQualite);
 
   // Clé du dépôt privé.
   const acces = lireAcces();
@@ -346,7 +320,10 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
       etat.textContent = 'Il faut le nom du dépôt (propriétaire/nom) et la clé.';
       return;
     }
-    ecrireAcces({ depot: d, cle: c });
+    if (!ecrireAcces({ depot: d, cle: c })) {
+      etat.textContent = 'La tablette n’a pas pu garder la clé (mémoire du navigateur pleine ou bloquée).';
+      return;
+    }
     cle.value = '';
     etat.textContent = 'Clé enregistrée sur cette tablette.';
   });
@@ -379,7 +356,7 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
   boutonsConfirmer.hidden = true;
   let enAttente: Import | null = null;
   exporter.addEventListener('click', () => {
-    const { nom, texte } = exporterSauvegarde(s, o.jour);
+    const { nom, texte } = exporterSauvegarde(s, o.jour, new Date(), o.etatVille?.lire());
     const adresse = URL.createObjectURL(new Blob([texte], { type: 'application/json' }));
     const lien = el('a');
     lien.href = adresse;
@@ -405,7 +382,8 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     }
     const n = enAttente.sauvegarde;
     const date = enAttente.exportee ? new Date(enAttente.exportee).toLocaleString('fr-FR') : 'date inconnue';
-    messageSecours.textContent = `Sauvegarde du ${date} : ${n.tickets} tickets, grande roue ${n.roue}/10, ${Object.keys(n.journees).length} jours de jeu. Elle remplacera entièrement la sauvegarde actuelle.`;
+    const avecVille = enAttente.ville !== undefined && o.etatVille ? ' Elle contient aussi la ville (dictée, argent, projets, prénom).' : o.etatVille ? ' Elle ne contient pas la ville (fichier d’avant) : la ville actuelle est gardée.' : '';
+    messageSecours.textContent = `Sauvegarde du ${date} : ${n.tickets} tickets, grande roue ${n.roue}/10, ${Object.keys(n.journees).length} jours de jeu.${avecVille} Elle remplacera entièrement la sauvegarde actuelle.`;
     boutonsConfirmer.hidden = false;
   });
   renoncer.addEventListener('click', () => {
@@ -417,7 +395,17 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     if (!enAttente) return;
     confirmer.disabled = true;
     messageSecours.textContent = 'Remplacement en cours, le jeu va redémarrer…';
-    void o.remplacer(enAttente.sauvegarde);
+    const choisi = enAttente;
+    void (async () => {
+      try {
+        // La ville d'abord : si elle est refusée, rien n'est remplacé.
+        if (choisi.ville !== undefined && o.etatVille) await o.etatVille.remplacer(choisi.ville);
+        await o.remplacer(choisi.sauvegarde);
+      } catch (erreur) {
+        confirmer.disabled = false;
+        messageSecours.textContent = erreur instanceof Error ? erreur.message : 'Le remplacement a échoué.';
+      }
+    })();
   });
   const boutonsSecours = el('div', 'lecture-boutons');
   boutonsSecours.append(exporter, importer);
@@ -476,7 +464,7 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
 
 /** Ouvre l'espace parent (après le code). */
 export async function ouvrirEspaceParent(o: OptionsEspace): Promise<void> {
-  if (!(await demanderCode(o.sauvegarde(), o.sauver))) return;
+  if (!(await demanderCode(o.sauvegarde(), (f) => o.modifier(f)))) return;
   await new Promise<void>((fini) => {
     const fond = el('div', 'parent-fond');
     const fermer = (): void => {

@@ -4,6 +4,7 @@
 import { niveauDeDepart, type Niveau } from '../exercices/generateur.ts';
 import type { Noms } from '../histoire/lecture.ts';
 import type { Jour } from '../memoire/jours.ts';
+import type { Maitrise } from '../memoire/maitrise.ts';
 import type { EtatElement } from '../memoire/moteur.ts';
 import { convertirGarderobe, garderobeNeuve, type Garderobe, type Journee } from '../recompenses/recompenses.ts';
 import { completerSuivi, suiviManegesNeuf, type SuiviManeges } from '../detente/objectifs.ts';
@@ -15,7 +16,7 @@ export const VERSION = 8;
 export interface Reglages {
   /** Stands éteints par le parent : ils ne s'allument plus et ne comptent plus dans la séance. */
   standsEteints: string[];
-  /** Minutes de jeu dans la journée avant que la pause soit proposée. */
+  /** Plus utilisé (la pause de l'ancienne fête) ; gardé pour lire les anciennes sauvegardes. */
   tempsDeJeu: number;
   /** Volumes de 0 à 1. */
   volumeMusique: number;
@@ -24,7 +25,7 @@ export interface Reglages {
   vitesseVoix: number;
   /** Volume de la voix, à part (absent dans les sauvegardes d'avant : 1). */
   volumeVoix?: number;
-  /** Palette de couleurs de la fête (absente : pastel). */
+  /** Plus utilisé (les couleurs de l'ancienne fête) ; gardé pour lire les anciennes sauvegardes. */
   palette?: string;
   /** Qualité graphique : « haute » (défaut) ou « standard » pour une tablette moins puissante. */
   qualite?: string;
@@ -53,6 +54,11 @@ export interface EntreeJournal {
   reponse: string;
   /** Juste au premier essai. */
   reussi: boolean;
+  /**
+   * L'enfant a reçu de l'aide pour cette question, partout le même sens : un indice demandé
+   * (stands des tables, des mots, de l'heure…) ou l'explication montrée après deux erreurs
+   * (ateliers). « Juste » pour les statistiques = reussi et pas aide.
+   */
   aide: boolean;
   duree: number;
   /** La compétence travaillée (« mesures.convertir.m-cm ») ; déduite pour les anciens stands. */
@@ -99,8 +105,11 @@ export interface Sauvegarde {
   codeParent?: string;
   /** La dernière préparation reçue du rêve (donnée vérifiée). */
   preparation?: Preparation;
-  /** Le niveau de chaque atelier de la fête (1 à 3, tout dans le CE2 ; absent : le niveau de départ). */
+  /** Avant les paliers : le niveau de chaque atelier (1 à 3). Lu une fois, pour la maîtrise. */
   niveauxAteliers?: Record<string, number>;
+  /** La maîtrise de chaque exercice à paliers (voir src/memoire/maitrise.ts). Absente : elle part
+   *  des anciens niveaux (niveauDefis, niveauHorloge, niveauPeche, niveauxAteliers). */
+  maitrise?: Record<string, Maitrise>;
   /** Décisions du parent sur les textes proposés : identifiant → validé ou refusé. */
   validations: Record<string, 'validee' | 'refusee'>;
   listesRapides: ListeRapide[];
@@ -110,6 +119,11 @@ export interface Sauvegarde {
 
 /** Au-delà, les plus vieilles lignes du journal sont retirées (elles seront parties au rêve avant). */
 export const JOURNAL_MAX = 5000;
+
+/** Le journal gardé : les JOURNAL_MAX lignes les plus récentes (le même tableau s'il tient). */
+export function journalGarde<T>(journal: T[], max = JOURNAL_MAX): T[] {
+  return journal.length > max ? journal.slice(-max) : journal;
+}
 
 function recompensesNeuves(): Pick<Sauvegarde, 'tickets' | 'roue' | 'garderobe' | 'niveauDefis' | 'journees'> {
   return { tickets: 0, roue: 0, garderobe: garderobeNeuve(), niveauDefis: niveauDeDepart(), journees: {} };
@@ -137,10 +151,6 @@ export function sauvegardeNeuve(): Sauvegarde {
 
 function parentNeuf(): Pick<Sauvegarde, 'reglages' | 'validations' | 'listesRapides' | 'synchro'> {
   return { reglages: reglagesNeufs(), validations: {}, listesRapides: [], synchro: {} };
-}
-
-export function suiviNeuf(): SuiviLecture {
-  return { lectures: 0, questions: 0, justes: 0, posees: [], reussie: false };
 }
 
 /** Amène une sauvegarde lue, de n'importe quelle version connue, au format actuel. */

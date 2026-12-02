@@ -1,9 +1,9 @@
 // Les histoires et leurs questions de lecture : format, vérification, tirage des questions.
 // Fonctions pures, testées. Les textes sont dans content/histoires/*.json et passent par le parent.
 
-import type { IdStand } from '../scene/fete.ts';
+import { STANDS, type IdStand } from '../scene/stands.ts';
 
-export const FORAINS: readonly IdStand[] = ['chamboule', 'confiserie', 'chantier', 'horloge', 'peche'];
+export const FORAINS: readonly IdStand[] = STANDS;
 
 /** Les prénoms proposés à l'enfant pour chaque forain ; il peut aussi taper le sien. */
 export const PROPOSITIONS: Record<IdStand, readonly string[]> = {
@@ -123,11 +123,6 @@ export function lireHistoire(brut: unknown, source: string): Histoire | string[]
 /** Remplace {chamboule}, {confiserie}, {chantier} par les prénoms donnés. */
 export function remplir(texte: string, noms: Noms): string {
   return texte.replace(MARQUE, (tout, cle: string) => (estForain(cle) ? (noms[cle] ?? PROPOSITIONS[cle][0] ?? tout) : tout));
-}
-
-/** Le texte entier de l'histoire, pour le relire d'un coup. */
-export function texteEntier(histoire: Histoire, noms: Noms): string[] {
-  return histoire.plans.map((p) => remplir(p.texte, noms));
 }
 
 /** Nombre de mots d'un texte (la ponctuation seule ne compte pas). */

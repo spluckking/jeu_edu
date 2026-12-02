@@ -6,6 +6,8 @@
 // d'insister sur une compétence le lendemain.
 
 import T from '../../content/fete/essais.json';
+import { melanger as melangerListe } from '../memoire/moteur.ts';
+import { remplir } from '../ui/texte.ts';
 
 export type Hasard = () => number;
 
@@ -17,7 +19,7 @@ export type Visuel =
   | { sorte: 'figure'; figure: Figure | AutreFigure; tourne: number }
   | { sorte: 'segment'; droite: boolean; points: string[] }
   | { sorte: 'silhouette'; marque?: string }
-  | { sorte: 'carte'; marque?: string }
+  | { sorte: 'carte'; marque?: string; zone?: number }
   | { sorte: 'bras'; flexion: boolean };
 /** Des figures qui ne sont pas des polygones (lignes courbes). */
 export type AutreFigure = 'coeur' | 'arche';
@@ -42,8 +44,28 @@ export type QuestionBrute =
   | { type: 'colorier'; enonce: string; forme: 'disque' | 'barre'; n: number; k: number; aide: string }
   | { type: 'toucher'; enonce: string; cibles: string[]; aide: string; visuel: Visuel };
 
-/** Une question, et la compétence qu'elle travaille (« mesures.convertir.m-cm »). */
-export type Question = QuestionBrute & { competence: string };
+/** Une question, la compétence qu'elle travaille (« mesures.convertir.m-cm »), et son palier. */
+export type Question = QuestionBrute & { competence: string; palier: number };
+/** Le niveau d'une partie : le même pour toutes les questions, ou un par question (rang à partir de 0). */
+export type NiveauPartie = number | ((rang: number) => number);
+
+/** Ce que l'enfant a répondu, selon la sorte de question. */
+export type ReponseDonnee =
+  | { type: 'nombre'; saisie: string }
+  | { type: 'choix'; choix: string }
+  | { type: 'argent'; pieces: readonly number[] }
+  | { type: 'colorier'; colorees: number }
+  | { type: 'toucher'; id: string };
+
+/** La correction d'une réponse : la règle de chaque sorte de question, à un seul endroit. */
+export function estJuste(q: QuestionBrute, r: ReponseDonnee): boolean {
+  if (q.type === 'nombre' && r.type === 'nombre') return r.saisie.trim() !== '' && Number(r.saisie) === q.reponse;
+  if (q.type === 'choix' && r.type === 'choix') return r.choix === q.reponse;
+  if (q.type === 'argent' && r.type === 'argent') return r.pieces.reduce((a, b) => a + b, 0) === q.montant;
+  if (q.type === 'colorier' && r.type === 'colorier') return r.colorees === q.k;
+  if (q.type === 'toucher' && r.type === 'toucher') return q.cibles.includes(r.id);
+  return false;
+}
 
 /** Une sorte de question. rang : sa place dans la partie (à partir de 0), pour monter doucement ;
  *  niveau : celui de l'atelier (1 à NIVEAU_ATELIER_MAX, tout dans le programme de CE2) ;
@@ -54,14 +76,7 @@ type Sorte = (hasard: Hasard, rang: number, niveau: number) => QuestionBrute & {
  *  Jamais au-delà : on reste dans le programme de CE2. */
 export const NIVEAU_ATELIER_MAX = 3;
 export const NIVEAU_ATELIER_DEPART = 2;
-/** Après une partie : au moins 80 % trouvés du premier coup, un cran plus dur ; moins de 60 %, un
- *  cran plus facile. */
-export function niveauApres(niveau: number, reussies: number, total: number): number {
-  if (!total) return niveau;
-  const r = reussies / total;
-  const n = r >= 0.8 ? niveau + 1 : r < 0.6 ? niveau - 1 : niveau;
-  return Math.max(1, Math.min(NIVEAU_ATELIER_MAX, n));
-}
+// Le palier se règle question par question : voir src/memoire/maitrise.ts.
 
 export interface StandEssai {
   id: string;
@@ -75,22 +90,16 @@ export interface StandEssai {
   melange: readonly string[];
   /** n questions (6 par défaut) ; focus : les compétences sur lesquelles insister ; niveau : de 1
    *  à NIVEAU_ATELIER_MAX (2 par défaut). */
-  questions(hasard: Hasard, n?: number, focus?: readonly string[], niveau?: number): Question[];
+  questions(hasard: Hasard, n?: number, focus?: readonly string[], niveau?: NiveauPartie): Question[];
 }
 
 export const QUESTIONS = 6;
 
-export const remplir = (texte: string, v: Record<string, string | number>): string => texte.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
+export { remplir };
 export const entier = (hasard: Hasard, min: number, max: number): number => min + Math.floor(hasard() * (max - min + 1));
 export const parmi = <X>(hasard: Hasard, l: readonly X[]): X => l[Math.floor(hasard() * l.length)]!;
-export function melanger<X>(hasard: Hasard, l: readonly X[]): X[] {
-  const r = [...l];
-  for (let i = r.length - 1; i > 0; i--) {
-    const j = Math.floor(hasard() * (i + 1));
-    [r[i], r[j]] = [r[j]!, r[i]!];
-  }
-  return r;
-}
+/** Le mélange du moteur, avec le hasard en premier comme les autres outils des ateliers. */
+export const melanger = <X>(hasard: Hasard, l: readonly X[]): X[] => melangerListe(l, hasard);
 /** Un nombre écrit avec l'espace des milliers : 3 205. */
 export const ecrire = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -114,8 +123,9 @@ function atelier(a: Omit<StandEssai, 'questions'>): StandEssai {
     ...a,
     questions(hasard, n = QUESTIONS, focus = [], niveau = NIVEAU_ATELIER_DEPART) {
       return planDePartie(a.id, Object.keys(a.sortes), a.melange, hasard, n, focus).map((s, rang) => {
-        const { detail, ...q } = a.sortes[s]!(hasard, rang, niveau);
-        return { ...q, competence: [a.id, s, ...(detail ? [detail] : [])].join('.') } as Question;
+        const palier = typeof niveau === 'function' ? niveau(rang) : niveau;
+        const { detail, ...q } = a.sortes[s]!(hasard, rang, palier);
+        return { ...q, competence: [a.id, s, ...(detail ? [detail] : [])].join('.'), palier } as Question;
       });
     },
   };
@@ -639,6 +649,20 @@ export const formes: StandEssai = atelier({
 
 type Role = keyof typeof T.phrases.questions;
 
+// Les paliers des phrases (docs/paliers.md, validés par le parent) : 1, pluriel en s, pronoms du
+// singulier, le sujet et « Où ? » ; 2, + pluriel en x, pronoms du pluriel, « Quand ? » et l'action ;
+// 3, + mots qui ne changent pas, groupes avec un adjectif, « Quel groupe peut-on supprimer ? ».
+type MotPluriel = { singulier: string; regle: string; choix: string[] };
+export function motsDuPalier(niveau: number): MotPluriel[] {
+  const mots = T.phrases.mots as MotPluriel[];
+  // « un manteau neuf » : un nom et son adjectif, pour le palier 3.
+  const simple = (m: MotPluriel): boolean => m.singulier.split(' ').length <= 2;
+  if (niveau >= 3) return mots;
+  return mots.filter((m) => simple(m) && (m.regle === 's' || (niveau === 2 && m.regle === 'x')));
+}
+const ROLES_DU_PALIER: Record<number, readonly Role[]> = { 1: ['sujet', 'ou'], 2: ['sujet', 'ou', 'quand', 'action'], 3: ['sujet', 'ou', 'quand', 'action', 'supprimer'] };
+export const rolesDuPalier = (niveau: number): readonly Role[] => ROLES_DU_PALIER[Math.max(1, Math.min(3, niveau))]!;
+
 export const phrases: StandEssai = atelier({
   id: 'phrases',
   titre: T.phrases.titre,
@@ -647,8 +671,10 @@ export const phrases: StandEssai = atelier({
   melange: ['pluriel', 'groupe', 'pronom'],
   sortes: {
     // Les pronoms personnels sujets et leur personne (leçon M15).
-    pronom(hasard) {
-      const liste = T.phrases.pronoms as Array<{ pronoms: string[]; personne: string }>;
+    pronom(hasard, _rang, niveau) {
+      const tous = T.phrases.pronoms as Array<{ pronoms: string[]; personne: string }>;
+      // Palier 1 : les pronoms du singulier seulement (je, tu, il, elle, on).
+      const liste = niveau <= 1 ? tous.filter((p) => p.personne.includes('singulier')) : tous;
       const bonne = parmi(hasard, liste);
       const autres = melanger(hasard, liste.filter((p) => p !== bonne)).slice(0, 2);
       if (hasard() < 0.5) {
@@ -658,15 +684,17 @@ export const phrases: StandEssai = atelier({
       const reponse = parmi(hasard, bonne.pronoms);
       return { type: 'choix', enonce: remplir(T.phrases.quelPronom, { personne: bonne.personne }), choix: melanger(hasard, [reponse, ...autres.map((p) => parmi(hasard, p.pronoms))]), reponse, aide: remplir(T.phrases.aidePronom, { pronoms: bonne.pronoms.join(', '), personne: bonne.personne }), detail: 'pronom' };
     },
-    pluriel(hasard) {
-      const m = parmi(hasard, T.phrases.mots);
+    pluriel(hasard, _rang, niveau) {
+      const m = parmi(hasard, motsDuPalier(niveau));
       const regle = (T.phrases.regles as Record<string, string>)[m.regle] ?? '';
       return { type: 'choix', enonce: remplir(T.phrases.pluriel, { singulier: m.singulier }), choix: melanger(hasard, m.choix), reponse: m.choix[0]!, aide: remplir(T.phrases.aidePluriel, { regle, reponse: m.choix[0]! }), detail: m.regle };
     },
     // Les groupes : une phrase de la leçon, une question sur un de ses groupes.
-    groupe(hasard) {
-      const ex = parmi(hasard, T.phrases.exemples);
-      const roles = Object.entries(ex.roles) as Array<[Role, number]>;
+    groupe(hasard, _rang, niveau) {
+      const permis = rolesDuPalier(niveau);
+      const avecRole = T.phrases.exemples.filter((x) => Object.keys(x.roles).some((r) => permis.includes(r as Role)));
+      const ex = parmi(hasard, avecRole.length ? avecRole : T.phrases.exemples);
+      const roles = (Object.entries(ex.roles) as Array<[Role, number]>).filter(([r]) => permis.includes(r) || !avecRole.length);
       const [role, k] = parmi(hasard, roles);
       const reponse = ex.groupes[k]!;
       return {
@@ -761,6 +789,30 @@ export const VILLES_CARTE: Record<string, [number, number]> = {
   Marseille: [5.37, 43.3],
 };
 
+// Les paliers des villes (docs/paliers.md, validés par le parent) : 1, reconnaître une ville
+// parmi des villes très éloignées ; 2, la toucher sur la carte (grande zone) ; 3, zone plus petite,
+// choix entre villes proches, et l'agglomération.
+const SECTEURS = T.geographie.secteurs as Array<{ nom: string; metier: string }>;
+const distance = (a: string, b: string): number => Math.hypot(VILLES_CARTE[a]![0] - VILLES_CARTE[b]![0], VILLES_CARTE[a]![1] - VILLES_CARTE[b]![1]);
+/** Deux autres villes : très éloignées (palier 1), au hasard (2), proches (3). */
+function autresVilles(hasard: Hasard, ville: string, niveau: number): string[] {
+  const autres = Object.keys(VILLES_CARTE).filter((v) => v !== ville);
+  if (niveau === 2) return melanger(hasard, autres).slice(0, 2);
+  const tri = [...autres].sort((a, b) => distance(ville, a) - distance(ville, b));
+  return melanger(hasard, niveau <= 1 ? tri.slice(-3) : tri.slice(0, 3)).slice(0, 2);
+}
+function nommerVille(hasard: Hasard, niveau: number): QuestionBrute & { detail: string } {
+  const ville = parmi(hasard, Object.keys(VILLES_CARTE));
+  const choix = melanger(hasard, [ville, ...autresVilles(hasard, ville, niveau)]);
+  return { type: 'choix', enonce: T.geographie.nommer, choix, reponse: ville, aide: remplir(T.geographie.aideNommer, { ville }), visuel: { sorte: 'carte', marque: ville }, detail: ville };
+}
+function secteurDuMetier(hasard: Hasard, niveau: number): QuestionBrute & { detail: string } {
+  const s = parmi(hasard, SECTEURS);
+  // Palier 1 : 3 choix au lieu des 5 secteurs.
+  const noms = niveau <= 1 ? [s.nom, ...melanger(hasard, SECTEURS.filter((x) => x !== s)).slice(0, 2).map((x) => x.nom)] : SECTEURS.map((x) => x.nom);
+  return { type: 'choix', enonce: remplir(T.geographie.secteurMetier, { metier: s.metier }), choix: melanger(hasard, noms), reponse: s.nom, aide: remplir(T.geographie.aideSecteur, { nom: s.nom, metier: s.metier }), detail: 'secteur' };
+}
+
 export const geographie: StandEssai = atelier({
   id: 'geographie',
   titre: T.geographie.titre,
@@ -769,23 +821,16 @@ export const geographie: StandEssai = atelier({
   melange: ['placer', 'secteur', 'nommer', 'metier', 'placer', 'agglomeration'],
   sortes: {
     // Touche Lyon sur la carte.
-    placer(hasard) {
+    // Palier 1 : on la reconnaît plutôt ; palier 3 : la zone à toucher est plus petite.
+    placer(hasard, _rang, niveau) {
+      if (niveau <= 1) return nommerVille(hasard, niveau);
       const ville = parmi(hasard, Object.keys(VILLES_CARTE));
-      return { type: 'toucher', enonce: remplir(T.geographie.placer, { ville }), cibles: [ville], aide: remplir(T.geographie.aidePlacer, { ville }), visuel: { sorte: 'carte' }, detail: ville };
+      return { type: 'toucher', enonce: remplir(T.geographie.placer, { ville }), cibles: [ville], aide: remplir(T.geographie.aidePlacer, { ville }), visuel: { sorte: 'carte', zone: niveau >= 3 ? 14 : 22 }, detail: ville };
     },
     // Quelle est la ville en jaune ?
-    nommer(hasard) {
-      const villes = Object.keys(VILLES_CARTE);
-      const ville = parmi(hasard, villes);
-      const choix = melanger(hasard, [ville, ...melanger(hasard, villes.filter((v) => v !== ville)).slice(0, 2)]);
-      return { type: 'choix', enonce: T.geographie.nommer, choix, reponse: ville, aide: remplir(T.geographie.aideNommer, { ville }), visuel: { sorte: 'carte', marque: ville }, detail: ville };
-    },
+    nommer: (hasard, _rang, niveau) => nommerVille(hasard, niveau),
     // Le vocabulaire : centre historique, centre-ville, banlieue, périphérie, campagne.
-    secteur(hasard) {
-      const secteurs = T.geographie.secteurs as Array<{ nom: string; metier: string }>;
-      const s = parmi(hasard, secteurs);
-      return { type: 'choix', enonce: remplir(T.geographie.secteurMetier, { metier: s.metier }), choix: melanger(hasard, secteurs.map((x) => x.nom)), reponse: s.nom, aide: remplir(T.geographie.aideSecteur, { nom: s.nom, metier: s.metier }), detail: 'secteur' };
-    },
+    secteur: (hasard, _rang, niveau) => secteurDuMetier(hasard, niveau),
     // Le même, dans l'autre sens : où travaille-t-on, et à quoi ?
     metier(hasard) {
       const secteurs = T.geographie.secteurs as Array<{ nom: string; metier: string }>;
@@ -794,7 +839,9 @@ export const geographie: StandEssai = atelier({
       return { type: 'choix', enonce: remplir(T.geographie.metierSecteur, { nom: s.nom }), choix, reponse: s.metier, aide: remplir(T.geographie.aideSecteur, { nom: s.nom, metier: s.metier }), detail: 'metier' };
     },
     // Une agglomération urbaine, c'est…
-    agglomeration(hasard) {
+    // Seulement au palier 3 ; avant, une question de secteur.
+    agglomeration(hasard, _rang, niveau) {
+      if (niveau < 3) return secteurDuMetier(hasard, niveau);
       const a = T.geographie.agglomeration;
       return { type: 'choix', enonce: a.question, choix: melanger(hasard, [...a.choix]), reponse: a.choix[0]!, aide: a.aide, detail: 'agglomeration' };
     },

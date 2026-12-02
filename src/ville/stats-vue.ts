@@ -5,9 +5,8 @@ import T from '../../content/ville/stats.json';
 import type { Jour } from '../memoire/jours.ts';
 import { bruitage } from '../son/bruitages.ts';
 import { pointsFaibles, statistiques, taux, type Reponse, type Stat } from '../stats/stats.ts';
-import { lundiDe } from './gazette.ts';
 import { bouton, creer } from './interface.ts';
-import type { Programme } from './programme.ts';
+import { semaineDuJour, type Programme } from './programme.ts';
 
 const DOMAINES = T.domaines as Record<string, string>;
 const nomDe = (c: string): string => DOMAINES[c] ?? c;
@@ -52,7 +51,7 @@ export function ouvrirStats(journal: readonly Reponse[], jour: Jour, prog: Progr
     }
 
     // Le programme de la semaine.
-    const semaine = prog.semaines.find((x) => x.valide && x.lundi === lundiDe(jour));
+    const semaine = semaineDuJour(prog, jour);
     s.append(creer('h3', '', T.programme));
     if (!semaine) s.append(creer('p', 'proposition-texte', T.pasDeProgramme));
     else {

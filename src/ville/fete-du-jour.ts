@@ -13,7 +13,7 @@
 // Pur : testé dans fete-du-jour.test.ts.
 
 import type { IdAtelier } from '../reve/preparation.ts';
-import type { IdStand } from '../scene/fete.ts';
+import { STANDS, type IdStand } from '../scene/stands.ts';
 import type { Jour } from '../memoire/jours.ts';
 
 export const EXERCICES_PAR_JOUR = 3;
@@ -29,7 +29,7 @@ export const STAND_HABITUEL: Record<Habituel, IdStand> = {
   heure: 'horloge',
   homophones: 'peche',
 };
-const ORDRE_STANDS: readonly IdStand[] = ['chamboule', 'confiserie', 'chantier', 'horloge', 'peche'];
+const ORDRE_STANDS: readonly IdStand[] = STANDS;
 
 export const estHabituel = (e: IdExercice): e is Habituel => e in STAND_HABITUEL;
 
@@ -56,6 +56,8 @@ export interface EntreeDuJour {
   duReve?: readonly IdExercice[];
   /** Pour départager deux exercices à égalité (le hasard du jour). */
   hasard: () => number;
+  /** Les stands éteints par le parent (espace parent) : ils ne prennent aucun exercice. */
+  standsEteints?: readonly string[];
 }
 
 /** Il faut au moins ce nombre de réponses récentes pour juger un exercice. */
@@ -63,11 +65,16 @@ const MINIMUM = 4;
 const taux = (h: Historique | undefined): number | null => (h && h.recents.total >= MINIMUM ? h.recents.justes / h.recents.total : null);
 
 export function exercicesDuJour(e: EntreeDuJour): ExerciceDuJour[] {
-  const possibles = new Set(e.possibles);
+  const eteints = new Set(e.standsEteints ?? []);
+  const allumes = ORDRE_STANDS.filter((s) => !eteints.has(s));
+  // Un exercice habituel dont le stand est éteint n'est pas proposé ; et pas plus d'exercices
+  // que de stands allumés.
+  const possibles = new Set(e.possibles.filter((x) => !estHabituel(x) || !eteints.has(STAND_HABITUEL[x])));
+  const places = Math.min(EXERCICES_PAR_JOUR, allumes.length);
   const choisis: Array<{ exercice: IdExercice; raison: Raison }> = [];
   const libre = (x: IdExercice): boolean => possibles.has(x) && !choisis.some((c) => c.exercice === x);
   const prendre = (x: IdExercice | undefined, raison: Raison): void => {
-    if (x !== undefined && choisis.length < EXERCICES_PAR_JOUR && libre(x)) choisis.push({ exercice: x, raison });
+    if (x !== undefined && choisis.length < places && libre(x)) choisis.push({ exercice: x, raison });
   };
   // Le jour où il a été fait (jamais : tout au début), puis le hasard du jour.
   const ordreAncien = (l: IdExercice[]): IdExercice[] =>
@@ -93,7 +100,7 @@ export function exercicesDuJour(e: EntreeDuJour): ExerciceDuJour[] {
   const pris = new Set(choisis.filter((c) => estHabituel(c.exercice)).map((c) => STAND_HABITUEL[c.exercice as Habituel]));
   return choisis.map((c) => {
     if (estHabituel(c.exercice)) return { ...c, stand: STAND_HABITUEL[c.exercice] };
-    const stand = ORDRE_STANDS.find((s) => !pris.has(s))!;
+    const stand = allumes.find((s) => !pris.has(s))!;
     pris.add(stand);
     return { ...c, stand };
   });

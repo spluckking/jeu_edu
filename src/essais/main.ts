@@ -2,6 +2,8 @@
 // manèges avant de choisir ceux qu'on met en place. Rien n'est enregistré.
 
 import '../style.css';
+import '@fontsource/andika/latin-400.css';
+import '@fontsource/andika/latin-700.css';
 import '../ville/ville.css';
 import './essais.css';
 import T from '../../content/fete/essais.json';

@@ -7,7 +7,7 @@ import { bouton as touche } from '../stands/stand.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
-import { euros, VILLES_CARTE, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
+import { estJuste, euros, VILLES_CARTE, type NiveauPartie, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributs: Record<string, string | number>): SVGElementTagNameMap[K] => {
@@ -130,8 +130,8 @@ export function dessinSilhouette(marque?: string, toucher?: (id: string, rond: S
     const rond = svg('circle', { cx: x, cy: y, r: 7, class: `articulation${id === marque ? ' marquee' : ''}`, 'data-id': id });
     s.append(rond);
     if (toucher) {
-      // Une zone plus grande que le rond, pour le doigt.
-      const zone = svg('circle', { cx: x, cy: y, r: 15, class: 'zone-toucher' });
+      // Une zone plus grande que le rond ; les deux hanches, proches, ne doivent pas se chevaucher.
+      const zone = svg('circle', { cx: x, cy: y, r: id.startsWith('hanche') ? 13 : 17, class: 'zone-toucher' });
       zone.addEventListener('click', () => toucher(id, rond));
       s.append(zone);
     }
@@ -163,7 +163,7 @@ const projeter = ([lon, lat]: [number, number]): [number, number] => [(lon + 5.2
 
 /** La carte de France de la leçon : les 7 villes en points ; marque : celle à montrer en jaune ;
  *  toucher : on touche une ville (ses points ne portent pas de nom). */
-export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGElement) => void): SVGSVGElement {
+export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGElement) => void, rayon = 22): SVGSVGElement {
   const s = svg('svg', { viewBox: '0 0 330 345', class: 'essai-carte' });
   const chemin = (pts: Array<[number, number]>): string => `M${pts.map((p) => projeter(p).map((c) => c.toFixed(1)).join(' ')).join(' L')} Z`;
   s.append(svg('path', { d: chemin(FRANCE), class: 'pays' }), svg('path', { d: chemin(CORSE), class: 'pays' }));
@@ -172,7 +172,7 @@ export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGEle
     const rond = svg('circle', { cx: x, cy: y, r: 6, class: `ville${ville === marque ? ' marquee' : ''}`, 'data-id': ville });
     s.append(rond);
     if (toucher) {
-      const zone = svg('circle', { cx: x, cy: y, r: 15, class: 'zone-toucher' });
+      const zone = svg('circle', { cx: x, cy: y, r: rayon, class: 'zone-toucher' });
       zone.addEventListener('click', () => toucher(ville, rond));
       s.append(zone);
     }
@@ -274,7 +274,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
         bruitage.touche();
         if (t === 'effacer') saisie = saisie.slice(0, -1);
         else if (t === 'valider') {
-          const ok = Number(saisie) === q.reponse;
+          const ok = estJuste(q, { type: 'nombre', saisie });
           if (ok) caseR.className = 'case juste';
           juger(ok, saisie);
           if (!ok) saisie = '';
@@ -291,7 +291,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
         const b = bouton('bouton-secondaire essai-choix-bouton', c);
         b.addEventListener('click', () => {
           if (fait) return;
-          const ok = c === q.reponse;
+          const ok = estJuste(q, { type: 'choix', choix: c });
           b.classList.add(ok ? 'juste' : 'faux');
           if (!ok) b.disabled = true;
           juger(ok, c);
@@ -330,22 +330,21 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
       }
       valider = bouton('bouton-principal', T.commun.valider);
       valider.addEventListener('click', () => {
-        const s = donnes.reduce((a, b) => a + b, 0);
-        juger(s === q.montant, String(s));
+        juger(estJuste(q, { type: 'argent', pieces: donnes }), String(donnes.reduce((a, b) => a + b, 0)));
       });
       zone.append(plateau, somme, caisse, valider);
       maj();
     } else if (q.type === 'toucher') {
       const quandTouche = (id: string, rond: SVGElement): void => {
         if (fait) return;
-        const ok = q.cibles.includes(id);
+        const ok = estJuste(q, { type: 'toucher', id });
         rond.classList.add(ok ? 'juste' : 'faux');
         if (!ok) setTimeout(() => rond.classList.remove('faux'), 700);
         juger(ok, id);
         // Après deux erreurs, la bonne réponse s'allume.
         if (fait && !ok) dessin.querySelectorAll<SVGElement>('[data-id]').forEach((r) => r.classList.toggle('marquee', q.cibles.includes(r.dataset.id ?? r.getAttribute('data-id') ?? '')));
       };
-      const dessin = q.visuel.sorte === 'carte' ? dessinCarte(undefined, quandTouche) : dessinSilhouette(undefined, quandTouche);
+      const dessin = q.visuel.sorte === 'carte' ? dessinCarte(undefined, quandTouche, q.visuel.zone) : dessinSilhouette(undefined, quandTouche);
       zone.append(dessin);
     } else {
       const colorees = new Set<number>();
@@ -356,7 +355,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
       });
       valider = bouton('bouton-principal', T.commun.valider);
       valider.disabled = true;
-      valider.addEventListener('click', () => juger(colorees.size === q.k, `${colorees.size}/${q.n}`));
+      valider.addEventListener('click', () => juger(estJuste(q, { type: 'colorier', colorees: colorees.size }), `${colorees.size}/${q.n}`));
       zone.append(dessin, valider);
     }
 
@@ -408,8 +407,8 @@ export interface PartieAtelier {
   n: number;
   /** Les compétences sur lesquelles insister (choisies par le rêve). */
   focus: readonly string[];
-  /** Le niveau de l'atelier (1 à 3). */
-  niveau?: number;
+  /** Le palier de l'atelier (1 à 3), ou un par question (les défis). */
+  niveau?: NiveauPartie;
   /** Chaque réponse, pour le journal. */
   noter(q: Question, r: ResultatQuestion): void;
   /** Le texte du bouton de sortie. */
@@ -417,17 +416,31 @@ export interface PartieAtelier {
 }
 
 /** Une partie d'atelier de n questions, puis le bilan ; se résout avec le nombre de questions
- *  trouvées quand l'enfant sort. */
+ *  trouvées quand l'enfant sort. « Sortir », en haut, arrête la partie à tout moment : les
+ *  réponses déjà données sont gardées (elles ont été notées une à une). */
 export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieAtelier): Promise<number> {
   const carte = creer('section', 'exercice essai-stand');
   f.replaceChildren(carte);
   brouillonDisponible(stand.brouillon);
   let trouves = 0;
+  let quitter = (): void => {};
+  const sortie = new Promise<null>((ok) => (quitter = () => ok(null)));
   const qs = stand.questions(Math.random, p.n, p.focus, p.niveau);
   for (const [i, q] of qs.entries()) {
     const corps = creer('div', 'essai-corps');
-    carte.replaceChildren(creer('p', 'exercice-titre', p.titre), corps);
-    const r = await poser(corps, q, i + 1, qs.length);
+    const tete = creer('div', 'exercice-tete');
+    const sortir = bouton('bouton-sortir', T.commun.sortir);
+    sortir.addEventListener('click', () => {
+      bruitage.touche();
+      quitter();
+    });
+    tete.append(creer('p', 'exercice-titre', p.titre), sortir);
+    carte.replaceChildren(tete, corps);
+    const r = await Promise.race([poser(corps, q, i + 1, qs.length), sortie]);
+    if (!r) {
+      brouillonDisponible(false);
+      return trouves;
+    }
     p.noter(q, r);
     if (r.trouve) trouves++;
   }

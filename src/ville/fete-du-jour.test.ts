@@ -66,6 +66,15 @@ describe('les 3 exercices du jour à la fête', () => {
     expect(choix).toHaveLength(3);
   });
 
+  it('les stands éteints par le parent ne prennent aucun exercice', () => {
+    const choix = exercicesDuJour(entree({ devoirs: ['tables', 'mesures'], standsEteints: ['chamboule', 'confiserie', 'chantier'] }));
+    expect(choix.map((c) => c.exercice)).not.toContain('tables');
+    expect(choix.every((c) => c.stand === 'horloge' || c.stand === 'peche')).toBe(true);
+    // Deux stands allumés : deux exercices au plus.
+    expect(choix).toHaveLength(2);
+    expect(choix[0]).toMatchObject({ exercice: 'mesures', raison: 'devoirs' });
+  });
+
   it('trois ateliers prennent trois forains libres', () => {
     const choix = exercicesDuJour(entree({ devoirs: ['mesures', 'phrases', 'fractions'] }));
     expect(choix.map((c) => c.stand)).toEqual(['chamboule', 'confiserie', 'chantier']);
