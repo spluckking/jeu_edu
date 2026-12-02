@@ -8,7 +8,8 @@ import { jourDe } from '../memoire/jours.ts';
 import { ouvrirEspaceParent, porteParent, type OptionsEspace } from '../parent/espace.ts';
 import type { Preparation } from '../reve/preparation.ts';
 import { lireAcces, synchroniser, type Envoi } from '../reve/synchro.ts';
-import { appliquerReglagesDuJeu, remplacerSauvegarde, sauvegardeDuJeu, sauverLeJeu, standsDuJeu } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, modifierLeJeu, remplacerSauvegarde, sauvegardeDuJeu, standsDuJeu } from './fete-ville.ts';
+import type { Sauvegarde } from '../sauvegarde/format.ts';
 
 const aujourdhui = (): ReturnType<typeof jourDe> => jourDe(new Date());
 
@@ -22,8 +23,7 @@ function semainesProposees(): Semaine[] {
 }
 
 /** Une préparation nouvelle du rêve : ses niveaux conseillés deviennent ceux des stands. */
-function appliquerPreparation(p: Preparation): void {
-  const s = sauvegardeDuJeu();
+function appliquerPreparation(s: Sauvegarde, p: Preparation): void {
   const neuf = { reussitesDeSuite: 0, erreursDeSuite: 0 };
   if (p.niveaux.defis) s.niveauDefis = { niveau: p.niveaux.defis, ...neuf };
   if (p.niveaux.horloge) s.niveauHorloge = { niveau: p.niveaux.horloge, ...neuf };
@@ -50,19 +50,20 @@ export async function echanger(): Promise<string> {
   if (!navigator.onLine) return 'Pas de réseau : l’échange se fera plus tard.';
   if (echangeEnCours) return 'Un échange est déjà en cours.';
   echangeEnCours = true;
-  const s = sauvegardeDuJeu();
   try {
-    const r = await synchroniser(s, acces, aujourdhui(), fetch, extra ? await extra.envois() : []);
+    const r = await synchroniser(sauvegardeDuJeu(), acces, aujourdhui(), fetch, extra ? await extra.envois() : []);
     if (extra) await extra.apres(r.chemins, r.brut);
-    s.synchro = { derniere: new Date().toISOString() };
-    if (r.preparation && r.preparation.jour !== s.preparation?.jour) appliquerPreparation(r.preparation);
-    else if (r.preparation) s.preparation = { ...r.preparation };
-    sauverLeJeu();
+    modifierLeJeu((s) => {
+      s.synchro = { derniere: new Date().toISOString() };
+      if (r.preparation && r.preparation.jour !== s.preparation?.jour) appliquerPreparation(s, r.preparation);
+      else if (r.preparation) s.preparation = { ...r.preparation };
+    });
     return `Échange réussi : ${r.envoyes} fichier${r.envoyes > 1 ? 's' : ''} déposé${r.envoyes > 1 ? 's' : ''}${r.preparation ? ', préparation reçue' : ''}.`;
   } catch (erreur) {
     const message = erreur instanceof Error ? erreur.message : 'Échange impossible.';
-    s.synchro = { ...s.synchro, probleme: message };
-    sauverLeJeu();
+    modifierLeJeu((s) => {
+      s.synchro = { ...s.synchro, probleme: message };
+    });
     return message;
   } finally {
     echangeEnCours = false;
@@ -78,14 +79,13 @@ export function installerParent(peutOuvrir: () => boolean, ville: Array<{ titre:
     if (!peutOuvrir()) return;
     void ouvrirEspaceParent({
       sauvegarde: sauvegardeDuJeu,
-      sauver: sauverLeJeu,
+      modifier: (f) => {
+        modifierLeJeu(f);
+        appliquerReglagesDuJeu();
+      },
       jour: aujourdhui(),
       stands: standsDuJeu(),
       propositions: () => semainesProposees().filter((s) => !sauvegardeDuJeu().validations[s.id]),
-      appliquer: () => {
-        appliquerReglagesDuJeu();
-        sauverLeJeu();
-      },
       synchroniser: echanger,
       remplacer: remplacerSauvegarde,
       ville,

@@ -6,7 +6,7 @@ import T from '../../content/ville/propositions.json';
 import { bruitage } from '../son/bruitages.ts';
 import { lireDemandeRecue, PRODUITS } from './aventure-ville.ts';
 import type { EtatVille } from './etat.ts';
-import { sauvegardeDuJeu, sauverLeJeu } from './fete-ville.ts';
+import { modifierLeJeu, sauvegardeDuJeu } from './fete-ville.ts';
 import { lireGrandeQuete, type GrandeQuete } from './grande-quete.ts';
 import { bouton, creer, remplir } from './interface.ts';
 import { nomDe, type Demande } from './demandes-ville.ts';
@@ -82,15 +82,11 @@ export function ouvrirPropositions(c: Contexte): Promise<void> {
         const decider = (oui: boolean): void => {
           bruitage.touche();
           const e = c.etat();
-          const sv = sauvegardeDuJeu();
-          if (p.sorte === 'quete') {
-            sv.validations[cleQuete(p.lue.id)] = oui ? 'validee' : 'refusee';
-            if (oui) e.quetesRecues = [...e.quetesRecues, p.brut];
-          } else {
-            sv.validations[cleDemande(p.lue.id)] = oui ? 'validee' : 'refusee';
-            if (oui) e.demandesRecues = [...e.demandesRecues, p.brut];
-          }
-          sauverLeJeu();
+          modifierLeJeu((sv) => {
+            sv.validations[p.sorte === 'quete' ? cleQuete(p.lue.id) : cleDemande(p.lue.id)] = oui ? 'validee' : 'refusee';
+          });
+          if (oui && p.sorte === 'quete') e.quetesRecues = [...e.quetesRecues, p.brut];
+          if (oui && p.sorte === 'demande') e.demandesRecues = [...e.demandesRecues, p.brut];
           c.sauver();
           dessiner();
         };

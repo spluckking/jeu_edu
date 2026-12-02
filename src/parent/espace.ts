@@ -13,15 +13,15 @@ import type { Sauvegarde } from '../sauvegarde/format.ts';
 import { bilanDepuis, elementsFragiles, lisible, minutesParJour } from './bilan.ts';
 
 export interface OptionsEspace {
-  sauvegarde(): Sauvegarde;
-  sauver(): void;
+  /** La sauvegarde, à lire. */
+  sauvegarde(): Readonly<Sauvegarde>;
+  /** Change la sauvegarde : c'est enregistré, et le jeu applique les réglages tout de suite. */
+  modifier(f: (s: Sauvegarde) => void): void;
   jour: Jour;
   /** Les stands que le parent peut éteindre. */
   stands: Array<{ id: string; titre: string }>;
   /** Semaines de feuilleton proposées par le rêve, pas encore décidées. */
   propositions(): Semaine[];
-  /** Réglages modifiés : le jeu les applique tout de suite. */
-  appliquer(): void;
   /** Lance un échange avec le dépôt privé ; renvoie un message pour le parent. */
   synchroniser(): Promise<string>;
   /** Remplace toute la sauvegarde par celle d'un fichier, puis relance le jeu. */
@@ -50,7 +50,7 @@ const NOMS_STANDS: Record<string, string> = {
 };
 
 /** Le code : 4 chiffres, choisi la première fois. Se résout à vrai si la porte s'ouvre. */
-function demanderCode(s: Sauvegarde, sauver: () => void): Promise<boolean> {
+function demanderCode(s: Readonly<Sauvegarde>, modifier: OptionsEspace['modifier']): Promise<boolean> {
   return new Promise((fini) => {
     const fond = el('div', 'vitrine-fond');
     const carte = el('div', 'vitrine');
@@ -96,8 +96,9 @@ function demanderCode(s: Sauvegarde, sauver: () => void): Promise<boolean> {
         message.textContent = 'Les deux codes sont différents. Recommence.';
         return;
       }
-      s.codeParent = code;
-      sauver();
+      modifier((x) => {
+        x.codeParent = code;
+      });
       fermer(true);
     });
     champ.addEventListener('keydown', (e) => {
@@ -192,9 +193,9 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
       const valider = el('button', 'bouton-principal', 'Valider la semaine');
       const refuser = el('button', 'bouton-secondaire', 'Refuser');
       const decider = (d: 'validee' | 'refusee'): void => {
-        s.validations[semaine.id] = d;
-        o.sauver();
-        o.appliquer();
+        o.modifier((x) => {
+          x.validations[semaine.id] = d;
+        });
         remplirAttente();
       };
       valider.addEventListener('click', () => decider('validee'));
@@ -222,9 +223,9 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
       ajoutMessage.textContent = mots.length === 0 ? 'La liste est vide.' : `À corriger : ${mauvais.join(', ')}`;
       return;
     }
-    s.listesRapides.push({ id: `liste-${o.jour}-${s.listesRapides.length + 1}`, titre: titreListe.value.trim() || `Liste du ${o.jour}`, mots });
-    o.sauver();
-    o.appliquer();
+    o.modifier((x) => {
+      x.listesRapides.push({ id: `liste-${o.jour}-${x.listesRapides.length + 1}`, titre: titreListe.value.trim() || `Liste du ${o.jour}`, mots });
+    });
     zone.value = '';
     titreListe.value = '';
     ajoutMessage.textContent = `${mots.length} mots ajoutés : ils arrivent dès aujourd’hui à la confiserie, en priorité jusqu’à jeudi.`;
@@ -246,13 +247,13 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
   const enregistrerPrenoms = el('button', 'bouton-secondaire', 'Enregistrer les prénoms');
   const messagePrenoms = el('p', 'lecture-texte');
   enregistrerPrenoms.addEventListener('click', () => {
-    for (const [id, champ] of champsPrenoms) {
-      const propre = nettoyerPrenom(champ.value);
-      if (propre.length >= 2) s.forains[id] = propre;
-      champ.value = s.forains[id] ?? '';
-    }
-    o.sauver();
-    o.appliquer();
+    o.modifier((x) => {
+      for (const [id, champ] of champsPrenoms) {
+        const propre = nettoyerPrenom(champ.value);
+        if (propre.length >= 2) x.forains[id] = propre;
+      }
+    });
+    for (const [id, champ] of champsPrenoms) champ.value = s.forains[id] ?? '';
     messagePrenoms.textContent = 'Prénoms enregistrés.';
   });
   prenoms.append(enregistrerPrenoms, messagePrenoms);
@@ -265,25 +266,22 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     caseACocher.type = 'checkbox';
     caseACocher.checked = !s.reglages.standsEteints.includes(st.id);
     caseACocher.addEventListener('change', () => {
-      s.reglages.standsEteints = caseACocher.checked ? s.reglages.standsEteints.filter((x) => x !== st.id) : [...s.reglages.standsEteints, st.id];
-      o.sauver();
-      o.appliquer();
+      o.modifier((x) => {
+        x.reglages.standsEteints = caseACocher.checked ? x.reglages.standsEteints.filter((y) => y !== st.id) : [...x.reglages.standsEteints, st.id];
+      });
     });
     ligne.append(caseACocher, el('span', '', st.titre));
     stands.append(ligne);
   }
 
   // Réglages.
-  const changer = (): void => {
-    o.sauver();
-    o.appliquer();
-  };
+  const regler = (f: (r: Sauvegarde['reglages']) => void): void => o.modifier((x) => f(x.reglages));
   const reglages = el('div');
   reglages.append(
-    curseur('Musique', Math.round(s.reglages.volumeMusique * 100), 0, 100, 10, (v) => ((s.reglages.volumeMusique = v / 100), changer()), (v) => `${v} %`),
-    curseur('Bruitages', Math.round(s.reglages.volumeBruitages * 100), 0, 100, 10, (v) => ((s.reglages.volumeBruitages = v / 100), changer()), (v) => `${v} %`),
-    curseur('Voix', Math.round((s.reglages.volumeVoix ?? 1) * 100), 0, 100, 10, (v) => ((s.reglages.volumeVoix = v / 100), changer()), (v) => `${v} %`),
-    curseur('Vitesse de la voix (tablette)', s.reglages.vitesseVoix, 0.6, 1.1, 0.05, (v) => ((s.reglages.vitesseVoix = v), changer()), (v) => (v < 0.85 ? 'lente' : v > 0.97 ? 'rapide' : 'normale')),
+    curseur('Musique', Math.round(s.reglages.volumeMusique * 100), 0, 100, 10, (v) => regler((r) => (r.volumeMusique = v / 100)), (v) => `${v} %`),
+    curseur('Bruitages', Math.round(s.reglages.volumeBruitages * 100), 0, 100, 10, (v) => regler((r) => (r.volumeBruitages = v / 100)), (v) => `${v} %`),
+    curseur('Voix', Math.round((s.reglages.volumeVoix ?? 1) * 100), 0, 100, 10, (v) => regler((r) => (r.volumeVoix = v / 100)), (v) => `${v} %`),
+    curseur('Vitesse de la voix (tablette)', s.reglages.vitesseVoix, 0.6, 1.1, 0.05, (v) => regler((r) => (r.vitesseVoix = v)), (v) => (v < 0.85 ? 'lente' : v > 0.97 ? 'rapide' : 'normale')),
   );
   // Qualité graphique : « haute » (ombres, herbe en brins, matières) ou « standard » si la tablette peine.
   const ligneQualite = el('label', 'parent-ligne');
@@ -295,8 +293,8 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     choixQualite.append(option);
   }
   choixQualite.addEventListener('change', () => {
-    s.reglages.qualite = choixQualite.value;
-    void o.remplacer(s);
+    // La qualité se choisit au chargement : le jeu redémarre avec elle.
+    void o.remplacer({ ...structuredClone(s), reglages: { ...s.reglages, qualite: choixQualite.value } });
   });
   ligneQualite.append(el('span', 'parent-etiquette', 'Qualité graphique'), choixQualite);
   reglages.append(ligneQualite);
@@ -466,7 +464,7 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
 
 /** Ouvre l'espace parent (après le code). */
 export async function ouvrirEspaceParent(o: OptionsEspace): Promise<void> {
-  if (!(await demanderCode(o.sauvegarde(), o.sauver))) return;
+  if (!(await demanderCode(o.sauvegarde(), (f) => o.modifier(f)))) return;
   await new Promise<void>((fini) => {
     const fond = el('div', 'parent-fond');
     const fermer = (): void => {

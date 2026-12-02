@@ -837,8 +837,14 @@ export const essaiGrandDefi = (): void => ouvrirEpreuve();
 
 // --- Pour l'espace parent, ouvert depuis la ville : la sauvegarde du jeu d'avant (la même que
 // celle des stands, jamais une copie), ses réglages, et l'échange avec le dépôt privé du rêve.
-export const sauvegardeDuJeu = (): Sauvegarde => sauvegarde;
-export const sauverLeJeu = (): void => sauver();
+/** La sauvegarde de la fête, à lire seulement : pour la changer, passer par modifierLeJeu. */
+export const sauvegardeDuJeu = (): Readonly<Sauvegarde> => sauvegarde;
+/** La seule porte pour changer la sauvegarde de la fête depuis ailleurs : on modifie, et c'est
+ *  enregistré aussitôt (plus d'oubli possible). */
+export function modifierLeJeu(f: (s: Sauvegarde) => void): void {
+  f(sauvegarde);
+  sauver();
+}
 export const standsDuJeu = (): Array<{ id: string; titre: string }> => (jeux ? Object.values(jeux).map((j) => ({ id: j.id, titre: j.titre })) : []);
 /** Les volumes et la voix choisis par le parent. */
 export function appliquerReglagesDuJeu(): void {
