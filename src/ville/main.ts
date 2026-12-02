@@ -1510,6 +1510,14 @@ renderer.setAnimationLoop(() => {
 });
 
 await peupler();
+// Une nouvelle journée : sur Android, l'appli reste souvent ouverte en arrière-plan d'un jour à
+// l'autre. Quand elle revient au premier plan un autre jour, on relance le jeu (tout est déjà
+// enregistré) : le sac se vide, la Gazette est proposée, la nouvelle liste arrive, la fête tire
+// ses exercices du jour.
+const jourDuLancement = aujourdhuiVille();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && aujourdhuiVille() !== jourDuLancement) location.reload();
+});
 // Le geste « retour » d'Android (glisser le pouce depuis le bord, là où est le joystick) ne doit
 // pas fermer le jeu : une étape d'historique est gardée devant la ville. Chrome ignore les étapes
 // ajoutées sans geste de l'enfant : on la remet donc à chaque toucher, si un « retour » l'a consommée.
