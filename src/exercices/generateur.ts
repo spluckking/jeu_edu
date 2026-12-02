@@ -64,6 +64,28 @@ function soustraction(hasard: Hasard, chiffresB: 1 | 2, retenue: boolean): [numb
   }
 }
 
+const dizaine = (n: number): number => Math.floor(n / 10) % 10;
+
+/** Palier 5 : deux nombres à 3 chiffres, avec une seule retenue, aux unités (celle que l'explication
+ *  décrit) ; le résultat reste sous 1 000 (il s'écrit avec le clavier de 3 chiffres). */
+function addition3(hasard: Hasard): [number, number] {
+  for (;;) {
+    const a = entre(hasard, 101, 799);
+    const b = entre(hasard, 101, 998 - a);
+    if ((a % 10) + (b % 10) >= 10 && dizaine(a) + dizaine(b) + 1 < 10 && a + b < 1000) return [a, b];
+  }
+}
+
+function soustraction3(hasard: Hasard): [number, number] {
+  for (;;) {
+    const a = entre(hasard, 301, 999);
+    const b = entre(hasard, 101, a - 100);
+    // Après avoir cassé une dizaine, il en reste assez : pas de 503 − 128 ni de 512 − 138, qui
+    // demanderaient une deuxième retenue.
+    if (a % 10 < b % 10 && dizaine(a) - 1 >= dizaine(b) && a - b > 0) return [a, b];
+  }
+}
+
 function calcul(signe: '+' | '−', a: number, b: number, retenue: boolean): Exercice {
   const reponse = signe === '+' ? a + b : a - b;
   const mot = signe === '+' ? 'plus' : 'moins';
@@ -137,7 +159,11 @@ export function genererExercice(niveau: number, hasard: Hasard, gens: readonly P
   if (n >= 2 && gens.length > 0 && hasard() < 0.35) return probleme(hasard, n, gens);
   const signe = hasard() < 0.5 ? '+' : '−';
   // 1 : 2 chiffres et 1 chiffre sans retenue ; 2 : 2 et 2 sans retenue ;
-  // 3 : 2 et 1 avec retenue ; 4 et 5 : 2 et 2 avec retenue.
+  // 3 : 2 et 1 avec retenue ; 4 : 2 et 2 avec retenue ; 5 : 3 et 3 avec retenue (docs/paliers.md).
+  if (n >= 5) {
+    const [a, b] = signe === '+' ? addition3(hasard) : soustraction3(hasard);
+    return calcul(signe, a, b, true);
+  }
   const chiffresB = n === 1 || n === 3 ? 1 : 2;
   const retenue = n >= 3;
   const [a, b] = signe === '+' ? addition(hasard, chiffresB, retenue) : soustraction(hasard, chiffresB, retenue);

@@ -42,7 +42,7 @@ Colonne « existe » : ce que le jeu fait déjà aujourd'hui à ce niveau.
 | 2 | 2 chiffres et 2 chiffres, sans retenue ; problèmes « ajout, retrait » | oui (niveau 2) |
 | 3 | 2 et 1 chiffre avec retenue ; problèmes « réunion » | oui (niveau 3) |
 | 4 | 2 et 2 chiffres avec retenue ; problèmes « paquets » | oui (niveaux 4 et 5, identiques aujourd'hui) |
-| 5 | 3 chiffres, avec retenue | **à créer** ❓ |
+| 5 | 3 chiffres, une seule retenue (aux unités) | oui (ajouté le 2026-12-02, validé par le parent) |
 
 ### L'heure (horloge) : 5 paliers en CE2
 

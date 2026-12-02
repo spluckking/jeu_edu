@@ -25,7 +25,7 @@ function recalculer(id: string): number {
 }
 
 describe('exercices générés', () => {
-  it('la réponse est toujours juste, positive et sous 100, à tous les niveaux', () => {
+  it('la réponse est toujours juste, positive, sous 100 jusqu’au palier 4 et sous 1 000 au palier 5', () => {
     const hasard = hasardFixe();
     for (let niveau = 1; niveau <= 5; niveau++) {
       for (let i = 0; i < 300; i++) {
@@ -33,7 +33,26 @@ describe('exercices générés', () => {
         const r = Number(e.reponse);
         expect(r, e.id).toBe(recalculer(e.id));
         expect(r).toBeGreaterThan(0);
-        expect(r).toBeLessThan(100);
+        expect(r).toBeLessThan(niveau === 5 ? 1000 : 100);
+      }
+    }
+  });
+
+  it('palier 5 : 3 chiffres, une seule retenue, aux unités', () => {
+    const hasard = hasardFixe(11);
+    const d = (n: number): number => Math.floor(n / 10) % 10;
+    for (let i = 0; i < 300; i++) {
+      const e = genererExercice(5, hasard, gens);
+      if (e.probleme) continue;
+      const [, a, signe, b] = /^(\d+)([+-])(\d+)$/.exec(e.id.split(':')[1]!)!.map((x, k) => (k === 2 ? x : Number(x))) as [unknown, number, string, number];
+      expect(a).toBeGreaterThanOrEqual(100);
+      expect(b).toBeGreaterThanOrEqual(100);
+      if (signe === '+') {
+        expect((a % 10) + (b % 10)).toBeGreaterThanOrEqual(10);
+        expect(d(a) + d(b) + 1).toBeLessThan(10);
+      } else {
+        expect(a % 10).toBeLessThan(b % 10);
+        expect(d(a) - 1).toBeGreaterThanOrEqual(d(b));
       }
     }
   });
