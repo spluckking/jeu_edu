@@ -1978,6 +1978,20 @@ function animerMarques(t: number, maintenant: number): void {
   });
 }
 
+/** La ville photographiée sans brouillard ni personnage (sa miniature le remplace), une fois par
+ *  partie : elle ne change guère en une séance. La photo gèle l'écran près d'une seconde sur la
+ *  tablette : elle est prise au chargement du jeu, pas à la première ouverture de la carte. */
+function preparerLePlan(lieux = lieuxDeLaCarte(etat.projets.construits.includes('boulangerie'))): Plan {
+  const brume = scene.fog;
+  const visible = heros.racine.visible;
+  scene.fog = null;
+  heros.racine.visible = false;
+  planDeLaVille = photographierLaVille(renderer, scene, lieux);
+  scene.fog = brume;
+  heros.racine.visible = visible;
+  return planDeLaVille;
+}
+
 /** Ouvre la carte, avec un repère sur chaque quête de la semaine pas encore finie ; deLoin : sur
  *  toute la ville (depuis la Gazette). */
 function ouvrirLaCarte(deLoin = false): Promise<void> {
@@ -1988,17 +2002,7 @@ function ouvrirLaCarte(deLoin = false): Promise<void> {
   // Le personnage en miniature (il peut avoir changé de tenue) ; dans la maison, il n'y en a pas
   // de photo à faire hors de la ville : on garde la dernière.
   if (!dansLaMaison || !portrait) portrait = portraitDuHeros();
-  // La ville photographiée sans brouillard ni personnage (sa miniature le remplace), une fois par
-  // partie : elle ne change guère en une séance, et la photo prend une ou deux secondes.
-  if (!planDeLaVille) {
-    const brume = scene.fog;
-    scene.fog = null;
-    heros.racine.visible = false;
-    planDeLaVille = photographierLaVille(renderer, scene, lieux);
-    scene.fog = brume;
-    heros.racine.visible = true;
-  }
-  const plan = planDeLaVille;
+  const plan = planDeLaVille ?? preparerLePlan(lieux);
   return ouvrirCarte(plan, lieux, { x: p.x, z: p.z, portrait }, quetesPourLaCarte(), { deLoin }).then(() => {
     commandes.actives = avant;
   });
@@ -2019,6 +2023,8 @@ async function choisirPrenom(): Promise<void> {
   pastillePrenom.textContent = prenom;
   void sauverEtat(etat);
 }
+// La photo de la carte, pendant le chargement (voir preparerLePlan).
+preparerLePlan();
 if (!etat.prenom && !adresse.has('essai')) void choisirPrenom();
 
 // L'appli MiniVille s'ouvre ici : plein écran au premier toucher, et mise à jour proposée
