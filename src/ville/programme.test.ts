@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { lirePreparation } from '../reve/preparation.ts';
 import P from '../../content/ville/programme.json';
-import { atelierDuJour, ATELIERS, type Programme } from './programme.ts';
+import { atelierDuJour, ATELIERS, STANDS_FETE, type Programme } from './programme.ts';
+import { STAND_HABITUEL } from './fete-du-jour.ts';
+import { STANDS_ESSAI } from '../essais/stands-essai.ts';
 
 const prog: Programme = {
   questionsParStand: 6,
@@ -43,6 +45,29 @@ describe('le programme de la semaine', () => {
     for (const s of p.semaines) {
       expect(s.lundi).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       for (const a of Object.values(s.ateliers)) expect(ATELIERS).toContain(a);
+    }
+  });
+
+  // Le fichier est modifié chaque semaine : une faute de frappe ferait disparaître un devoir sans
+  // rien dire. Ce test la repère avant la publication.
+  it('programme.json est bien formé', () => {
+    const p = P as unknown as Programme;
+    expect(Number.isInteger(p.questionsParStand) && p.questionsParStand > 0).toBe(true);
+    const competences = new Set(STANDS_ESSAI.flatMap((a) => Object.keys(a.sortes).map((x) => `${a.id}.${x}`)));
+    for (const s of p.semaines) {
+      expect(s.lundi).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(new Date(`${s.lundi}T12:00:00`).getDay(), `${s.lundi} doit être un lundi`).toBe(1);
+      expect(typeof s.titre === 'string' && typeof s.valide === 'boolean').toBe(true);
+      for (const [stand, atelier] of Object.entries(s.ateliers)) {
+        expect(STANDS_FETE, `stand inconnu : ${stand}`).toContain(stand);
+        expect(ATELIERS, `atelier inconnu : ${atelier}`).toContain(atelier);
+      }
+      for (const x of s.exercices ?? []) expect([...Object.keys(STAND_HABITUEL), ...ATELIERS], `exercice inconnu : ${x}`).toContain(x);
+      for (const f of s.focus) {
+        const [domaine, sorte] = f.split('.');
+        if (domaine === 'homophones') expect(['a', 'et', 'on', 'son'], `paire inconnue : ${f}`).toContain(sorte);
+        else expect(competences.has(`${domaine}.${sorte}`), `compétence inconnue : ${f}`).toBe(true);
+      }
     }
   });
 });
