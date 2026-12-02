@@ -202,10 +202,10 @@ function detourer(
 const ZOOM = 7;
 
 const FLECHES = [
-  { cote: 'haut', dx: 0, dy: -1, d: 'M6 15l6-6 6 6' },
-  { cote: 'bas', dx: 0, dy: 1, d: 'M6 9l6 6 6-6' },
-  { cote: 'gauche', dx: -1, dy: 0, d: 'M15 6l-6 6 6 6' },
-  { cote: 'droite', dx: 1, dy: 0, d: 'M9 6l6 6-6 6' },
+  { cote: 'haut', nom: 'en haut', dx: 0, dy: -1, d: 'M6 15l6-6 6 6' },
+  { cote: 'bas', nom: 'en bas', dx: 0, dy: 1, d: 'M6 9l6 6 6-6' },
+  { cote: 'gauche', nom: 'à gauche', dx: -1, dy: 0, d: 'M15 6l-6 6 6 6' },
+  { cote: 'droite', nom: 'à droite', dx: 1, dy: 0, d: 'M9 6l6 6-6 6' },
 ] as const;
 
 /** ici.portrait : le personnage en miniature (image), posé à sa place sur la carte. */
@@ -272,7 +272,7 @@ export function ouvrirCarte(
     const ficheSorte = Object.assign(document.createElement('p'), { className: 'carte-fiche-sorte' });
     fiche.append(ficheFermer, ficheSorte, ficheTitre, ficheTexte);
     const marques = quetes.map((q) => {
-      const m = Object.assign(document.createElement('button'), { type: 'button', className: `carte-quete ${q.longue ? 'longue' : 'du-jour'}`, textContent: '!' });
+      const m = Object.assign(document.createElement('button'), { type: 'button', className: `carte-quete ${q.longue ? 'longue' : 'du-jour'}`, textContent: '!', ariaLabel: `Quête : ${q.titre}` });
       m.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         bruitage.touche();
@@ -311,7 +311,7 @@ export function ouvrirCarte(
       }
     };
     for (const f of FLECHES) {
-      const b = Object.assign(document.createElement('button'), { type: 'button', className: `carte-fleche carte-fleche-${f.cote}` });
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: `carte-fleche carte-fleche-${f.cote}`, ariaLabel: `Voir plus ${f.nom}` });
       b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       b.addEventListener('click', () => {
         bruitage.touche();

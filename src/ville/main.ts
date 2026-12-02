@@ -731,10 +731,15 @@ function faireUnTour(): Promise<void> {
     tourDeRoue = { debut: horloge.elapsedTime, fini };
   });
 }
+/** « Réduire les animations » (réglage de la tablette) : pas de tour qui fait tourner la caméra,
+ *  mais une vue fixe du haut de la roue, plus courte. */
+const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)');
 function cameraDuTour(t: number): void {
   if (!tourDeRoue || boiteRoue.isEmpty()) return;
-  const u = (t - tourDeRoue.debut) / DUREE_TOUR;
-  if (u >= 1) return tourDeRoue.fini();
+  const duree = mouvementReduit.matches ? 10 : DUREE_TOUR;
+  const ecoule = (t - tourDeRoue.debut) / duree;
+  if (ecoule >= 1) return tourDeRoue.fini();
+  const u = mouvementReduit.matches ? 0.5 : ecoule;
   const taille = boiteRoue.getSize(new THREE.Vector3());
   const centre = boiteRoue.getCenter(new THREE.Vector3());
   const r = taille.y * 0.42;
