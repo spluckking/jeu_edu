@@ -46,7 +46,9 @@ export default defineConfig(({ command, isPreview }) => {
         },
         workbox: {
           // Tout est mis en cache dès la première ouverture : le jeu marche ensuite sans réseau.
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,mp3,ogg,webmanifest}'],
+          // Les modèles 3D (.glb) et les textures (.webp) aussi : sans eux, hors ligne, la ville perdait
+          // ses bâtiments et le forain du chamboule-tout (AUDIT.md, point 10).
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,glb,woff2,json,mp3,ogg,webmanifest}'],
           navigateFallback: `${base}ville.html`,
           cleanupOutdatedCaches: true,
         },
