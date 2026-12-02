@@ -264,6 +264,22 @@ export async function chargerEtat(): Promise<EtatVille> {
   }
 }
 
+/** Remplace l'état de la ville par celui d'une copie de secours (le jeu redémarre ensuite). Refuse
+ *  un état que ce code ne sait pas relire. Après l'écriture, plus rien n'est enregistré jusqu'au
+ *  redémarrage : la ville encore ouverte ne doit pas écraser ce qui vient d'être importé. */
+export async function remplacerEtat(brut: unknown): Promise<void> {
+  if (natureDeLEtat(brut) !== 'connu') throw new Error('La ville de ce fichier vient d’une version plus récente du jeu : mets d’abord le jeu à jour.');
+  const db = await ouvrir();
+  await new Promise<void>((ok, ko) => {
+    const t = db.transaction('donnees', 'readwrite');
+    t.objectStore('donnees').put(lireEtat(brut), 'etat');
+    t.oncomplete = () => ok();
+    t.onerror = () => ko(t.error);
+    t.onabort = () => ko(t.error ?? new Error('Remplacement annulé'));
+  });
+  lectureSeule = true;
+}
+
 export async function sauverEtat(e: EtatVille): Promise<void> {
   if (lectureSeule) return;
   const db = await ouvrir();

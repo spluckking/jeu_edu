@@ -32,6 +32,8 @@ export interface OptionsEspace {
   /** Les réglages de la ville (mots de la semaine, photos, statistiques…) : un bouton chacun.
    *  S'il rend une promesse, l'espace parent se cache pendant le réglage et revient à sa fermeture. */
   ville?: Array<{ titre: string; ouvrir(): void | Promise<unknown> }>;
+  /** L'état de la ville, pour la copie de secours (absent dans l'ancienne fête). */
+  etatVille?: { lire(): unknown; remplacer(brut: unknown): Promise<void> };
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(balise: K, classe = '', texte = ''): HTMLElementTagNameMap[K] {
@@ -379,7 +381,7 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
   boutonsConfirmer.hidden = true;
   let enAttente: Import | null = null;
   exporter.addEventListener('click', () => {
-    const { nom, texte } = exporterSauvegarde(s, o.jour);
+    const { nom, texte } = exporterSauvegarde(s, o.jour, new Date(), o.etatVille?.lire());
     const adresse = URL.createObjectURL(new Blob([texte], { type: 'application/json' }));
     const lien = el('a');
     lien.href = adresse;
@@ -405,7 +407,8 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     }
     const n = enAttente.sauvegarde;
     const date = enAttente.exportee ? new Date(enAttente.exportee).toLocaleString('fr-FR') : 'date inconnue';
-    messageSecours.textContent = `Sauvegarde du ${date} : ${n.tickets} tickets, grande roue ${n.roue}/10, ${Object.keys(n.journees).length} jours de jeu. Elle remplacera entièrement la sauvegarde actuelle.`;
+    const avecVille = enAttente.ville !== undefined && o.etatVille ? ' Elle contient aussi la ville (dictée, argent, projets, prénom).' : o.etatVille ? ' Elle ne contient pas la ville (fichier d’avant) : la ville actuelle est gardée.' : '';
+    messageSecours.textContent = `Sauvegarde du ${date} : ${n.tickets} tickets, grande roue ${n.roue}/10, ${Object.keys(n.journees).length} jours de jeu.${avecVille} Elle remplacera entièrement la sauvegarde actuelle.`;
     boutonsConfirmer.hidden = false;
   });
   renoncer.addEventListener('click', () => {
@@ -417,7 +420,17 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     if (!enAttente) return;
     confirmer.disabled = true;
     messageSecours.textContent = 'Remplacement en cours, le jeu va redémarrer…';
-    void o.remplacer(enAttente.sauvegarde);
+    const choisi = enAttente;
+    void (async () => {
+      try {
+        // La ville d'abord : si elle est refusée, rien n'est remplacé.
+        if (choisi.ville !== undefined && o.etatVille) await o.etatVille.remplacer(choisi.ville);
+        await o.remplacer(choisi.sauvegarde);
+      } catch (erreur) {
+        confirmer.disabled = false;
+        messageSecours.textContent = erreur instanceof Error ? erreur.message : 'Le remplacement a échoué.';
+      }
+    })();
   });
   const boutonsSecours = el('div', 'lecture-boutons');
   boutonsSecours.append(exporter, importer);

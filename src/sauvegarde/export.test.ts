@@ -33,4 +33,13 @@ describe('copie de secours de la sauvegarde', () => {
     const abimee = JSON.stringify({ format: 'jeu-edu-sauvegarde', sauvegarde: { ...sauvegardeNeuve(), journal: 'x' } });
     expect(() => importerSauvegarde(abimee)).toThrow(/abîmé/);
   });
+
+  it('la copie de secours garde aussi la ville', () => {
+    const s = sauvegardeNeuve();
+    const ville = { version: 12, prenom: 'Lou', porteMonnaie: { 200: 3 } };
+    const lu = importerSauvegarde(exporterSauvegarde(s, '2026-12-02', new Date(), ville).texte);
+    expect(lu.ville).toEqual(ville);
+    // Un fichier d'avant, sans la ville : pas de ville à remplacer.
+    expect(importerSauvegarde(exporterSauvegarde(s, '2026-12-02').texte).ville).toBeUndefined();
+  });
 });

@@ -75,7 +75,7 @@ import { installerRiviere } from './riviere-ville.ts';
 import type { Etape } from './jardin.ts';
 import epicerie from '../../content/ville/epicerie.json';
 import meubles from '../../content/ville/meubles.json';
-import { chargerEtat, sauvegardeEnLectureSeule, sauverEtat } from './etat.ts';
+import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat } from './etat.ts';
 import { lireSauvegarde } from '../sauvegarde/stockage.ts';
 import { creerSol, semerGazon } from './gazon.ts';
 import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
@@ -1159,6 +1159,8 @@ void feteInstallee.then(() => {
       // Les jeux en essai (stands, manèges, Golem Express) : une page à part, qui ramène à la ville.
       { titre: 'Les essais de la fête (Golem Express…)', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
     ],
+    // La copie de secours garde aussi la ville (dictée, argent, projets, prénom…).
+    { lire: () => structuredClone(etat), remplacer: remplacerEtat },
   );
   // La préparation du rêve peut changer les exercices du jour (voir exercicesFete) : les forains
   // se replacent ensuite.
