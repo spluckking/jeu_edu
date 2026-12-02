@@ -301,6 +301,9 @@ body.ville #scene {
   left: 16px;
   z-index: 4;
   display: flex;
+  /* Sur un écran étroit (portrait), elle passe à la ligne au lieu de glisser sous « Carte ». */
+  flex-wrap: wrap;
+  max-width: calc(100% - 190px);
   gap: 10px;
 }
 
