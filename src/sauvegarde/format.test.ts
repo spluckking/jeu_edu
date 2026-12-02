@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { migrer, sauvegardeNeuve, VERSION } from './format.ts';
+import { journalGarde, JOURNAL_MAX, migrer, sauvegardeNeuve, VERSION } from './format.ts';
 
 describe('migrations de la sauvegarde', () => {
   it('une tablette sans sauvegarde démarre avec une sauvegarde neuve', () => {
@@ -56,5 +56,18 @@ describe('migration 7 → 8', () => {
     expect(s.maneges.compte).toEqual({ autos: 0, trampoline: 0, glaces: 0, chaises: 0 });
     expect(s.tickets).toBe(42);
     expect(s.roue).toBe(3);
+  });
+});
+
+describe('la coupe du journal', () => {
+  it('garde les lignes les plus récentes, au plus JOURNAL_MAX', () => {
+    const court = [1, 2, 3];
+    expect(journalGarde(court)).toBe(court);
+    expect(journalGarde([1, 2, 3, 4, 5], 3)).toEqual([3, 4, 5]);
+    const long = Array.from({ length: JOURNAL_MAX + 10 }, (_, i) => i);
+    const garde = journalGarde(long);
+    expect(garde).toHaveLength(JOURNAL_MAX);
+    expect(garde[0]).toBe(10);
+    expect(garde.at(-1)).toBe(JOURNAL_MAX + 9);
   });
 });

@@ -111,6 +111,11 @@ export interface Sauvegarde {
 /** Au-delà, les plus vieilles lignes du journal sont retirées (elles seront parties au rêve avant). */
 export const JOURNAL_MAX = 5000;
 
+/** Le journal gardé : les JOURNAL_MAX lignes les plus récentes (le même tableau s'il tient). */
+export function journalGarde<T>(journal: T[], max = JOURNAL_MAX): T[] {
+  return journal.length > max ? journal.slice(-max) : journal;
+}
+
 function recompensesNeuves(): Pick<Sauvegarde, 'tickets' | 'roue' | 'garderobe' | 'niveauDefis' | 'journees'> {
   return { tickets: 0, roue: 0, garderobe: garderobeNeuve(), niveauDefis: niveauDeDepart(), journees: {} };
 }

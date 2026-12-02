@@ -6,6 +6,8 @@
 // d'insister sur une compétence le lendemain.
 
 import T from '../../content/fete/essais.json';
+import { melanger as melangerListe } from '../memoire/moteur.ts';
+import { remplir } from '../ui/texte.ts';
 
 export type Hasard = () => number;
 
@@ -80,17 +82,11 @@ export interface StandEssai {
 
 export const QUESTIONS = 6;
 
-export const remplir = (texte: string, v: Record<string, string | number>): string => texte.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
+export { remplir };
 export const entier = (hasard: Hasard, min: number, max: number): number => min + Math.floor(hasard() * (max - min + 1));
 export const parmi = <X>(hasard: Hasard, l: readonly X[]): X => l[Math.floor(hasard() * l.length)]!;
-export function melanger<X>(hasard: Hasard, l: readonly X[]): X[] {
-  const r = [...l];
-  for (let i = r.length - 1; i > 0; i--) {
-    const j = Math.floor(hasard() * (i + 1));
-    [r[i], r[j]] = [r[j]!, r[i]!];
-  }
-  return r;
-}
+/** Le mélange du moteur, avec le hasard en premier comme les autres outils des ateliers. */
+export const melanger = <X>(hasard: Hasard, l: readonly X[]): X[] => melangerListe(l, hasard);
 /** Un nombre écrit avec l'espace des milliers : 3 205. */
 export const ecrire = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 

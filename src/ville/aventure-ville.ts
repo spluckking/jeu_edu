@@ -10,7 +10,7 @@ import type { Demande } from './demandes-ville.ts';
 import type { EtatVille } from './etat.ts';
 import type { Aventure, Question } from './gazette.ts';
 import { CHAPITRES, lireGrandeQuete, lireTache, queteDuJour, tacheDuJour, type GrandeQuete, type QuestionBrute } from './grande-quete.ts';
-import { remplir } from './interface.ts';
+import { remplir } from '../ui/texte.ts';
 
 /** Tout ce qu'on peut demander ou donner dans une quête. */
 export const PRODUITS: ReadonlySet<string> = new Set([...epicerie.produits.map((p) => p.id), ...demandesT.objets.map((o) => o.id)]);

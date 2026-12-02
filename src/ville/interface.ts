@@ -19,8 +19,7 @@ export const bouton = (classe: string, texte: string): HTMLButtonElement => {
   return b;
 };
 
-/** Remplace {cle} par sa valeur. */
-export const remplir = (texte: string, valeurs: Record<string, string | number>): string => texte.replace(/\{(\w+)\}/g, (_, k: string) => String(valeurs[k] ?? ''));
+export { remplir } from '../ui/texte.ts';
 export const majuscule = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Un texte que l'enfant lit lui-même : chaque mot se touche pour l'entendre. */

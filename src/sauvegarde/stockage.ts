@@ -1,6 +1,6 @@
 // La sauvegarde vit dans IndexedDB, sur la tablette.
 
-import { JOURNAL_MAX, migrer, type Sauvegarde } from './format.ts';
+import { journalGarde, migrer, type Sauvegarde } from './format.ts';
 import { memoire } from '../app/essai.ts';
 
 const BASE = memoire('jeu-edu');
@@ -55,9 +55,7 @@ export async function lireSauvegarde(): Promise<Sauvegarde> {
 }
 
 export async function ecrireSauvegarde(sauvegarde: Sauvegarde): Promise<void> {
-  if (sauvegarde.journal.length > JOURNAL_MAX) {
-    sauvegarde.journal = sauvegarde.journal.slice(-JOURNAL_MAX);
-  }
+  sauvegarde.journal = journalGarde(sauvegarde.journal);
   const db = await laBase();
   await new Promise<void>((resoudre, rejeter) => {
     const transaction = db.transaction(MAGASIN, 'readwrite');
