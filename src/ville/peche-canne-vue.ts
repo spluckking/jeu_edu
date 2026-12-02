@@ -16,8 +16,9 @@ const T = riviere.canne;
 
 /** Le curseur va plus vite pour les gros poissons (période d'un aller, en secondes). */
 const PERIODE: Record<string, number> = { ablette: 1.3, gardon: 1.1, perche: 0.9 };
-/** Le temps pour ferrer, une fois que le bouchon a plongé. */
-const DELAI_FERRER = 3.2;
+/** Le temps pour ferrer, une fois que le bouchon a plongé : assez pour lire la consigne (12 mots)
+ *  à un rythme de CE2, puis viser (avant : 3,2 s). */
+const DELAI_FERRER = 5.5;
 
 const attendre = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
 

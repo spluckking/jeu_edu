@@ -1900,11 +1900,15 @@ button.produit {
   overflow: hidden;
 }
 
+/* La zone à viser : verte, mais aussi rayée et bordée de traits foncés, pour la voir sans
+   distinguer les couleurs. */
 .jauge-verte {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--vert);
+  background: repeating-linear-gradient(135deg, var(--vert) 0 8px, #a8db7e 8px 14px);
+  border-inline: 4px solid var(--vert-fonce);
+  box-sizing: border-box;
 }
 
 .jauge-curseur {
