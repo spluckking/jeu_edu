@@ -51,12 +51,12 @@ import { ecrirePrenom } from '../ui/prenom.ts';
 import { avecPrenom, retenirPrenomEcrit } from './prenom-ecrit.ts';
 import { choisirPhoto, lirePhoto, type IdPhoto } from './photos.ts';
 import { ecrituresDuSoir, statistiquesDictee, testerLesVoix } from './dictee-parent.ts';
-import { corrigerEssai, revisionDuJour, type EtatDictee } from '../dictee/etat.ts';
+import { corrigerEssai, revisionDuJour } from '../dictee/etat.ts';
 import { installerListeDeLaSemaine } from '../dictee/liste-semaine.ts';
 import listeDicteeDuJeu from '../../content/ville/mots-dictee.txt?raw';
 import { voirPhoto } from './photo-vue.ts';
 import { ajouterALEchange, echanger, installerParent } from './parent-ville.ts';
-import { apresEnvoi, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
+import { apresEnvoi, effetsDuRetour, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
 import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import gazetteT from '../../content/ville/gazette.json';
 import { editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
@@ -1149,24 +1149,9 @@ ajouterALEchange({
     await apresEnvoi(chemins, jourDe(new Date()));
     const retour = lireRetourDictee(brut);
     if (!retour || (retour.jour && retour.jour === etat.dictee.retourLu)) return;
-    const ecritures = new Map((await toutesLesEcritures()).map((x) => [x.id, x]));
-    // Les corrections sont d'abord rassemblées (les écritures se mettent à jour une à une), puis
-    // appliquées d'un coup sur la dictée du moment : une réponse de l'enfant ou une correction du
-    // parent arrivée pendant ce temps n'est pas écrasée.
-    const corrections: Array<(d: EtatDictee) => EtatDictee> = [];
-    for (const l of retour.lectures) {
-      const x = ecritures.get(l.id);
-      if (!x || x.reve !== null) continue;
-      await changerEcriture(l.id, { reve: l.juste, ...(l.lu ? { lu: l.lu } : {}) });
-      // Le parent a déjà vérifié : son avis compte plus que celui du rêve.
-      if (x.parent !== null) continue;
-      corrections.push((d) => {
-        const c = corrigerEssai(d, l.mot, l.id, l.juste, 'reve', l.lu);
-        // Il s'était dit juste, le rêve a lu une faute : il revoit son écriture demain.
-        return x.enfant === true && !l.juste && x.sorte !== 'reprise' ? { ...c, aRevoir: [...c.aRevoir, { w: l.mot, ecriture: l.id, jour: x.jour }].slice(-5) } : c;
-      });
-    }
-    etat.dictee = corrections.reduce((d, f) => f(d), { ...etat.dictee, prioritaires: retour.prioritaires, retourLu: retour.jour } as EtatDictee);
+    const { marques, corriger } = effetsDuRetour(retour, new Map((await toutesLesEcritures()).map((x) => [x.id, x])));
+    for (const m of marques) await changerEcriture(m.id, { reve: m.reve, ...(m.lu ? { lu: m.lu } : {}) });
+    etat.dictee = corriger(etat.dictee);
     void sauverEtat(etat);
   },
 });
