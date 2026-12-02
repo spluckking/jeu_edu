@@ -5,7 +5,8 @@
 import { ajouterJours, jourDe, type Jour } from '../memoire/jours.ts';
 import { memoire } from '../app/essai.ts';
 import type { Sauvegarde } from '../sauvegarde/format.ts';
-import { lirePreparation, type Preparation } from './preparation.ts';
+import { ATELIERS, lirePreparation, type Preparation } from './preparation.ts';
+import { EXERCICES_A_PALIERS, maitriseDe } from '../ville/maitrise-fete.ts';
 import { pointsFaibles, statistiques } from '../stats/stats.ts';
 import { programme, semaineDuJour } from '../ville/programme.ts';
 
@@ -70,7 +71,9 @@ export function envoisAPreparer(s: Sauvegarde, aujourdhui: Jour, jours = 3): Env
         jour,
         journee: journee ?? null,
         reponses,
-        niveaux: { defis: s.niveauDefis.niveau, horloge: s.niveauHorloge.niveau, peche: s.niveauPeche.niveau },
+        // Le palier de chaque exercice (et la note, plus fine), pour que le rêve suive les progrès.
+        niveaux: Object.fromEntries([...EXERCICES_A_PALIERS, ...ATELIERS].map((id) => [id, maitriseDe(s, id).palier])),
+        maitrise: Object.fromEntries([...EXERCICES_A_PALIERS, ...ATELIERS].map((id) => [id, maitriseDe(s, id).note])),
         tickets: s.tickets,
         roue: s.roue,
         jetons: s.jetons,

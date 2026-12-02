@@ -44,8 +44,10 @@ export type QuestionBrute =
   | { type: 'colorier'; enonce: string; forme: 'disque' | 'barre'; n: number; k: number; aide: string }
   | { type: 'toucher'; enonce: string; cibles: string[]; aide: string; visuel: Visuel };
 
-/** Une question, et la compétence qu'elle travaille (« mesures.convertir.m-cm »). */
-export type Question = QuestionBrute & { competence: string };
+/** Une question, la compétence qu'elle travaille (« mesures.convertir.m-cm »), et son palier. */
+export type Question = QuestionBrute & { competence: string; palier: number };
+/** Le niveau d'une partie : le même pour toutes les questions, ou un par question (rang à partir de 0). */
+export type NiveauPartie = number | ((rang: number) => number);
 
 /** Ce que l'enfant a répondu, selon la sorte de question. */
 export type ReponseDonnee =
@@ -74,14 +76,7 @@ type Sorte = (hasard: Hasard, rang: number, niveau: number) => QuestionBrute & {
  *  Jamais au-delà : on reste dans le programme de CE2. */
 export const NIVEAU_ATELIER_MAX = 3;
 export const NIVEAU_ATELIER_DEPART = 2;
-/** Après une partie : au moins 80 % trouvés du premier coup, un cran plus dur ; moins de 60 %, un
- *  cran plus facile. */
-export function niveauApres(niveau: number, reussies: number, total: number): number {
-  if (!total) return niveau;
-  const r = reussies / total;
-  const n = r >= 0.8 ? niveau + 1 : r < 0.6 ? niveau - 1 : niveau;
-  return Math.max(1, Math.min(NIVEAU_ATELIER_MAX, n));
-}
+// Le palier se règle question par question : voir src/memoire/maitrise.ts.
 
 export interface StandEssai {
   id: string;
@@ -95,7 +90,7 @@ export interface StandEssai {
   melange: readonly string[];
   /** n questions (6 par défaut) ; focus : les compétences sur lesquelles insister ; niveau : de 1
    *  à NIVEAU_ATELIER_MAX (2 par défaut). */
-  questions(hasard: Hasard, n?: number, focus?: readonly string[], niveau?: number): Question[];
+  questions(hasard: Hasard, n?: number, focus?: readonly string[], niveau?: NiveauPartie): Question[];
 }
 
 export const QUESTIONS = 6;
@@ -128,8 +123,9 @@ function atelier(a: Omit<StandEssai, 'questions'>): StandEssai {
     ...a,
     questions(hasard, n = QUESTIONS, focus = [], niveau = NIVEAU_ATELIER_DEPART) {
       return planDePartie(a.id, Object.keys(a.sortes), a.melange, hasard, n, focus).map((s, rang) => {
-        const { detail, ...q } = a.sortes[s]!(hasard, rang, niveau);
-        return { ...q, competence: [a.id, s, ...(detail ? [detail] : [])].join('.') } as Question;
+        const palier = typeof niveau === 'function' ? niveau(rang) : niveau;
+        const { detail, ...q } = a.sortes[s]!(hasard, rang, palier);
+        return { ...q, competence: [a.id, s, ...(detail ? [detail] : [])].join('.'), palier } as Question;
       });
     },
   };

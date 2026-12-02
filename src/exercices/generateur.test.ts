@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajusterNiveau, genererExercice, niveauDeDepart, type Personne } from './generateur.ts';
+import { genererExercice, type Personne } from './generateur.ts';
 
 function hasardFixe(graine = 11): () => number {
   let g = graine;
@@ -56,34 +56,5 @@ describe('exercices générés', () => {
       expect(e.enonce).toContain('Lila');
       expect(e.enonce).not.toMatch(/\bIl en\b|-t-il maintenant|a-t-il de/);
     }
-  });
-});
-
-describe('niveau adaptatif', () => {
-  it('monte après 3 réussites de suite', () => {
-    let n = niveauDeDepart();
-    n = ajusterNiveau(n, true);
-    n = ajusterNiveau(n, true);
-    expect(n.niveau).toBe(1);
-    n = ajusterNiveau(n, true);
-    expect(n.niveau).toBe(2);
-  });
-
-  it('descend après 2 erreurs de suite, sans passer sous 1', () => {
-    let n = { niveau: 3, reussitesDeSuite: 2, erreursDeSuite: 0 };
-    n = ajusterNiveau(n, false);
-    expect(n.niveau).toBe(3);
-    n = ajusterNiveau(n, false);
-    expect(n.niveau).toBe(2);
-    n = ajusterNiveau(ajusterNiveau(ajusterNiveau(ajusterNiveau(n, false), false), false), false);
-    expect(n.niveau).toBe(1);
-  });
-
-  it('une erreur coupe la série de réussites', () => {
-    let n = niveauDeDepart();
-    n = ajusterNiveau(ajusterNiveau(n, true), true);
-    n = ajusterNiveau(n, false);
-    n = ajusterNiveau(n, true);
-    expect(n.niveau).toBe(1);
   });
 });

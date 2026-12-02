@@ -26,24 +26,13 @@ export interface Niveau {
 
 export const NIVEAU_MIN = 1;
 export const NIVEAU_MAX = 5;
-/** Plus dur après 3 réussites de suite, plus facile après 2 erreurs de suite. */
-export const MONTER_APRES = 3;
-export const DESCENDRE_APRES = 2;
 
 export function niveauDeDepart(): Niveau {
   return { niveau: 1, reussitesDeSuite: 0, erreursDeSuite: 0 };
 }
 
-export function ajusterNiveau(n: Niveau, reussi: boolean): Niveau {
-  if (reussi) {
-    const suite = n.reussitesDeSuite + 1;
-    if (suite >= MONTER_APRES && n.niveau < NIVEAU_MAX) return { niveau: n.niveau + 1, reussitesDeSuite: 0, erreursDeSuite: 0 };
-    return { niveau: n.niveau, reussitesDeSuite: suite, erreursDeSuite: 0 };
-  }
-  const suite = n.erreursDeSuite + 1;
-  if (suite >= DESCENDRE_APRES && n.niveau > NIVEAU_MIN) return { niveau: n.niveau - 1, reussitesDeSuite: 0, erreursDeSuite: 0 };
-  return { niveau: n.niveau, reussitesDeSuite: 0, erreursDeSuite: suite };
-}
+// Le niveau se règle maintenant par paliers : voir src/memoire/maitrise.ts. Niveau ne sert plus
+// qu'à lire les sauvegardes d'avant.
 
 /** Les personnes des problèmes : les forains, avec leurs prénoms donnés par l'enfant. */
 export interface Personne {

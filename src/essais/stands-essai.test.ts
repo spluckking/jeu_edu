@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLONNES, conversion, estJuste, niveauApres, NIVEAU_ATELIER_MAX, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, STANDS_ESSAI } from './stands-essai.ts';
+import { COLONNES, conversion, estJuste, NIVEAU_ATELIER_MAX, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, STANDS_ESSAI } from './stands-essai.ts';
 
 describe('les essais de stands', () => {
   it('écrit les nombres en lettres', () => {
@@ -132,13 +132,6 @@ describe('les essais de stands', () => {
       }
   });
 
-  it('le niveau d’un atelier monte, descend, et reste dans le CE2', () => {
-    expect(niveauApres(2, 5, 6)).toBe(3);
-    expect(niveauApres(3, 6, 6)).toBe(NIVEAU_ATELIER_MAX);
-    expect(niveauApres(2, 3, 6)).toBe(1);
-    expect(niveauApres(1, 0, 6)).toBe(1);
-    expect(niveauApres(2, 4, 6)).toBe(2);
-  });
 
   it('les fractions en images : la pizza mangée, la plus grande part, les bonbons partagés', () => {
     const f = STANDS_ESSAI.find((a) => a.id === 'fractions')!;

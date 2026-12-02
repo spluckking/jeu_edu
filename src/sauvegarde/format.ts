@@ -4,6 +4,7 @@
 import { niveauDeDepart, type Niveau } from '../exercices/generateur.ts';
 import type { Noms } from '../histoire/lecture.ts';
 import type { Jour } from '../memoire/jours.ts';
+import type { Maitrise } from '../memoire/maitrise.ts';
 import type { EtatElement } from '../memoire/moteur.ts';
 import { convertirGarderobe, garderobeNeuve, type Garderobe, type Journee } from '../recompenses/recompenses.ts';
 import { completerSuivi, suiviManegesNeuf, type SuiviManeges } from '../detente/objectifs.ts';
@@ -104,8 +105,11 @@ export interface Sauvegarde {
   codeParent?: string;
   /** La dernière préparation reçue du rêve (donnée vérifiée). */
   preparation?: Preparation;
-  /** Le niveau de chaque atelier de la fête (1 à 3, tout dans le CE2 ; absent : le niveau de départ). */
+  /** Avant les paliers : le niveau de chaque atelier (1 à 3). Lu une fois, pour la maîtrise. */
   niveauxAteliers?: Record<string, number>;
+  /** La maîtrise de chaque exercice à paliers (voir src/memoire/maitrise.ts). Absente : elle part
+   *  des anciens niveaux (niveauDefis, niveauHorloge, niveauPeche, niveauxAteliers). */
+  maitrise?: Record<string, Maitrise>;
   /** Décisions du parent sur les textes proposés : identifiant → validé ou refusé. */
   validations: Record<string, 'validee' | 'refusee'>;
   listesRapides: ListeRapide[];

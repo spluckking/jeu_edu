@@ -10,6 +10,8 @@ import type { Preparation } from '../reve/preparation.ts';
 import { lireAcces, synchroniser, type Envoi } from '../reve/synchro.ts';
 import { appliquerReglagesDuJeu, modifierLeJeu, remplacerSauvegarde, sauvegardeDuJeu, standsDuJeu } from './fete-ville.ts';
 import type { Sauvegarde } from '../sauvegarde/format.ts';
+import { maitriseAuPalier } from '../memoire/maitrise.ts';
+import { paliersDe } from './maitrise-fete.ts';
 
 const aujourdhui = (): ReturnType<typeof jourDe> => jourDe(new Date());
 
@@ -22,12 +24,9 @@ function semainesProposees(): Semaine[] {
   });
 }
 
-/** Une préparation nouvelle du rêve : ses niveaux conseillés deviennent ceux des stands. */
+/** Une préparation nouvelle du rêve : ses paliers conseillés deviennent ceux des exercices. */
 function appliquerPreparation(s: Sauvegarde, p: Preparation): void {
-  const neuf = { reussitesDeSuite: 0, erreursDeSuite: 0 };
-  if (p.niveaux.defis) s.niveauDefis = { niveau: p.niveaux.defis, ...neuf };
-  if (p.niveaux.horloge) s.niveauHorloge = { niveau: p.niveaux.horloge, ...neuf };
-  if (p.niveaux.peche) s.niveauPeche = { niveau: p.niveaux.peche, ...neuf };
+  for (const [id, n] of Object.entries(p.niveaux)) if (n) s.maitrise = { ...s.maitrise, [id]: maitriseAuPalier(Math.min(n, paliersDe(id))) };
   s.preparation = p;
 }
 

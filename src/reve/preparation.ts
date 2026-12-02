@@ -6,7 +6,10 @@ import { MANEGES, type IdManege } from '../detente/objectifs.ts';
 import type { Jour } from '../memoire/jours.ts';
 import { STANDS } from '../scene/stands.ts';
 
-export type StandRegle = 'defis' | 'horloge' | 'peche';
+/** Ce que le rêve peut régler : le palier des stands d'origine et des ateliers (borné ensuite au
+ *  nombre de paliers de chacun, voir src/ville/maitrise-fete.ts). */
+export type StandRegle = string;
+const REGLABLES = ['defis', 'horloge', 'peche'];
 
 /** Les ateliers que peut prendre un stand de la fête (voir src/ville/programme.ts). */
 export const ATELIERS = ['monnaie', 'mesures', 'fractions', 'nombres', 'formes', 'phrases', 'corps', 'geographie'] as const;
@@ -19,7 +22,7 @@ export interface Preparation {
   jour: Jour;
   /** Le résumé du rêve pour le parent, deux lignes en langage simple. */
   resume: string;
-  /** Niveaux de départ conseillés pour les exercices fabriqués (1 à 5). */
+  /** Paliers conseillés (1 à 5) : stands d'origine (defis, horloge, peche) et ateliers. */
   niveaux: Partial<Record<StandRegle, number>>;
   /** Éléments à faire passer en premier dans les manches (déjà validés, déjà présents). */
   focus: string[];
@@ -51,7 +54,7 @@ export function lirePreparation(brut: unknown): Preparation | null {
   const resume = typeof o.resume === 'string' ? o.resume.slice(0, 400) : '';
   const niveaux: Partial<Record<StandRegle, number>> = {};
   if (typeof o.niveaux === 'object' && o.niveaux !== null) {
-    for (const cle of ['defis', 'horloge', 'peche'] as const) {
+    for (const cle of [...REGLABLES, ...ATELIERS]) {
       const n = (o.niveaux as Record<string, unknown>)[cle];
       if (typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5) niveaux[cle] = n;
     }

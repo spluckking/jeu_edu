@@ -12,7 +12,8 @@
 import { chargerContenus, lireContenu, type Contenu, type Element, type TypeContenu } from '../contenus/contenus.ts';
 import { jouerDetente, type SuiviDetente } from '../detente/jeux.ts';
 import { compter, objectif, type IdManege } from '../detente/objectifs.ts';
-import { ajusterNiveau } from '../exercices/generateur.ts';
+import { apresReponse, palierAJouer } from '../memoire/maitrise.ts';
+import { maitriseDe, paliersDe } from './maitrise-fete.ts';
 import { METIERS, PROPOSITIONS } from '../histoire/lecture.ts';
 import { jourDe, type Jour } from '../memoire/jours.ts';
 import { avancer, elementEnCours, enregistrer, estRattrapage, etatNeuf, mancheFinie, melanger, nouvelleManche, revisionsDuJour, type ElementSuivi, type Manche, type Revisions } from '../memoire/moteur.ts';
@@ -44,7 +45,7 @@ import { jouerAtelier } from '../essais/stand-vue.ts';
 import { focusDuJour, programme, semaineDuJour, STANDS_FETE, type AtelierDuJour } from './programme.ts';
 import { brancherJournal } from '../stats/noter.ts';
 import { statistiques } from '../stats/stats.ts';
-import { NIVEAU_ATELIER_DEPART, niveauApres, STANDS_ESSAI } from '../essais/stands-essai.ts';
+import { STANDS_ESSAI } from '../essais/stands-essai.ts';
 import { ATELIERS } from '../reve/preparation.ts';
 import { estHabituel, exercicesDuJour, type ExerciceDuJour, type IdExercice } from './fete-du-jour.ts';
 
@@ -224,7 +225,28 @@ const atelierDe = (id: IdStand): AtelierDuJour | null => {
   return { atelier, n: programme.questionsParStand, focus: focusDuJour(programme, aujourdhui(), sauvegarde.preparation ?? null), source: e.raison === 'devoirs' ? 'devoirs' : 'reve' };
 };
 const atelierFait = (id: IdStand): number => journee().ateliers?.[id] ?? 0;
-const niveauAtelier = (id: string): number => sauvegarde.niveauxAteliers?.[id] ?? NIVEAU_ATELIER_DEPART;
+const niveauAtelier = (id: string): number => maitriseDe(sauvegarde, id).palier;
+
+// --- Les paliers (voir src/memoire/maitrise.ts) ----------------------------------------------------
+/** La question en cours de chaque stand à paliers : son palier, si c'est un défi, et si elle a déjà
+ *  compté (une deuxième tentative sur la même question ne compte pas). */
+const tirages: Record<string, { palier: number; defi: boolean; comptee: boolean }> = {};
+/** Le palier de la prochaine question (de temps en temps, un défi du palier au-dessus). */
+function tirerPalier(id: string): number {
+  const t = palierAJouer(maitriseDe(sauvegarde, id), paliersDe(id), Math.random);
+  tirages[id] = { ...t, comptee: false };
+  return t.palier;
+}
+/** Une réponse : la maîtrise de l'exercice avance (juste : du premier coup, sans aide). */
+function noterMaitrise(id: string, juste: boolean, defi: boolean): void {
+  sauvegarde.maitrise = { ...sauvegarde.maitrise, [id]: apresReponse(maitriseDe(sauvegarde, id), paliersDe(id), { juste, defi }, aujourdhui()) };
+}
+function noterQuestion(id: string, juste: boolean): void {
+  const t = tirages[id];
+  if (t?.comptee) return;
+  noterMaitrise(id, juste, t?.defi ?? false);
+  if (t) t.comptee = true;
+}
 
 /** Ce forain a-t-il fini son travail du jour ? (un forain au repos n'en a pas) */
 export const standFini = (id: IdStand): boolean => {
@@ -253,18 +275,20 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
   if (choix === 0) {
     musique.demarrer(id);
     const typeManche = reste ? 'programme' : 'libre';
-    let reussies = 0;
-    let posees = 0;
     await jouerAtelier(f, a.atelier, {
       titre,
       n: reste || a.n,
       focus: a.focus,
-      niveau: niveauAtelier(a.atelier.id),
+      // Le palier de l'atelier, et de temps en temps un défi du palier au-dessus (jamais la 1re question).
+      niveau: (() => {
+        const m = maitriseDe(sauvegarde, a.atelier.id);
+        return (rang: number): number => (rang === 0 ? m.palier : palierAJouer(m, paliersDe(a.atelier.id), Math.random).palier);
+      })(),
       sortie: fete.atelierRetour,
       noter: (question, r) => {
         sauvegarde.journal.push({ instant: new Date().toISOString(), stand: id, manche: typeManche, element: a.atelier.id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
-        posees++;
-        if (r.premierCoup) reussies++;
+        // La maîtrise avance à chaque question (pas seulement en fin de partie).
+        noterMaitrise(a.atelier.id, r.premierCoup && !r.aide, question.palier > maitriseDe(sauvegarde, a.atelier.id).palier);
         if (reste) {
           const j = journee();
           j.ateliers = { ...j.ateliers, [id]: (j.ateliers?.[id] ?? 0) + 1 };
@@ -273,12 +297,6 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
       },
     });
     musique.arreter();
-    // Le niveau de l'atelier : plus dur quand c'est réussi, plus facile sinon (dans le CE2). Seulement
-    // sur une partie entière (si l'enfant est sorti avant la fin, on ne juge pas).
-    if (reste && posees >= reste) {
-      sauvegarde.niveauxAteliers = { ...sauvegarde.niveauxAteliers, [a.atelier.id]: niveauApres(niveauAtelier(a.atelier.id), reussies, posees) };
-      sauver();
-    }
     // Le travail du jour fini : le merci du forain, qui part aider à l'attraction.
     if (reste && atelierFait(id) >= a.n) {
       parlerForain(id, fete.apresUneManche);
@@ -439,13 +457,13 @@ function valider(): void {
   // Le grand défi ne touche ni aux niveaux, ni à la mémoire, ni au journal du jeu d'avant.
   if (typeManche === 'epreuve') return validerEpreuve(reussi);
   if (jeu.type === 'defi') {
-    sauvegarde.niveauDefis = ajusterNiveau(sauvegarde.niveauDefis, reussi);
+    noterQuestion('defis', reussi && !aide);
     if (reussi && typeManche === 'defis') journee().defis += 1;
   } else if (jeu.type === 'heure') {
-    sauvegarde.niveauHorloge = ajusterNiveau(sauvegarde.niveauHorloge, reussi);
+    noterQuestion('horloge', reussi && !aide);
     if (reussi && typeManche === 'defis') journee().heures = (journee().heures ?? 0) + 1;
   } else if (jeu.type === 'homophone') {
-    sauvegarde.niveauPeche = ajusterNiveau(sauvegarde.niveauPeche, reussi);
+    noterQuestion('peche', reussi && !aide);
     if (reussi && typeManche === 'defis') journee().peches = (journee().peches ?? 0) + 1;
   } else if (typeManche !== 'libre') {
     sauvegarde.etats[e.id] = enregistrer(sauvegarde.etats[e.id] ?? etatNeuf(), {
@@ -729,16 +747,16 @@ export async function installerFete(c: ContexteFete): Promise<void> {
     chamboule,
     confiserie,
     chantier: creerDefis({
-      niveau: () => sauvegarde.niveauDefis.niveau,
+      niveau: () => tirerPalier('defis'),
       gens: () => [
         { nom: nom('chamboule'), feminin: false, objets: 'ballons' },
         { nom: nom('confiserie'), feminin: true, objets: 'bonbons' },
         { nom: nom('chantier'), feminin: false, objets: 'boulons' },
       ],
     }),
-    horloge: creerHorloge({ niveau: () => sauvegarde.niveauHorloge.niveau }),
+    horloge: creerHorloge({ niveau: () => tirerPalier('horloge') }),
     peche: creerPeche({
-      niveau: () => sauvegarde.niveauPeche.niveau,
+      niveau: () => tirerPalier('peche'),
       noms: () => sauvegarde.forains,
       // Les paires des devoirs de la semaine (« homophones.a » : a / à).
       prioritaires: () => {
@@ -750,7 +768,8 @@ export async function installerFete(c: ContexteFete): Promise<void> {
   // Le grand défi : des problèmes du même générateur que les défis, au niveau de l'enfant.
   epreuve = {
     ...creerDefis({
-      niveau: () => sauvegarde.niveauDefis.niveau,
+      // Le grand défi se joue à son palier, sans défi en plus.
+      niveau: () => maitriseDe(sauvegarde, 'defis').palier,
       problemes: true,
       gens: () => [
         { nom: nom('chamboule'), feminin: false, objets: 'ballons' },

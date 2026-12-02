@@ -7,7 +7,7 @@ import { bouton as touche } from '../stands/stand.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
-import { estJuste, euros, VILLES_CARTE, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
+import { estJuste, euros, VILLES_CARTE, type NiveauPartie, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributs: Record<string, string | number>): SVGElementTagNameMap[K] => {
@@ -407,8 +407,8 @@ export interface PartieAtelier {
   n: number;
   /** Les compétences sur lesquelles insister (choisies par le rêve). */
   focus: readonly string[];
-  /** Le niveau de l'atelier (1 à 3). */
-  niveau?: number;
+  /** Le palier de l'atelier (1 à 3), ou un par question (les défis). */
+  niveau?: NiveauPartie;
   /** Chaque réponse, pour le journal. */
   noter(q: Question, r: ResultatQuestion): void;
   /** Le texte du bouton de sortie. */
