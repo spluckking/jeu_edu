@@ -41,12 +41,11 @@ import { fichierForain } from './voix-forains.ts';
 import { avecPrenom } from './prenom-ecrit.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { jouerAtelier } from '../essais/stand-vue.ts';
-import { atelierDuJour, programme, STANDS_FETE } from './programme.ts';
+import { focusDuJour, programme, semaineDuJour, STANDS_FETE, type AtelierDuJour } from './programme.ts';
 import { brancherJournal } from '../stats/noter.ts';
 import { statistiques } from '../stats/stats.ts';
 import { NIVEAU_ATELIER_DEPART, niveauApres, STANDS_ESSAI } from '../essais/stands-essai.ts';
 import { ATELIERS } from '../reve/preparation.ts';
-import { lundiDe } from './gazette.ts';
 import { estHabituel, exercicesDuJour, type ExerciceDuJour, type IdExercice } from './fete-du-jour.ts';
 
 export interface ContexteFete {
@@ -174,7 +173,7 @@ function exercicesFete(): ExerciceDuJour[] {
   const prepDuJour = sauvegarde.preparation?.jour === jour;
   const rienFait = !sauvegarde.journal.some((r) => r.manche !== 'ville' && jourDe(new Date(r.instant)) === jour && (STANDS_FETE as readonly string[]).includes(r.stand));
   if (j.exercices && !(prepDuJour && !j.exercicesAvecReve && rienFait)) return j.exercices as ExerciceDuJour[];
-  const semaine = programme.semaines.find((s) => s.valide && s.lundi === lundiDe(jour));
+  const semaine = semaineDuJour(programme, jour);
   const ontDuTravail = (id: IdStand): boolean => {
     const r = revisions(jeux[id]);
     return r.semaine.length + r.memoire.length > 0;
@@ -217,17 +216,12 @@ const exerciceDe = (id: IdStand): ExerciceDuJour | undefined => (sauvegarde && j
 const auRepos = (id: IdStand): boolean => Boolean(sauvegarde && jeux) && !exerciceDe(id);
 
 /** L'atelier du stand aujourd'hui (un des 3 exercices du jour), ou null. */
-const atelierDe = (id: IdStand): ReturnType<typeof atelierDuJour> => {
+const atelierDe = (id: IdStand): AtelierDuJour | null => {
   const e = exerciceDe(id);
   if (!e || estHabituel(e.exercice)) return null;
   const atelier = STANDS_ESSAI.find((a) => a.id === e.exercice);
   if (!atelier) return null;
-  // Les compétences sur lesquelles insister : celles des devoirs, et celles du rêve.
-  const jour = aujourdhui();
-  const semaine = programme.semaines.find((s) => s.valide && s.lundi === lundiDe(jour));
-  const prep = sauvegarde.preparation;
-  const focus = [...(semaine?.focus ?? []), ...(prep?.jour === jour ? (prep.competences ?? []) : [])];
-  return { atelier, n: programme.questionsParStand, focus, source: e.raison === 'devoirs' ? 'devoirs' : 'reve' };
+  return { atelier, n: programme.questionsParStand, focus: focusDuJour(programme, aujourdhui(), sauvegarde.preparation ?? null), source: e.raison === 'devoirs' ? 'devoirs' : 'reve' };
 };
 const atelierFait = (id: IdStand): number => journee().ateliers?.[id] ?? 0;
 const niveauAtelier = (id: string): number => sauvegarde.niveauxAteliers?.[id] ?? NIVEAU_ATELIER_DEPART;
@@ -748,7 +742,7 @@ export async function installerFete(c: ContexteFete): Promise<void> {
       noms: () => sauvegarde.forains,
       // Les paires des devoirs de la semaine (« homophones.a » : a / à).
       prioritaires: () => {
-        const semaine = programme.semaines.find((s) => s.valide && s.lundi === lundiDe(aujourdhui()));
+        const semaine = semaineDuJour(programme, aujourdhui());
         return (semaine?.focus ?? []).filter((f) => f.startsWith('homophones.')).map((f) => f.split('.')[1] as Paire);
       },
     }),
