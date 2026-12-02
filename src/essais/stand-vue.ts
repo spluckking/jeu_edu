@@ -130,8 +130,8 @@ export function dessinSilhouette(marque?: string, toucher?: (id: string, rond: S
     const rond = svg('circle', { cx: x, cy: y, r: 7, class: `articulation${id === marque ? ' marquee' : ''}`, 'data-id': id });
     s.append(rond);
     if (toucher) {
-      // Une zone plus grande que le rond, pour le doigt.
-      const zone = svg('circle', { cx: x, cy: y, r: 15, class: 'zone-toucher' });
+      // Une zone plus grande que le rond ; les deux hanches, proches, ne doivent pas se chevaucher.
+      const zone = svg('circle', { cx: x, cy: y, r: id.startsWith('hanche') ? 13 : 17, class: 'zone-toucher' });
       zone.addEventListener('click', () => toucher(id, rond));
       s.append(zone);
     }
@@ -172,7 +172,7 @@ export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGEle
     const rond = svg('circle', { cx: x, cy: y, r: 6, class: `ville${ville === marque ? ' marquee' : ''}`, 'data-id': ville });
     s.append(rond);
     if (toucher) {
-      const zone = svg('circle', { cx: x, cy: y, r: 15, class: 'zone-toucher' });
+      const zone = svg('circle', { cx: x, cy: y, r: 22, class: 'zone-toucher' });
       zone.addEventListener('click', () => toucher(ville, rond));
       s.append(zone);
     }

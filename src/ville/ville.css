@@ -326,7 +326,9 @@ body.ville #scene {
 
 .texte-a-lire .mot {
   border-radius: 8px;
-  padding: 0 2px;
+  /* Une zone à toucher plus haute que le mot (« à », « le » restaient minuscules) ; les lignes
+     ne bougent pas, le rembourrage vertical d'un mot ne les écarte pas. */
+  padding: 6px 3px;
   cursor: pointer;
 }
 
@@ -1422,8 +1424,9 @@ button.produit {
   position: absolute;
   top: 6px;
   right: 8px;
-  width: 32px;
-  height: 32px;
+  /* 44 px : la taille conseillée pour un doigt d'enfant. */
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -1484,9 +1487,9 @@ button.produit {
 
 /* Deux sortes de quêtes sur la carte : longues (orange, plus grandes) et du jour (bleues). */
 .carte-quete.du-jour {
-  width: 32px;
-  height: 32px;
-  margin: -38px 0 0 -16px;
+  width: 40px;
+  height: 40px;
+  margin: -46px 0 0 -20px;
   background: #3b8fd9;
   font-size: 1.2rem;
 }
