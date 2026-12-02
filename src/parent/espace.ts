@@ -348,7 +348,10 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
       etat.textContent = 'Il faut le nom du dépôt (propriétaire/nom) et la clé.';
       return;
     }
-    ecrireAcces({ depot: d, cle: c });
+    if (!ecrireAcces({ depot: d, cle: c })) {
+      etat.textContent = 'La tablette n’a pas pu garder la clé (mémoire du navigateur pleine ou bloquée).';
+      return;
+    }
     cle.value = '';
     etat.textContent = 'Clé enregistrée sur cette tablette.';
   });
