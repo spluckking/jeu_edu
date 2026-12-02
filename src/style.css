@@ -8,10 +8,15 @@
   --papier-voile: rgba(255, 248, 238, 0.95);
   --rouge: #f27a8e;
   --rouge-fonce: #d65c72;
+  /* Sous le texte blanc des boutons : assez foncé pour se lire (contraste 3,7:1, gros texte gras). */
+  --rouge-bouton: #d65c72;
+  --rouge-bouton-ombre: #a9405a;
   --jaune: #ffc94a;
   --bleu: #6aa8ef;
   --vert: #8acb52;
   --vert-pale: #e6f8d9;
+  /* Le vert d'un texte juste : lisible sur le blanc (5:1) et sur le vert pâle. */
+  --vert-fonce: #3a7d1c;
   --orange-pale: #fff0d6;
   --ombre: 0 10px 28px rgba(58, 47, 74, 0.22), 0 2px 6px rgba(58, 47, 74, 0.12);
   --rebond: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -85,9 +90,9 @@ svg {
 }
 
 .bouton-principal {
-  background: var(--rouge);
+  background: var(--rouge-bouton);
   color: white;
-  box-shadow: 0 6px 0 var(--rouge-fonce), var(--ombre);
+  box-shadow: 0 6px 0 var(--rouge-bouton-ombre), var(--ombre);
 }
 
 .bouton-secondaire {
@@ -332,7 +337,7 @@ svg {
 
 .question .case.juste {
   border-color: var(--vert);
-  color: var(--vert);
+  color: var(--vert-fonce);
   animation: saut 0.5s var(--rebond);
 }
 
@@ -916,7 +921,7 @@ svg {
   min-width: 170px;
   padding: 14px 26px;
   border-radius: 32px;
-  background: var(--rouge);
+  background: var(--rouge-bouton);
   color: white;
   box-shadow: 0 7px 0 var(--rouge-fonce), var(--ombre);
   animation: apparaitre 0.35s var(--rebond);

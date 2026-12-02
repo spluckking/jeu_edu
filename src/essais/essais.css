@@ -105,7 +105,7 @@ body.essais-fete {
 }
 
 .essai-choix-bouton.juste {
-  background: var(--vert);
+  background: var(--vert-fonce);
   color: white;
 }
 
@@ -504,7 +504,7 @@ svg.essai-parts[viewBox^='0 0'] {
 }
 
 .golem-carte {
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
 }
 

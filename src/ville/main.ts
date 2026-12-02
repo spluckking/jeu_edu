@@ -3,6 +3,9 @@
 // toucher un mot pour l'entendre, et la sauvegarde de la position. Voir docs/VILLE.md.
 
 import '../style.css';
+// Andika, la police des lecteurs débutants (a, l, I bien distincts), comme dans l'ancienne fête.
+import '@fontsource/andika/latin-400.css';
+import '@fontsource/andika/latin-700.css';
 // L'écriture cursive de l'école (Playwrite France Moderne, licence OFL) : les mots de la dictée.
 import '@fontsource/playwrite-fr-moderne/latin-400.css';
 import './ville.css';
