@@ -1,0 +1,6 @@
+- 2026-12-04 : suivi des décisions et des étapes dans ce fichier, lu chaque soir par le second cerveau. Prochaine étape : les tests de bout en bout (point 50 de l'audit).
+- 2026-12-02 : publication des corrections de l'audit (bouton pour écouter les consignes, paliers de difficulté, symboles des minerais, ancienne fête retirée). Prochaine étape : vérifier la mise à jour sur la tablette de l'enfant.
+- 2026-12-02 : paliers des phrases et des villes validés et en place ; ce / se et ces / ses attendront les devoirs qui les introduisent. Prochaine étape : publier.
+- 2026-12-02 : niveaux remplacés par des paliers avec une maîtrise qui vise 4 réussites sur 5, des défis une fois sur 8, et le calcul à 3 chiffres en palier 5. Prochaine étape : paliers des phrases et des villes.
+- 2026-12-02 : l'ancienne fête est retirée du jeu, avec ses réglages « pause » et « couleurs » ; la rotation des devoirs est gardée. Prochaine étape : unifier les niveaux des stands.
+- 2026-12-02 : audit complet du jeu, tous les points retenus par le parent ; travail sur la branche amelioration-auto. Prochaine étape : corriger les points dans l'ordre.
