@@ -122,6 +122,9 @@
       }
     ],
     "pas": "Combien de pas de {pas} cm faut-il faire pour parcourir 1 m ?",
+    "regle": "Combien mesure le segment AB ?",
+    "regleMm": "Quelle est la longueur du segment AB ?",
+    "aideRegle": "Le zéro de la règle est sous A : on lit la longueur sous B. Le segment AB mesure {reponse}.",
     "aidePas": "1 m = 100 cm. Avec des pas de {pas} cm, il en faut {reponse} : {addition} = 100."
   },
   "fractions": {
@@ -523,6 +526,8 @@
     ],
     "groupe": "« {phrase} » {question}",
     "aideGroupe": "La bonne réponse : « {reponse} ».",
+    "remplacer": "Par quel mot peut-on remplacer « {groupe} » ?",
+    "aideRemplacer": "On peut remplacer « {groupe} » par « {reponse} » : la phrase garde son sens.",
     "aideSupprimer": "Certains groupes sont indispensables pour que la phrase ait du sens ; on peut supprimer les autres, comme « {reponse} ».",
     "questions": {
       "quand": "Quel groupe répond à « Quand ? »",
@@ -545,7 +550,8 @@
           "sujet": 1,
           "action": 2,
           "ou": 3
-        }
+        },
+        "remplacant": "elle"
       },
       {
         "phrase": "Gabriel et Salima jouent au ballon dans le jardin.",
@@ -559,7 +565,8 @@
           "action": 1,
           "ou": 2,
           "supprimer": 2
-        }
+        },
+        "remplacant": "ils"
       },
       {
         "phrase": "Pendant ce temps, la mère de Salima taille ses rosiers.",
@@ -573,7 +580,8 @@
           "sujet": 1,
           "action": 2,
           "supprimer": 0
-        }
+        },
+        "remplacant": "elle"
       },
       {
         "phrase": "Sur le mur, le petit chat dort.",
@@ -587,7 +595,8 @@
           "sujet": 1,
           "action": 2,
           "supprimer": 0
-        }
+        },
+        "remplacant": "il"
       }
     ]
   }

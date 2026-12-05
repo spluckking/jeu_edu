@@ -8,6 +8,9 @@ import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
 import { estJuste, euros, VILLES_CARTE, type NiveauPartie, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
+// Les styles des ateliers, des manèges et du Golem : chargés par l'écran lui-même, pour qu'ils
+// s'appliquent aussi dans la ville (avant, seule la page des essais les chargeait).
+import './essais.css';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributs: Record<string, string | number>): SVGElementTagNameMap[K] => {
@@ -180,8 +183,37 @@ export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGEle
   return s;
 }
 
+/** Une règle graduée de 0 à 13 cm (un trait par millimètre), et au-dessus le segment AB, de 0 à
+ *  mm millimètres : le zéro est sous A, comme dans la leçon M61. */
+export function dessinRegle(mm: number): SVGSVGElement {
+  const X0 = 24;
+  const PAS = 3.4; // un millimètre
+  const s = svg('svg', { viewBox: `0 0 ${X0 * 2 + 130 * PAS} 120`, class: 'essai-regle' });
+  s.append(svg('rect', { x: X0 - 14, y: 52, width: 130 * PAS + 28, height: 56, rx: 6, class: 'regle-fond' }));
+  for (let i = 0; i <= 130; i++) {
+    const x = X0 + i * PAS;
+    const h = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7;
+    s.append(svg('line', { x1: x, y1: 52, x2: x, y2: 52 + h, class: 'regle-trait' }));
+    if (i % 10 === 0) {
+      const t = svg('text', { x, y: 88, 'text-anchor': 'middle', class: 'regle-nombre' });
+      t.textContent = String(i / 10);
+      s.append(t);
+    }
+  }
+  const xb = X0 + mm * PAS;
+  s.append(svg('line', { x1: X0, y1: 34, x2: xb, y2: 34, class: 'trait' }));
+  for (const [x, nom] of [[X0, 'A'], [xb, 'B']] as const) {
+    s.append(svg('line', { x1: x, y1: 26, x2: x, y2: 42, class: 'trait' }));
+    const t = svg('text', { x, y: 18, 'text-anchor': 'middle', class: 'nom-point' });
+    t.textContent = nom;
+    s.append(t);
+  }
+  return s;
+}
+
 function visuel(v: Visuel): SVGSVGElement | HTMLElement {
   if (v.sorte === 'carte') return dessinCarte(v.marque);
+  if (v.sorte === 'regle') return dessinRegle(v.mm);
   if (v.sorte === 'segment') return dessinSegment(v.droite, v.points);
   if (v.sorte === 'silhouette') return dessinSilhouette(v.marque);
   if (v.sorte === 'bras') return dessinBras(v.flexion);

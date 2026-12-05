@@ -28,6 +28,14 @@ export interface SemaineProgramme {
   exercices?: string[];
   /** Les compétences des devoirs (« mesures.convertir », « phrases.pluriel »). */
   focus: string[];
+  /** Un devoir qui passe en premier chaque jour jusqu'à une date (une évaluation à préparer). */
+  prioritaire?: { exercice: string; jusquau: Jour };
+}
+
+/** L'exercice qui passe en premier aujourd'hui, s'il y en a un (jusqu'à sa date, comprise). */
+export function prioritaireDuJour(prog: Programme, jour: Jour): string | undefined {
+  const p = semaineDuJour(prog, jour)?.prioritaire;
+  return p && jour <= p.jusquau ? p.exercice : undefined;
 }
 
 export interface Programme {

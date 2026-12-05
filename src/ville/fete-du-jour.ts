@@ -58,6 +58,8 @@ export interface EntreeDuJour {
   hasard: () => number;
   /** Les stands éteints par le parent (espace parent) : ils ne prennent aucun exercice. */
   standsEteints?: readonly string[];
+  /** Un devoir qui passe en premier aujourd'hui (une évaluation à préparer). */
+  prioritaire?: IdExercice;
 }
 
 /** Il faut au moins ce nombre de réponses récentes pour juger un exercice. */
@@ -85,6 +87,8 @@ export function exercicesDuJour(e: EntreeDuJour): ExerciceDuJour[] {
 
   // 1. Les devoirs : le moins récemment fait d'abord (jamais fait : tout au début), dans l'ordre
   //    donné à égalité.
+  //    Avant eux, le devoir prioritaire (une évaluation à préparer), chaque jour jusqu'à sa date.
+  prendre(e.prioritaire, 'devoirs');
   const devoirs = e.devoirs.map((x, i) => ({ x, i, d: e.historique[x]?.dernier ?? '' })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.i - b.i));
   for (const { x } of devoirs) prendre(x, 'devoirs');
   // 2. Un point faible : le choix du rêve, sinon le moins réussi.

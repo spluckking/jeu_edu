@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lirePreparation } from '../reve/preparation.ts';
 import P from '../../content/ville/programme.json';
-import { ATELIERS, focusDuJour, semaineDuJour, STANDS_FETE, type Programme } from './programme.ts';
+import { ATELIERS, focusDuJour, prioritaireDuJour, semaineDuJour, STANDS_FETE, type Programme } from './programme.ts';
 import { STAND_HABITUEL } from './fete-du-jour.ts';
 import { STANDS_ESSAI } from '../essais/stands-essai.ts';
 
@@ -61,5 +61,14 @@ describe('le programme de la semaine', () => {
         else expect(competences.has(`${domaine}.${sorte}`), `compétence inconnue : ${f}`).toBe(true);
       }
     }
+  });
+});
+
+describe('le devoir prioritaire de la semaine', () => {
+  it('jusqu’à sa date comprise, puis plus rien', () => {
+    const p: Programme = { questionsParStand: 6, semaines: [{ lundi: '2026-12-07', titre: '', valide: true, ateliers: {}, focus: [], prioritaire: { exercice: 'corps', jusquau: '2026-12-08' } }] };
+    expect(prioritaireDuJour(p, '2026-12-07')).toBe('corps');
+    expect(prioritaireDuJour(p, '2026-12-08')).toBe('corps');
+    expect(prioritaireDuJour(p, '2026-12-09')).toBeUndefined();
   });
 });

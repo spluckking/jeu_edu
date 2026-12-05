@@ -114,6 +114,8 @@ describe('les essais de stands', () => {
     for (let i = 0; i < 300; i++)
       for (const q of mesures.questions(Math.random)) {
         if (q.type !== 'nombre' && q.type !== 'choix') continue;
+        // Lire une longueur sur la règle (M61) : pas de tableau de conversion.
+        if (q.competence.startsWith('mesures.regle')) continue;
         expect(q.tableau).toBeDefined();
         const colonnes = COLONNES[q.tableau!.grandeur];
         for (const u of q.tableau!.unites) expect(colonnes).toContain(u);
@@ -198,5 +200,40 @@ describe('les paliers des phrases et des villes', () => {
       for (const q of p1) if (q.competence.endsWith('secteur') && q.type === 'choix') expect(q.choix).toHaveLength(3);
       for (const q of atelier('geographie').questions(h, 6, [], 3)) if (q.type === 'toucher' && q.visuel.sorte === 'carte') expect(q.visuel.zone).toBe(14);
     }
+  });
+});
+
+describe('les devoirs du 7 décembre : la règle (M61) et remplacer un groupe (M6)', () => {
+  const graine = (g = 5) => () => (g = (g * 16807) % 2147483647) / 2147483647;
+  const atelier = (id: string) => STANDS_ESSAI.find((a) => a.id === id)!;
+
+  it('la règle : des centimètres entiers aux paliers 1 et 2, des cm et des mm au palier 3', () => {
+    const h = graine();
+    for (let i = 0; i < 60; i++)
+      for (const niveau of [1, 2, 3])
+        for (const q of atelier('mesures').questions(h, 6, ['mesures.regle'], niveau)) {
+          if (!q.competence.startsWith('mesures.regle')) continue;
+          const v = q.type === 'nombre' || q.type === 'choix' ? q.visuel : undefined;
+          expect(v?.sorte).toBe('regle');
+          const mm = v && v.sorte === 'regle' ? v.mm : 0;
+          if (niveau < 3) {
+            expect(q.type === 'nombre' && q.reponse * 10).toBe(mm);
+            expect(mm).toBeLessThanOrEqual(niveau === 1 ? 80 : 130);
+          } else {
+            expect(q.type === 'choix' && q.reponse).toBe(`${Math.floor(mm / 10)} cm ${mm % 10} mm`);
+            expect(q.type === 'choix' && new Set(q.choix).size).toBe(3);
+          }
+        }
+  });
+
+  it('remplacer un groupe : le sujet de la phrase, et le bon pronom parmi trois', () => {
+    const h = graine(8);
+    for (let i = 0; i < 40; i++)
+      for (const q of atelier('phrases').questions(h, 6, ['phrases.remplacer'], 2)) {
+        if (q.competence !== 'phrases.remplacer' || q.type !== 'choix') continue;
+        expect(['il', 'elle', 'ils', 'elles']).toContain(q.reponse);
+        expect(q.choix).toContain(q.reponse);
+        expect(q.choix).toHaveLength(3);
+      }
   });
 });

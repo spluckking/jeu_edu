@@ -6,6 +6,9 @@ import T from '../../content/fete/essais.json';
 import { bruitage } from '../son/bruitages.ts';
 import { confettis } from '../ui/confettis.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
+// Les styles des ateliers, des manèges et du Golem : chargés par l'écran lui-même, pour qu'ils
+// s'appliquent aussi dans la ville (avant, seule la page des essais les chargeait).
+import './essais.css';
 
 export const L = 1000;
 export const H = 600;

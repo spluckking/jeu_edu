@@ -42,7 +42,7 @@ import { fichierForain } from './voix-forains.ts';
 import { avecPrenom } from './prenom-ecrit.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { jouerAtelier } from '../essais/stand-vue.ts';
-import { focusDuJour, programme, semaineDuJour, STANDS_FETE, type AtelierDuJour } from './programme.ts';
+import { focusDuJour, prioritaireDuJour, programme, semaineDuJour, STANDS_FETE, type AtelierDuJour } from './programme.ts';
 import { brancherJournal } from '../stats/noter.ts';
 import { statistiques } from '../stats/stats.ts';
 import { STANDS_ESSAI } from '../essais/stands-essai.ts';
@@ -202,7 +202,8 @@ function exercicesFete(): ExerciceDuJour[] {
   const prep = sauvegarde.preparation;
   const duReve = prep?.jour === jour ? (Object.values(prep.ateliers ?? {}) as IdExercice[]) : [];
   j.exercicesAvecReve = prepDuJour;
-  j.exercices = exercicesDuJour({ devoirs, possibles, historique, duReve, hasard: Math.random, standsEteints: sauvegarde.reglages.standsEteints });
+  const prioritaire = prioritaireDuJour(programme, jour) as IdExercice | undefined;
+  j.exercices = exercicesDuJour({ devoirs, possibles, historique, duReve, hasard: Math.random, standsEteints: sauvegarde.reglages.standsEteints, ...(prioritaire ? { prioritaire } : {}) });
   sauver();
   return j.exercices as ExerciceDuJour[];
 }
