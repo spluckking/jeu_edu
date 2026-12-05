@@ -1,3 +1,4 @@
+- 2026-12-05 : dictée n°6 vérifiée, les 24 mots de la fiche y sont ; « peindre » reste à l'infinitif, sans conjugaison au présent. Prochaine étape : les tests de bout en bout (point 50 de l'audit).
 - 2026-12-04 : suivi des décisions et des étapes dans ce fichier, lu chaque soir par le second cerveau. Prochaine étape : les tests de bout en bout (point 50 de l'audit).
 - 2026-12-02 : publication des corrections de l'audit (bouton pour écouter les consignes, paliers de difficulté, symboles des minerais, ancienne fête retirée). Prochaine étape : vérifier la mise à jour sur la tablette de l'enfant.
 - 2026-12-02 : paliers des phrases et des villes validés et en place ; ce / se et ces / ses attendront les devoirs qui les introduisent. Prochaine étape : publier.
