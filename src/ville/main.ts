@@ -52,7 +52,7 @@ import { ecrirePrenom } from '../ui/prenom.ts';
 import { avecPrenom, retenirPrenomEcrit } from './prenom-ecrit.ts';
 import { choisirPhoto, lirePhoto, type IdPhoto } from './photos.ts';
 import { ecrituresDuSoir, statistiquesDictee, testerLesVoix } from './dictee-parent.ts';
-import { corrigerEssai, revisionDuJour } from '../dictee/etat.ts';
+import { concoursAFaire, corrigerEssai, demanderDicteeComplete, revisionDuJour } from '../dictee/etat.ts';
 import { installerListeDeLaSemaine } from '../dictee/liste-semaine.ts';
 import listeDicteeDuJeu from '../../content/ville/mots-dictee.txt?raw';
 import { voirPhoto } from './photo-vue.ts';
@@ -1142,6 +1142,18 @@ void feteInstallee.then(() => {
           }).then(() => void echanger()),
       },
       {
+        // Tous les mots de la semaine, sans aide, au tableau des mots (le concours d'écriture).
+        titre: 'Refaire la dictée de toute la semaine',
+        ouvrir: () => {
+          const n = etat.dictee.mots.length;
+          if (!n) return void alert('Il n’y a pas encore de liste de mots cette semaine.');
+          if (!confirm(`Refaire la dictée de toute la semaine ? Les ${n} mots, sans aide, au tableau des mots. À la fin, il reprend ceux qui manquent.`)) return;
+          etat.dictee = demanderDicteeComplete(etat.dictee, aujourdhuiVille());
+          majSeance();
+          return sauverEtat(etat);
+        },
+      },
+      {
         // La Gazette à relire et les exercices de la fête à refaire ; ce qui a été gagné reste.
         titre: 'Refaire la journée d’aujourd’hui',
         ouvrir: () => {
@@ -1875,7 +1887,7 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   if (buissonsCharges(etat.riviere, jour).length) duJour(BUISSONS_MURES[0] ?? LIEUX.ponton, Q.mures, 1.8);
   if (etat.parcelles.some((p) => p.graine && !p.arrosages.includes(jour))) duJour(LIEUX.potager, Q.potager, 1.6);
   const q = etat.dictee.quotidien;
-  if (etat.dictee.mots.length && !(q.jour === jour && q.fini)) duJour(LIEUX.tableau, Q.revision, 3.2);
+  if (etat.dictee.mots.length && (!(q.jour === jour && q.fini) || concoursAFaire(etat.dictee, jour))) duJour(LIEUX.tableau, Q.revision, 3.2);
   // Sur la carte, un seul repère pour la fête ; dans la ville, un au-dessus de chaque forain à aider.
   if (!toutFini()) {
     if (pourLaCarte) duJour(LIEUX.fete, Q.stands);

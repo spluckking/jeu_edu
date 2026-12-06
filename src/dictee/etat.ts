@@ -32,6 +32,8 @@ export interface EtatDictee {
   retourLu?: string;
   /** La dernière version de la liste arrivée avec le jeu (voir liste-semaine.ts), installée une fois. */
   listeInstallee?: string;
+  /** Le jour où le parent a demandé la dictée de toute la semaine (le concours, hors de la veille). */
+  dicteeDemandee?: Jour;
 }
 
 export function dicteeNeuve(): EtatDictee {
@@ -80,6 +82,13 @@ export const joursRestants = (e: EtatDictee, jour: Jour): number => joursAvantDi
 
 /** La veille de la dictée : jour du concours d'écriture. */
 export const estJourDeConcours = (e: EtatDictee, jour: Jour): boolean => e.mots.length > 0 && joursRestants(e, jour) === 1;
+
+/** Le parent demande la dictée de toute la semaine, aujourd'hui (le dimanche, par exemple). */
+export const demanderDicteeComplete = (e: EtatDictee, jour: Jour): EtatDictee => ({ ...e, dicteeDemandee: jour });
+
+/** Le concours est à faire maintenant : la veille de la dictée (une fois), ou à la demande du parent. */
+export const concoursAFaire = (e: EtatDictee, jour: Jour): boolean =>
+  e.mots.length > 0 && (e.dicteeDemandee === jour || (estJourDeConcours(e, jour) && !e.concours.some((x) => x.date === jour)));
 
 /** Les mots jamais vus : ils passent d'abord par la fiche d'étude. */
 export const jamaisVu = (e: EtatDictee, w: string): boolean => !e.memoire[w] && !e.progres[w]?.vu;
@@ -160,9 +169,18 @@ export function noter(e: EtatDictee, w: string, r: Reponse, jour: Jour): { etat:
   return { etat, retire };
 }
 
+/** Après le concours : le résultat est gardé, la demande du parent est faite, et les mots ratés
+ *  rejoignent la révision du jour (« on reprend ensemble ceux qui manquent »). */
 export function noterConcours(e: EtatDictee, jour: Jour, resultats: Array<{ w: string; juste: boolean }>): EtatDictee {
   const rates = resultats.filter((x) => !x.juste).map((x) => x.w);
-  return { ...e, concours: [...e.concours.filter((c) => c.date !== jour), { date: jour, justes: resultats.length - rates.length, total: resultats.length, rates }] };
+  const { dicteeDemandee: _faite, ...reste } = e;
+  let quotidien = e.quotidien;
+  if (quotidien.jour === jour) {
+    const mots = [...quotidien.mots, ...rates.filter((w) => !quotidien.mots.includes(w))];
+    const justes = quotidien.justes.filter((w) => !rates.includes(w));
+    quotidien = { jour, mots, justes, fini: mots.every((w) => justes.includes(w)) };
+  }
+  return { ...reste, quotidien, concours: [...e.concours.filter((c) => c.date !== jour), { date: jour, justes: resultats.length - rates.length, total: resultats.length, rates }] };
 }
 
 // --- Import de Dictée-Blocs ----------------------------------------------------------------
