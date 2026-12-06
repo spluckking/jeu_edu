@@ -39,7 +39,8 @@ import { ajouter as ajouterArgent } from './argent.ts';
 import { noter as noterReponse } from '../stats/noter.ts';
 import { installerJardin } from './jardin-ville.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
 import { jourDe } from '../memoire/jours.ts';
@@ -1118,6 +1119,12 @@ ajouterALEchange({
     void sauverEtat(etat);
   },
 });
+// Le bonus du lecteur attentif (src/ui/attention.ts) : des pièces dans le porte-monnaie.
+quandLecteurAttentif(() => {
+  etat.porteMonnaie = ajouterArgent(etat.porteMonnaie, [BONUS_CENTIMES]);
+  rafraichirHud();
+  void sauverEtat(etat);
+});
 void feteInstallee.then(() => {
   appliquerReglagesDuJeu();
   installerParent(
@@ -1133,6 +1140,17 @@ void feteInstallee.then(() => {
             void sauverEtat(etat);
             // Tes corrections partent au dépôt dès que l'écran se ferme : le rêve de la nuit les voit.
           }).then(() => void echanger()),
+      },
+      {
+        // La Gazette à relire et les exercices de la fête à refaire ; ce qui a été gagné reste.
+        titre: 'Refaire la journée d’aujourd’hui',
+        ouvrir: () => {
+          if (!confirm('Refaire la journée ? La Gazette sera à relire et les exercices de la fête à refaire. L’argent gagné reste, et la prime du reporter ne se regagne pas.')) return;
+          refaireLesExercicesDuJour();
+          if (etat.gazette.valideLe === aujourdhuiVille()) etat.gazette.valideLe = '';
+          // Le jeu redémarre dans la maison, devant la Gazette.
+          return sauverEtat(etat).then(() => location.reload());
+        },
       },
       { titre: 'Tester les voix', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
       { titre: 'Les statistiques', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },

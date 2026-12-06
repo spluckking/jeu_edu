@@ -32,6 +32,7 @@ import { creerHorloge } from '../stands/horloge.ts';
 import { creerPeche } from '../stands/peche.ts';
 import type { Paire } from '../exercices/homophones.ts';
 import type { JeuDeStand } from '../stands/stand.ts';
+import { cacherLeTempsDeRelire, noterAttention } from '../ui/attention.ts';
 import { confettis } from '../ui/confettis.ts';
 import fete from '../../content/ville/fete.json';
 import { demanderUnPrenom } from '../ui/prenom.ts';
@@ -150,6 +151,8 @@ let saisie = '';
 let niveauIndice = 0;
 let debutQuestion = 0;
 let attente = false;
+/** Deux réponses au hasard d'affilée : la question suivante cache le clavier le temps de la lire. */
+let verrouProchaine = false;
 let ouvert = false;
 
 const q = <T extends HTMLElement>(sel: string): T => ui.stand.querySelector(sel) as T;
@@ -206,6 +209,15 @@ function exercicesFete(): ExerciceDuJour[] {
   j.exercices = exercicesDuJour({ devoirs, possibles, historique, duReve, hasard: Math.random, standsEteints: sauvegarde.reglages.standsEteints, ...(prioritaire ? { prioritaire } : {}) });
   sauver();
   return j.exercices as ExerciceDuJour[];
+}
+/** Pour l'espace parent : refaire les exercices de la fête aujourd'hui (les mêmes 3 exercices ; ce
+ *  qui a été gagné reste, et le bonus de fin de séance n'est pas redonné). */
+export function refaireLesExercicesDuJour(): void {
+  const j = sauvegarde.journees[aujourdhui()];
+  if (!j) return;
+  sauvegarde.journees[aujourdhui()] = { ...j, defis: 0, heures: 0, peches: 0, ateliers: {} };
+  sauver();
+  ctx.majFete();
 }
 /** Pour l'espace parent : les 3 exercices de la fête aujourd'hui, et le niveau de chaque atelier. */
 export function feteDuJour(): { exercices: ExerciceDuJour[]; niveaux: Record<string, number> } | null {
@@ -290,7 +302,8 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
         sauvegarde.journal.push({ instant: new Date().toISOString(), stand: id, manche: typeManche, element: a.atelier.id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
         // La maîtrise avance à chaque question (pas seulement en fin de partie).
         noterMaitrise(a.atelier.id, r.premierCoup && !r.aide, question.palier > maitriseDe(sauvegarde, a.atelier.id).palier);
-        if (reste) {
+        // Une réponse au hasard ne compte pas dans le travail du jour (l'atelier en ajoute une).
+        if (reste && !r.auHasard) {
           const j = journee();
           j.ateliers = { ...j.ateliers, [id]: (j.ateliers?.[id] ?? 0) + 1 };
         }
@@ -436,6 +449,15 @@ function poserQuestion(): void {
   majProgres();
   debutQuestion = performance.now();
   jeu.ecouter(e);
+  if (verrouProchaine) {
+    verrouProchaine = false;
+    attente = true;
+    void cacherLeTempsDeRelire(q('.clavier'), q('.indice'), q('.question').textContent ?? '', false).then(() => {
+      q('.indice').hidden = true;
+      attente = false;
+      debutQuestion = performance.now();
+    });
+  }
 }
 
 function toucher(touche: string): void {
@@ -455,6 +477,8 @@ function valider(): void {
   const reussi = jeu.verifier(e, reponse);
   const aide = niveauIndice > 0;
   const duree = Math.round(performance.now() - debutQuestion);
+  // Lire avant de répondre (pas pour les mots de la dictée, qu'on écoute et qu'on écrit).
+  if (jeu.type !== 'mots' && typeManche !== 'epreuve' && noterAttention(reussi && !aide, duree, q('.question').textContent ?? '').verrou) verrouProchaine = true;
   // Le grand défi ne touche ni aux niveaux, ni à la mémoire, ni au journal du jeu d'avant.
   if (typeManche === 'epreuve') return validerEpreuve(reussi);
   if (jeu.type === 'defi') {

@@ -1896,6 +1896,36 @@ body.en-garderobe #bulle {
   }
 }
 
+/* Lire avant de répondre (src/ui/attention.ts) : les réponses cachées le temps de relire, le
+   message, et le bonus du lecteur attentif. */
+.attention-cachee {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.attention-relis {
+  color: #b5482a;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+.attention-bonus {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 900;
+  max-width: min(560px, 90vw);
+  margin: 0;
+  padding: 14px 24px;
+  border-radius: 20px;
+  background: #fff4c2;
+  box-shadow: 0 4px 0 #e8cf6a, var(--ombre);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
 /* Écran « nouvelle version » (src/app/miseAJour.ts) : il couvre tout le jeu. */
 .mise-a-jour {
   position: fixed;

@@ -4,6 +4,7 @@
 import T from '../../content/fete/essais.json';
 import { bruitage } from '../son/bruitages.ts';
 import { bouton as touche } from '../stands/stand.ts';
+import { cacherLeTempsDeRelire, noterAttention, TEXTES_ATTENTION } from '../ui/attention.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
@@ -248,10 +249,13 @@ export interface ResultatQuestion {
   reponse: string;
   /** Le temps jusqu'à la première réponse, en millisecondes. */
   duree: number;
+  /** La première réponse était fausse et trop rapide pour avoir lu (src/memoire/attention.ts). */
+  auHasard: boolean;
 }
 
-/** Une question ; se résout avec son résultat. */
-function poser(carte: HTMLElement, q: Question, n: number, total: number): Promise<ResultatQuestion> {
+/** Une question ; se résout avec son résultat. plusUne : une réponse au hasard ajoute une question
+ *  (les ateliers de la ville), et on le dit. */
+function poser(carte: HTMLElement, q: Question, n: number, total: number, plusUne = false): Promise<ResultatQuestion> {
   return new Promise((resoudre) => {
     const retour = creer('div', 'essai-retour');
     const zone = creer('div', 'essai-reponse');
@@ -261,15 +265,20 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
     let fait = false;
     let valider: HTMLButtonElement | null = null;
     let premiere: { reponse: string; duree: number } | null = null;
+    let auHasard = false;
+    let verrou = false;
     const fini = (trouve: boolean): void => {
       const p = premiere ?? { reponse: '', duree: 0 };
-      resoudre({ trouve, premierCoup: trouve && essais === 0, aide: !trouve, reponse: p.reponse, duree: p.duree });
+      resoudre({ trouve, premierCoup: trouve && essais === 0, aide: !trouve, reponse: p.reponse, duree: p.duree, auHasard });
     };
 
     // Juste, ou faux : au 2e essai faux, l'aide, puis « Suivant ».
     const juger = (juste: boolean, reponse: string): void => {
       if (fait) return;
-      premiere ??= { reponse, duree: Math.round(performance.now() - debut) };
+      if (!premiere) {
+        premiere = { reponse, duree: Math.round(performance.now() - debut) };
+        ({ auHasard, verrou } = noterAttention(juste, premiere.duree, q.enonce));
+      }
       if (juste) {
         fait = true;
         bruitage.reussite();
@@ -282,7 +291,13 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number): Promi
       bruitage.erreur();
       retour.className = 'essai-retour';
       if (essais < 2) {
-        retour.replaceChildren(texteALire(T.commun.pasJuste));
+        // Deux réponses au hasard d'affilée : les réponses se cachent le temps de relire.
+        if (verrou) {
+          verrou = false;
+          void cacherLeTempsDeRelire(zone, retour, q.enonce);
+          return;
+        }
+        retour.replaceChildren(texteALire(auHasard && plusUne ? `${T.commun.pasJuste} ${TEXTES_ATTENTION.plusUne}` : T.commun.pasJuste));
         return;
       }
       fait = true;
@@ -458,6 +473,8 @@ export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieA
   let quitter = (): void => {};
   const sortie = new Promise<null>((ok) => (quitter = () => ok(null)));
   const qs = stand.questions(Math.random, p.n, p.focus, p.niveau);
+  // Une réponse au hasard ne compte pas : une question de plus (au plus p.n de plus).
+  let ajoutees = 0;
   for (const [i, q] of qs.entries()) {
     const corps = creer('div', 'essai-corps');
     const tete = creer('div', 'exercice-tete');
@@ -468,12 +485,16 @@ export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieA
     });
     tete.append(creer('p', 'exercice-titre', p.titre), sortir);
     carte.replaceChildren(tete, corps);
-    const r = await Promise.race([poser(corps, q, i + 1, qs.length), sortie]);
+    const r = await Promise.race([poser(corps, q, i + 1, qs.length, ajoutees < p.n), sortie]);
     if (!r) {
       brouillonDisponible(false);
       return trouves;
     }
     p.noter(q, r);
+    if (r.auHasard && ajoutees < p.n) {
+      ajoutees++;
+      qs.push(...stand.questions(Math.random, 1, p.focus, p.niveau));
+    }
     if (r.trouve) trouves++;
   }
   brouillonDisponible(false);

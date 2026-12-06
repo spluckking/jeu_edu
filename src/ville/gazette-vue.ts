@@ -7,7 +7,9 @@
 
 import T from '../../content/ville/gazette.json';
 import L from '../../content/ville/lecons.json';
+import { lectureMinimale } from '../memoire/attention.ts';
 import { bruitage } from '../son/bruitages.ts';
+import { TEXTES_ATTENTION } from '../ui/attention.ts';
 import { euros, somme } from './argent.ts';
 import { primeDuReporter, type Edition, type Question } from './gazette.ts';
 import { remplir, texteALire } from './interface.ts';
@@ -233,6 +235,18 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
       else terminer();
     });
     cote.append(commencer, fermer);
+    // Lire avant de répondre : les questions s'ouvrent après un temps de lecture (3 mots par
+    // seconde : un lecteur rapide n'attend pas).
+    const lecture = v.questions.length ? lectureMinimale(article.textContent ?? '') : 0;
+    if (lecture > 0) {
+      const texte = commencer.textContent;
+      commencer.disabled = true;
+      commencer.textContent = TEXTES_ATTENTION.lireDabord;
+      window.setTimeout(() => {
+        commencer.disabled = false;
+        commencer.textContent = texte;
+      }, lecture);
+    }
 
     const corps = creer('div', 'gazette-corps');
     corps.append(article, cote);
