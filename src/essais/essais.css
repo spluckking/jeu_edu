@@ -577,3 +577,32 @@ svg.essai-parts[viewBox^='0 0'] {
   font-size: 0.95rem;
   text-align: left;
 }
+
+/* La règle graduée de la leçon M61 : le segment AB au-dessus, le zéro sous A. */
+svg.essai-regle {
+  flex: none;
+  width: min(620px, 92vw);
+  height: auto;
+}
+.essai-regle .regle-fond {
+  fill: #cfe6f7;
+  stroke: #7fa8c8;
+  stroke-width: 2;
+}
+.essai-regle .regle-trait {
+  stroke: var(--encre);
+  stroke-width: 1;
+}
+.essai-regle .regle-nombre {
+  fill: var(--encre);
+  font: 700 15px var(--police);
+}
+.essai-regle .trait {
+  stroke: var(--encre);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.essai-regle .nom-point {
+  fill: var(--encre);
+  font: 700 20px var(--police);
+}

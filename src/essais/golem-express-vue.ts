@@ -8,6 +8,9 @@ import { bruitage } from '../son/bruitages.ts';
 import { confettis } from '../ui/confettis.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
 import { COULEURS, creerScene, PORTEE_VUE, SYMBOLES, type Symbole } from './golem-express-3d.ts';
+// Les styles des ateliers, des manèges et du Golem : chargés par l'écran lui-même, pour qu'ils
+// s'appliquent aussi dans la ville (avant, seule la page des essais les chargeait).
+import './essais.css';
 import {
   affiner,
   ajuster,

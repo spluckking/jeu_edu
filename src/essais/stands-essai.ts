@@ -20,7 +20,8 @@ export type Visuel =
   | { sorte: 'segment'; droite: boolean; points: string[] }
   | { sorte: 'silhouette'; marque?: string }
   | { sorte: 'carte'; marque?: string; zone?: number }
-  | { sorte: 'bras'; flexion: boolean };
+  | { sorte: 'bras'; flexion: boolean }
+  | { sorte: 'regle'; mm: number };
 /** Des figures qui ne sont pas des polygones (lignes courbes). */
 export type AutreFigure = 'coeur' | 'arche';
 
@@ -267,7 +268,7 @@ export const mesures: StandEssai = atelier({
   consigne: T.mesures.consigne,
   brouillon: true,
   // Une fois par partie, le problème des pas.
-  melange: ['convertir', 'unite', 'convertir', 'unite', 'pas', 'convertir'],
+  melange: ['convertir', 'unite', 'regle', 'convertir', 'pas', 'regle'],
   sortes: {
     convertir(hasard, _rang, niveau) {
       const c = conversion(hasard, niveau);
@@ -286,6 +287,21 @@ export const mesures: StandEssai = atelier({
       const choix = p.sorte === 'longueur' ? ['mm', 'cm', 'dm', 'm', 'km'] : ['g', 'kg'];
       const grandeur = p.sorte === 'longueur' ? 'longueur' : 'masse';
       return { type: 'choix', enonce: remplir(T.mesures.unite, p), choix, reponse: p.reponse, aide: remplir(T.mesures.aideUnite, p), tableau: { grandeur, unites: [] }, detail: p.sorte };
+    },
+    // Leçon M61 : lire la longueur d'un segment sur la règle (le zéro sous A). Palier 1 : des
+    // centimètres entiers, jusqu'à 8 ; palier 2 : jusqu'à 13 ; palier 3 : des centimètres et des
+    // millimètres (« 8 cm 7 mm »), à choisir parmi trois.
+    regle(hasard, _rang, niveau) {
+      if (niveau >= 3) {
+        const cm = entier(hasard, 2, 12);
+        const mm = entier(hasard, 1, 9);
+        const lire = (c: number, m: number): string => (m ? `${c} cm ${m} mm` : `${c} cm`);
+        const reponse = lire(cm, mm);
+        const choix = melanger(hasard, [reponse, lire(cm, 0), lire(cm + 1, mm)]);
+        return { type: 'choix', enonce: T.mesures.regleMm, choix, reponse, aide: remplir(T.mesures.aideRegle, { reponse }), visuel: { sorte: 'regle', mm: cm * 10 + mm }, detail: 'cm-mm' };
+      }
+      const cm = entier(hasard, 2, niveau <= 1 ? 8 : 13);
+      return { type: 'nombre', enonce: T.mesures.regle, reponse: cm, unite: 'cm', aide: remplir(T.mesures.aideRegle, { reponse: `${cm} cm` }), visuel: { sorte: 'regle', mm: cm * 10 }, detail: 'cm' };
     },
     pas(hasard) {
       const pas = parmi(hasard, PAS);
@@ -668,7 +684,7 @@ export const phrases: StandEssai = atelier({
   titre: T.phrases.titre,
   consigne: T.phrases.consigne,
   brouillon: false,
-  melange: ['pluriel', 'groupe', 'pronom'],
+  melange: ['pluriel', 'groupe', 'pronom', 'remplacer'],
   sortes: {
     // Les pronoms personnels sujets et leur personne (leçon M15).
     pronom(hasard, _rang, niveau) {
@@ -688,6 +704,21 @@ export const phrases: StandEssai = atelier({
       const m = parmi(hasard, motsDuPalier(niveau));
       const regle = (T.phrases.regles as Record<string, string>)[m.regle] ?? '';
       return { type: 'choix', enonce: remplir(T.phrases.pluriel, { singulier: m.singulier }), choix: melanger(hasard, m.choix), reponse: m.choix[0]!, aide: remplir(T.phrases.aidePluriel, { regle, reponse: m.choix[0]! }), detail: m.regle };
+    },
+    // Leçon M6 : on peut remplacer certains groupes par d'autres (« ma sœur » → « elle »).
+    remplacer(hasard) {
+      const ex = parmi(hasard, T.phrases.exemples);
+      const groupe = ex.groupes[ex.roles.sujet]!;
+      const reponse = ex.remplacant;
+      const autres = melanger(hasard, ['il', 'elle', 'ils', 'elles'].filter((p) => p !== reponse)).slice(0, 2);
+      return {
+        type: 'choix',
+        enonce: remplir(T.phrases.remplacer, { groupe }),
+        choix: melanger(hasard, [reponse, ...autres]),
+        reponse,
+        aide: remplir(T.phrases.aideRemplacer, { groupe, reponse }),
+        detail: 'remplacer',
+      };
     },
     // Les groupes : une phrase de la leçon, une question sur un de ses groupes.
     groupe(hasard, _rang, niveau) {

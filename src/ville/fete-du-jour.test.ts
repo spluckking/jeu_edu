@@ -80,3 +80,13 @@ describe('les 3 exercices du jour à la fête', () => {
     expect(choix.map((c) => c.stand)).toEqual(['chamboule', 'confiserie', 'chantier']);
   });
 });
+
+describe('un devoir prioritaire (une évaluation à préparer)', () => {
+  it('passe en premier, même s’il a été fait hier', () => {
+    const devoirs: IdExercice[] = ['corps', 'formes', 'mesures', 'phrases', 'homophones'];
+    const historique = { corps: h(9, 10, '2026-12-07'), formes: h(5, 10, '2026-12-01'), mesures: h(5, 10, '2026-12-01') };
+    expect(exercicesDuJour(entree({ devoirs, historique })).map((c) => c.exercice)).not.toContain('corps');
+    const choix = exercicesDuJour(entree({ devoirs, historique, prioritaire: 'corps' }));
+    expect(choix[0]).toMatchObject({ exercice: 'corps', raison: 'devoirs' });
+  });
+});
