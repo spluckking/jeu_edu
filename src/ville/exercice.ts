@@ -21,6 +21,8 @@ export interface OptionsExercice {
   fiche: boolean;
   /** Indice permis et correction immédiate (pas pendant le concours d'écriture). */
   aide: boolean;
+  /** Correction immédiate même sans indice (la dictée de la semaine demandée par le parent). */
+  corriger?: boolean;
   /** Où en est la série : « 3 / 12 ». */
   rang: string;
 }
@@ -153,7 +155,7 @@ export function exercer(fond: HTMLElement, o: OptionsExercice): Promise<Reponse 
         const id = image ? await garderEcriture({ jour: aujourdhui(), mot: o.mot, sorte: essai === 0 ? (o.aide ? 'revision' : 'concours') : 'reprise', ms, enfant: null, image }) : '';
         if (essai === 0) premiere = { juste: false, indice: aideUtilisee, hesite: h, reponse: '', ms, lettres, juge: 'enfant', ...(id ? { ecriture: id } : {}) };
         // Le concours : pas de correction tout de suite (on compare tout à la fin).
-        if (!o.aide) {
+        if (!o.aide && !o.corriger) {
           fini(premiere as Reponse);
           return;
         }
