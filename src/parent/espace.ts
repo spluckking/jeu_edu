@@ -24,6 +24,8 @@ export interface OptionsEspace {
   propositions(): Semaine[];
   /** Lance un échange avec le dépôt privé ; renvoie un message pour le parent. */
   synchroniser(): Promise<string>;
+  /** Cherche une nouvelle version du jeu et l'installe (le jeu redémarre) ; sinon, un message. */
+  mettreAJour?(): Promise<string>;
   /** Remplace toute la sauvegarde par celle d'un fichier, puis relance le jeu. */
   remplacer(s: Sauvegarde): Promise<void>;
   /** Les réglages de la ville (mots de la semaine, photos, statistiques…) : un bouton chacun.
@@ -427,8 +429,21 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     });
     ville.append(b);
   }
+  const maj = el('div', 'lecture-boutons');
+  const majMessage = el('p', 'lecture-texte');
+  if (o.mettreAJour) {
+    const chercher = el('button', 'bouton-principal', 'Mettre à jour le jeu');
+    chercher.addEventListener('click', async () => {
+      chercher.disabled = true;
+      majMessage.textContent = 'Recherche d’une nouvelle version…';
+      majMessage.textContent = await o.mettreAJour!();
+      chercher.disabled = false;
+    });
+    maj.append(chercher);
+  }
   panneau.append(
     tete,
+    ...(o.mettreAJour ? [section('Mise à jour du jeu', maj, majMessage)] : []),
     ...(o.ville?.length ? [section('MiniVille', ville)] : []),
     section('Progression', resume, tableau),
     section('Éléments fragiles', liste),
