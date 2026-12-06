@@ -5,6 +5,7 @@
 import { chargerFeuilleton, lireSemaine, type Semaine } from '../histoire/feuilleton.ts';
 import { MODE_ESSAI } from '../app/essai.ts';
 import { jourDe } from '../memoire/jours.ts';
+import { chercherMiseAJour } from '../app/miseAJour.ts';
 import { ouvrirEspaceParent, porteParent, type OptionsEspace } from '../parent/espace.ts';
 import type { Preparation } from '../reve/preparation.ts';
 import { lireAcces, synchroniser, type Envoi } from '../reve/synchro.ts';
@@ -86,6 +87,7 @@ export function installerParent(peutOuvrir: () => boolean, ville: Array<{ titre:
       stands: standsDuJeu(),
       propositions: () => semainesProposees().filter((s) => !sauvegardeDuJeu().validations[s.id]),
       synchroniser: echanger,
+      mettreAJour: chercherMiseAJour,
       remplacer: remplacerSauvegarde,
       ville,
       etatVille,

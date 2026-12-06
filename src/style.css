@@ -1896,25 +1896,36 @@ body.en-garderobe #bulle {
   }
 }
 
-/* Bandeau « nouvelle version prête » (src/app/miseAJour.ts). */
+/* Écran « nouvelle version » (src/app/miseAJour.ts) : il couvre tout le jeu. */
 .mise-a-jour {
   position: fixed;
-  left: 50%;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 14px 10px 22px;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(20 16 30 / 0.55);
+}
+
+.mise-a-jour-carte {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  max-width: min(520px, 90vw);
+  padding: 28px 32px;
   border-radius: 24px;
   background: var(--papier);
   box-shadow: 0 4px 0 #ead9c2, var(--ombre);
-  font-size: 1.15rem;
-  transform: translateX(-50%);
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.mise-a-jour-carte p {
+  margin: 0;
 }
 
 .mise-a-jour button {
-  min-height: 56px;
+  min-height: 64px;
+  font-size: 1.3rem;
 }
 
 /* Qualité haute : un léger vignettage, comme un objectif de cinéma (CSS, sans coût pour la 3D). */
