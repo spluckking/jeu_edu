@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { aujourdhui } from '../dictee/leitner.ts';
-import { changerListe, estJourDeConcours, importerDicteeBlocs, jamaisVu, motsRestants, noter, noterConcours, phraseDe, revisionDuJour, type EtatDictee, type Reponse } from '../dictee/etat.ts';
+import { changerListe, concoursAFaire, estJourDeConcours, importerDicteeBlocs, jamaisVu, motsRestants, noter, noterConcours, phraseDe, revisionDuJour, type EtatDictee, type Reponse } from '../dictee/etat.ts';
 import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import { detecter, LIEUX as PIEGES, type IdLieu } from '../dictee/pieges.ts';
 import { LIEUX } from './monde.ts';
@@ -170,9 +170,11 @@ async function revisionOuConcours(c: Contexte): Promise<void> {
     fermerFond(c);
     return;
   }
-  // La veille de la dictée : le concours d'écriture, une fois, sans aide.
-  if (estJourDeConcours(e, jour) && !e.concours.some((x) => x.date === jour)) {
-    await message(f, 'Le concours d’écriture !', 'Demain, c’est la dictée. Écris tous les mots de la semaine, sans aide. À la fin, on reprend ensemble ceux qui manquent.', 'C’est parti !');
+  // Le concours d'écriture, sans aide : la veille de la dictée (une fois), ou quand le parent
+  // demande la dictée de toute la semaine.
+  if (concoursAFaire(e, jour)) {
+    if (estJourDeConcours(e, jour)) await message(f, 'Le concours d’écriture !', 'Demain, c’est la dictée. Écris tous les mots de la semaine, sans aide. À la fin, on reprend ensemble ceux qui manquent.', 'C’est parti !');
+    else await message(f, 'La dictée de la semaine !', 'Écris tous les mots de la semaine, sans aide. À la fin, on reprend ensemble ceux qui manquent.', 'C’est parti !');
     const ecrits: Array<{ w: string; r: Reponse }> = [];
     let rang = 0;
     for (const m of e.mots) {

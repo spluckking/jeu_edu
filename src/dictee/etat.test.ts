@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficulteDuMot } from './memoire.ts';
-import { changerListe, dicteeNeuve, estJourDeConcours, importerDicteeBlocs, jamaisVu, lireListe, motsRestants, noter, noterConcours, revisionDuJour } from './etat.ts';
+import { changerListe, concoursAFaire, demanderDicteeComplete, dicteeNeuve, estJourDeConcours, importerDicteeBlocs, jamaisVu, lireListe, motsRestants, noter, noterConcours, revisionDuJour } from './etat.ts';
 import { aReconstituer, tuiles } from './tuiles.ts';
 
 const LISTE = '# Dictée n°5 : La Préhistoire\nun homme | Un homme allume un feu.\nla grotte | La famille dort dans la grotte.\npendant | Pendant l’hiver, il fait froid.';
@@ -47,6 +47,25 @@ describe('révision du jour', () => {
     expect(estJourDeConcours(e, '2026-11-19')).toBe(true); // jeudi
     expect(estJourDeConcours(e, '2026-11-18')).toBe(false);
     expect(noterConcours(e, '2026-11-19', [{ w: 'pendant', juste: true }, { w: 'la grotte', juste: false }]).concours[0]).toEqual({ date: '2026-11-19', justes: 1, total: 2, rates: ['la grotte'] });
+  });
+
+  it('le parent peut demander la dictée de toute la semaine ; les mots ratés reviennent ensuite', () => {
+    const dimanche = '2026-11-22';
+    let e = changerListe(dicteeNeuve(), LISTE, '2026-11-16');
+    e = { ...e, quotidien: { jour: dimanche, mots: ['pendant'], justes: ['pendant'], fini: true } };
+    expect(concoursAFaire(e, dimanche)).toBe(false);
+    e = demanderDicteeComplete(e, dimanche);
+    expect(concoursAFaire(e, dimanche)).toBe(true);
+    expect(concoursAFaire(e, '2026-11-23')).toBe(false); // la demande vaut pour ce jour-là
+    e = noterConcours(e, dimanche, [
+      { w: 'un homme', juste: true },
+      { w: 'la grotte', juste: false },
+      { w: 'pendant', juste: true },
+    ]);
+    expect(concoursAFaire(e, dimanche)).toBe(false);
+    expect(e.quotidien).toEqual({ jour: dimanche, mots: ['pendant', 'la grotte'], justes: ['pendant'], fini: false });
+    // Le parent peut la redemander le même jour.
+    expect(concoursAFaire(demanderDicteeComplete(e, dimanche), dimanche)).toBe(true);
   });
 });
 
