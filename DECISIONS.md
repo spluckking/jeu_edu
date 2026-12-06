@@ -1,3 +1,4 @@
+- 2026-12-06 : correction mot par mot de la dictée de la semaine publiée ; on garde les écritures d'aujourd'hui, première utilisation demain ou la semaine prochaine. Prochaine étape : valider les textes du point 41.
 - 2026-12-06 : dans la dictée de toute la semaine, chaque mot est corrigé tout de suite, comme d'habitude (sans indice). Prochaine étape : publier.
 - 2026-12-06 : textes de la dictée de toute la semaine validés par le parent, publiée pour la lancer aujourd'hui. Prochaine étape : valider les textes du point 41 (lire avant de répondre).
 - 2026-12-06 : bouton « Refaire la dictée de toute la semaine » dans l'espace parent (tous les mots sans aide au tableau des mots, puis on reprend ceux qui sont ratés), pour le dimanche. Prochaine étape : valider les textes et publier.
