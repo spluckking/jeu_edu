@@ -175,19 +175,22 @@ async function revisionOuConcours(c: Contexte): Promise<void> {
   if (concoursAFaire(e, jour)) {
     if (estJourDeConcours(e, jour)) await message(f, 'Le concours d’écriture !', 'Demain, c’est la dictée. Écris tous les mots de la semaine, sans aide. À la fin, on reprend ensemble ceux qui manquent.', 'C’est parti !');
     else await message(f, 'La dictée de la semaine !', 'Écris tous les mots de la semaine, sans aide. À la fin, on reprend ensemble ceux qui manquent.', 'C’est parti !');
+    // La dictée demandée par le parent : chaque mot est corrigé tout de suite, comme d'habitude
+    // (sans indice) ; le concours de la veille compare tout à la fin.
+    const corriger = e.dicteeDemandee === jour;
     const ecrits: Array<{ w: string; r: Reponse }> = [];
     let rang = 0;
     for (const m of e.mots) {
       rang++;
-      const r = await exercer(f, { mot: m.w, phrase: m.phrase, fiche: false, aide: false, rang: `${rang} / ${e.mots.length}` });
+      const r = await exercer(f, { mot: m.w, phrase: m.phrase, fiche: false, aide: false, corriger, rang: `${rang} / ${e.mots.length}` });
       if (!r) {
         fermerFond(c);
         return;
       }
       ecrits.push({ w: m.w, r });
     }
-    // À la fin du concours, il compare chaque écriture au mot juste.
-    const jugements = await comparerTout(f, ecrits.map((x) => ({ w: x.w, ecriture: x.r.ecriture ?? '' })));
+    // À la fin du concours, il compare chaque écriture au mot juste (déjà fait mot par mot sinon).
+    const jugements = corriger ? ecrits.map((x) => x.r.juste) : await comparerTout(f, ecrits.map((x) => ({ w: x.w, ecriture: x.r.ecriture ?? '' })));
     const resultats = ecrits.map((x, i) => ({ w: x.w, juste: jugements[i] ?? false }));
     for (const [i, x] of ecrits.entries()) c.changer(noter(c.dictee(), x.w, { ...x.r, juste: jugements[i] ?? false }, jour).etat);
     c.changer(noterConcours(c.dictee(), jour, resultats));
