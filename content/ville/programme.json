@@ -31,7 +31,7 @@
     },
     {
       "lundi": "2026-12-07",
-      "titre": "Sciences : les mouvements du corps (évaluation le 8 décembre). Géométrie : M38 (droite, segment, point et milieu), M41 (décrire une figure plane). Mesures : M60 (les mesures de longueurs) et M61 (mesurer une longueur avec la règle). Français : M6 (les groupes dans la phrase) et F51 (a ou à). Dictée n°6.",
+      "titre": "Sciences : les mouvements du corps (évaluation le 8 décembre). Géométrie : M38 (droite, segment, point et milieu), M41 (décrire une figure plane), M42 (les angles) et M43 (l’angle droit), ajoutés le 7 décembre. Mesures : M60 (les mesures de longueurs) et M61 (mesurer une longueur avec la règle). Français : M6 (les groupes dans la phrase) et F51 (a ou à). Dictée n°6.",
       "valide": true,
       "ateliers": {
         "chamboule": "corps",
@@ -47,6 +47,7 @@
         "corps.nommer",
         "corps.muscle",
         "corps.definition",
+        "formes.angle",
         "formes.polygone",
         "formes.cotes",
         "formes.anglesDroits",

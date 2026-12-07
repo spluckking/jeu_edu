@@ -39,7 +39,7 @@ import { ajouter as ajouterArgent } from './argent.ts';
 import { noter as noterReponse } from '../stats/noter.ts';
 import { installerJardin } from './jardin-ville.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -1140,6 +1140,13 @@ void feteInstallee.then(() => {
             void sauverEtat(etat);
             // Tes corrections partent au dépôt dès que l'écran se ferme : le rêve de la nuit les voit.
           }).then(() => void echanger()),
+      },
+      {
+        // Avant l'évaluation de sciences : toute la leçon du corps, tout de suite, sur cette tablette.
+        // L'espace parent se ferme avant : l'enfant ne le retrouve pas à la fin.
+        titre: 'Révision complète du corps',
+        pourEnfant: true,
+        ouvrir: () => revisionCompleteDuCorps(),
       },
       {
         // Tous les mots de la semaine, sans aide, au tableau des mots (le concours d'écriture).
