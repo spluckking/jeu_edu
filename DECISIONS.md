@@ -1,3 +1,4 @@
+- 2026-12-07 : textes des angles et de la révision du corps validés par le parent, publiés pour ce soir. Prochaine étape : valider les textes du point 41.
 - 2026-12-07 : les angles (M42, M43) ajoutés au stand des formes pour la semaine, et une révision complète du corps à lancer depuis l'espace parent avant l'évaluation du 8 décembre. Prochaine étape : valider les textes et publier ce soir.
 - 2026-12-06 : correction mot par mot de la dictée de la semaine publiée ; on garde les écritures d'aujourd'hui, première utilisation demain ou la semaine prochaine. Prochaine étape : valider les textes du point 41.
 - 2026-12-06 : dans la dictée de toute la semaine, chaque mot est corrigé tout de suite, comme d'habitude (sans indice). Prochaine étape : publier.
