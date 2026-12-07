@@ -39,7 +39,7 @@ import { ajouter as ajouterArgent } from './argent.ts';
 import { noter as noterReponse } from '../stats/noter.ts';
 import { installerJardin } from './jardin-ville.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -1147,6 +1147,12 @@ void feteInstallee.then(() => {
         titre: 'Révision complète du corps',
         pourEnfant: true,
         ouvrir: () => revisionCompleteDuCorps(),
+      },
+      {
+        // Les types et formes de phrases, la forme négative, la ponctuation (évaluation de grammaire).
+        titre: 'Révision complète de la grammaire',
+        pourEnfant: true,
+        ouvrir: () => revisionCompleteDeLaGrammaire(),
       },
       {
         // Tous les mots de la semaine, sans aide, au tableau des mots (le concours d'écriture).
