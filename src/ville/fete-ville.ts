@@ -46,7 +46,7 @@ import { jouerAtelier } from '../essais/stand-vue.ts';
 import { focusDuJour, prioritaireDuJour, programme, semaineDuJour, STANDS_FETE, type AtelierDuJour } from './programme.ts';
 import { brancherJournal } from '../stats/noter.ts';
 import { statistiques } from '../stats/stats.ts';
-import { corps as atelierCorps, revisionDuCorps, STANDS_ESSAI } from '../essais/stands-essai.ts';
+import { corps as atelierCorps, phrases as atelierPhrases, revisionDeLaGrammaire, revisionDuCorps, STANDS_ESSAI, type Question, type StandEssai } from '../essais/stands-essai.ts';
 import { ATELIERS } from '../reve/preparation.ts';
 import { estHabituel, exercicesDuJour, type ExerciceDuJour, type IdExercice } from './fete-du-jour.ts';
 
@@ -261,29 +261,29 @@ function noterQuestion(id: string, juste: boolean): void {
   if (t) t.comptee = true;
 }
 
-/** La révision complète du corps (avant une évaluation), lancée par le parent : toutes les
- *  questions de la leçon, chacune une fois ; une question ratée revient à la fin. Elle ne compte
- *  pas dans le travail du jour, mais elle va dans le journal (statistiques, rêve). */
-export async function revisionCompleteDuCorps(): Promise<void> {
+/** Une révision complète (avant une évaluation), lancée par le parent : toutes les questions de
+ *  la leçon, chacune une fois ; une question ratée revient à la fin. Elle ne compte pas dans le
+ *  travail du jour, mais elle va dans le journal (statistiques, rêve). */
+async function revisionComplete(atelier: StandEssai, stand: IdStand, titre: string, questions: Question[]): Promise<void> {
   ctx.occupe(true);
   const f = creer('div', 'exercice-fond');
   document.body.append(f);
-  const questions = revisionDuCorps(Math.random);
-  await jouerAtelier(f, atelierCorps, {
-    titre: REVISION_CORPS_TITRE,
+  await jouerAtelier(f, atelier, {
+    titre,
     n: questions.length,
     focus: [],
     questions,
     sortie: fete.atelierRetour,
     noter: (question, r) => {
-      sauvegarde.journal.push({ instant: new Date().toISOString(), stand: 'chamboule', manche: 'libre', element: atelierCorps.id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
+      sauvegarde.journal.push({ instant: new Date().toISOString(), stand, manche: 'libre', element: atelier.id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
       sauver();
     },
   });
   f.remove();
   ctx.occupe(false);
 }
-export const REVISION_CORPS_TITRE = 'La grande révision du corps';
+export const revisionCompleteDuCorps = (): Promise<void> => revisionComplete(atelierCorps, 'chamboule', 'La grande révision du corps', revisionDuCorps(Math.random));
+export const revisionCompleteDeLaGrammaire = (): Promise<void> => revisionComplete(atelierPhrases, 'chantier', 'La grande révision de la grammaire', revisionDeLaGrammaire(Math.random));
 
 /** Ce forain a-t-il fini son travail du jour ? (un forain au repos n'en a pas) */
 export const standFini = (id: IdStand): boolean => {

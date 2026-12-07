@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLONNES, conversion, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, REVISION_CORPS, revisionDuCorps, STANDS_ESSAI } from './stands-essai.ts';
+import { COLONNES, conversion, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, STANDS_ESSAI } from './stands-essai.ts';
 
 describe('les essais de stands', () => {
   it('écrit les nombres en lettres', () => {
@@ -266,5 +266,34 @@ describe('la révision complète du corps', () => {
     for (const m of ['flexion', 'extension', 'biceps', 'triceps']) expect(competences).toContain(`corps.muscle.${m}`);
     expect(competences.filter((c) => c === 'corps.definition.types')).toHaveLength(3);
     expect(new Set(qs.map((q) => q.enonce + q.competence)).size).toBe(REVISION_CORPS);
+  });
+});
+
+describe('les types et formes de phrases', () => {
+  const phrases = STANDS_ESSAI.find((x) => x.id === 'phrases')!;
+  it('la ponctuation suit le type ou la forme, et la phrase est montrée sans son signe', () => {
+    for (let i = 0; i < 200; i++) {
+      const q = phrases.sortes.ponctuation!(Math.random, 0, 2);
+      expect(q.enonce).not.toMatch(/[.?!] »/);
+      const attendu = q.enonce.includes('interrogative') ? 'un point d’interrogation' : q.enonce.includes('exclamative') ? 'un point d’exclamation' : 'un point';
+      expect(q.reponse).toBe(attendu);
+    }
+  });
+  it('la forme négative : n’ devant une voyelle ; ne … plus, jamais, rien seulement au palier 3', () => {
+    for (let i = 0; i < 200; i++) {
+      const q = phrases.sortes.negation!(Math.random, 0, 2);
+      expect(q.choix).toContain(q.reponse);
+      expect(q.reponse).toMatch(/\bn(e |’)\S+ pas\b/);
+    }
+  });
+  it('« exclamative et négative » seulement au palier 3', () => {
+    for (let i = 0; i < 200; i++) expect(phrases.sortes.forme!(Math.random, 0, 2).choix).toHaveLength(3);
+  });
+  it('la révision complète : chaque type, chaque forme et chaque signe, sans doublon', () => {
+    const qs = revisionDeLaGrammaire(Math.random);
+    expect(qs).toHaveLength(REVISION_GRAMMAIRE);
+    const c = qs.map((q) => q.competence);
+    for (const x of ['type.declaratif', 'type.interrogatif', 'type.imperatif', 'forme.affirmative', 'forme.negative', 'forme.exclamative', 'ponctuation.declaratif', 'ponctuation.interrogatif', 'ponctuation.exclamative']) expect(c).toContain(`phrases.${x}`);
+    expect(new Set(qs.map((q) => q.enonce)).size).toBe(REVISION_GRAMMAIRE);
   });
 });

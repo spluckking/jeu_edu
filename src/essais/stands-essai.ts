@@ -704,12 +704,19 @@ export function motsDuPalier(niveau: number): MotPluriel[] {
 const ROLES_DU_PALIER: Record<number, readonly Role[]> = { 1: ['sujet', 'ou'], 2: ['sujet', 'ou', 'quand', 'action'], 3: ['sujet', 'ou', 'quand', 'action', 'supprimer'] };
 export const rolesDuPalier = (niveau: number): readonly Role[] => ROLES_DU_PALIER[Math.max(1, Math.min(3, niveau))]!;
 
+// Les types et formes de phrases (synthèse de la classe, leçons 3, 4 et 5).
+const G = T.phrases.grammaire;
+type TypePhrase = 'declaratif' | 'interrogatif' | 'imperatif';
+type FormePhrase = 'affirmative' | 'negative' | 'exclamative' | 'exclamativeNegative';
+const PHRASES_GRAMMAIRE = G.phrases as Array<{ phrase: string; type: TypePhrase; forme: FormePhrase }>;
+const NEGATIONS = G.negations as Array<{ phrase: string; reponse: string; pieges: string[]; aide: string; palier?: number }>;
+
 export const phrases: StandEssai = atelier({
   id: 'phrases',
   titre: T.phrases.titre,
   consigne: T.phrases.consigne,
   brouillon: false,
-  melange: ['pluriel', 'groupe', 'pronom', 'remplacer'],
+  melange: ['pluriel', 'type', 'groupe', 'forme', 'pronom', 'negation', 'remplacer', 'ponctuation'],
   sortes: {
     // Les pronoms personnels sujets et leur personne (leçon M15).
     pronom(hasard, _rang, niveau) {
@@ -731,6 +738,45 @@ export const phrases: StandEssai = atelier({
       return { type: 'choix', enonce: remplir(T.phrases.pluriel, { singulier: m.singulier }), choix: melanger(hasard, m.choix), reponse: m.choix[0]!, aide: remplir(T.phrases.aidePluriel, { regle, reponse: m.choix[0]! }), detail: m.regle };
     },
     // Leçon M6 : on peut remplacer certains groupes par d'autres (« ma sœur » → « elle »).
+    // Les types de phrases (déclaratif, interrogatif, impératif), d'après la synthèse de la classe.
+    type(hasard) {
+      const x = parmi(hasard, PHRASES_GRAMMAIRE);
+      const t = G.types as Record<TypePhrase, string>;
+      return { type: 'choix', enonce: remplir(G.quelType, { phrase: x.phrase }), choix: [t.declaratif, t.interrogatif, t.imperatif], reponse: t[x.type], aide: (G.aideTypes as Record<TypePhrase, string>)[x.type], detail: x.type };
+    },
+    // Les formes : affirmative, négative, exclamative ; au palier 3, aussi exclamative et négative.
+    forme(hasard, _rang, niveau) {
+      const x = parmi(hasard, PHRASES_GRAMMAIRE.filter((p) => niveau >= 3 || p.forme !== 'exclamativeNegative'));
+      const f = G.formes as Record<FormePhrase, string>;
+      const choix = [f.affirmative, f.negative, f.exclamative, ...(niveau >= 3 ? [f.exclamativeNegative] : [])];
+      return { type: 'choix', enonce: remplir(G.quelleForme, { phrase: x.phrase }), choix, reponse: f[x.forme], aide: (G.aideFormes as Record<FormePhrase, string>)[x.forme], detail: x.forme };
+    },
+    // Passer à la forme négative : ne … pas, n' devant une voyelle ; au palier 3, ne … plus, jamais, rien.
+    negation(hasard, _rang, niveau) {
+      const x = parmi(hasard, NEGATIONS.filter((n) => (n.palier ?? 1) <= niveau));
+      return {
+        type: 'choix',
+        enonce: remplir(G.negation, { phrase: x.phrase }),
+        choix: melanger(hasard, [x.reponse, ...x.pieges]),
+        reponse: x.reponse,
+        aide: remplir((G.aidesNegation as Record<string, string>)[x.aide]!, { reponse: x.reponse }),
+        detail: x.aide,
+      };
+    },
+    // La ponctuation d'une phrase d'un type ou d'une forme donnés.
+    ponctuation(hasard) {
+      const x = parmi(hasard, PHRASES_GRAMMAIRE.filter((p) => p.type === 'interrogatif' || (p.type === 'declaratif' && p.forme !== 'exclamativeNegative')));
+      const sorte = x.forme === 'exclamative' ? 'exclamative' : x.type === 'interrogatif' ? 'interrogatif' : 'declaratif';
+      const signes = G.signes as Record<string, string>;
+      return {
+        type: 'choix',
+        enonce: remplir(G.ponctuation, { phrase: x.phrase.replace(/\s*[.?!]$/, ''), sorte: (G.sortesPonctuation as Record<string, string>)[sorte]! }),
+        choix: [signes.declaratif!, signes.interrogatif!, signes.exclamative!],
+        reponse: signes[sorte]!,
+        aide: (G.aidesPonctuation as Record<string, string>)[sorte]!,
+        detail: sorte,
+      };
+    },
     remplacer(hasard) {
       const ex = parmi(hasard, T.phrases.exemples);
       const groupe = ex.groupes[ex.roles.sujet]!;
@@ -846,6 +892,31 @@ export function revisionDuCorps(hasard: Hasard): Question[] {
   }
   return melanger(hasard, [...vues.values()]);
 }
+/** La révision complète de la grammaire, avant une évaluation : les types, les formes, la forme
+ *  négative (avec n' et ne … plus, jamais, rien), la ponctuation ; au palier 3, dans le désordre,
+ *  sans deux fois la même question. */
+export function revisionDeLaGrammaire(hasard: Hasard): Question[] {
+  const plan: Array<[string, number]> = [['type', 7], ['forme', 6], ['negation', 7], ['ponctuation', 4]];
+  // Les premières questions de chaque sorte ont chacune une réponse différente.
+  const DIFFERENTES: Record<string, number> = { type: 3, forme: 4, ponctuation: 3 };
+  const qs: Question[] = [];
+  const vues = new Set<string>();
+  for (const [s, n] of plan) {
+    for (let i = 0, k = 0; k < n && i < 400; i++) {
+      const { detail, ...q } = phrases.sortes[s]!(hasard, 1, 3);
+      if (vues.has(q.enonce)) continue;
+      // Chaque réponse possible revient : pas sept fois le même type.
+      if (k < (DIFFERENTES[s] ?? 0) && qs.some((x) => x.competence === `phrases.${s}.${detail}`)) continue;
+      vues.add(q.enonce);
+      qs.push({ ...q, competence: ['phrases', s, ...(detail ? [detail] : [])].join('.'), palier: 3 } as Question);
+      k++;
+    }
+  }
+  return melanger(hasard, qs);
+}
+/** 7 types, 6 formes, 7 phrases négatives, 4 ponctuations. */
+export const REVISION_GRAMMAIRE = 24;
+
 /** 6 articulations à toucher, 6 à nommer, 6 définitions, 3 types d'articulation, 4 sur le bras. */
 export const REVISION_CORPS = 25;
 

@@ -1,3 +1,5 @@
+- 2026-12-07 : textes de la grammaire validés par le parent, publiés pour la révision de ce soir. Prochaine étape : valider les textes du point 41.
+- 2026-12-07 : types et formes de phrases et phrase négative ajoutés au stand des phrases, et révision complète de la grammaire dans l'espace parent, pour l'évaluation de demain. Prochaine étape : valider les textes et publier ce soir.
 - 2026-12-07 : textes des angles et de la révision du corps validés par le parent, publiés pour ce soir. Prochaine étape : valider les textes du point 41.
 - 2026-12-07 : les angles (M42, M43) ajoutés au stand des formes pour la semaine, et une révision complète du corps à lancer depuis l'espace parent avant l'évaluation du 8 décembre. Prochaine étape : valider les textes et publier ce soir.
 - 2026-12-06 : correction mot par mot de la dictée de la semaine publiée ; on garde les écritures d'aujourd'hui, première utilisation demain ou la semaine prochaine. Prochaine étape : valider les textes du point 41.

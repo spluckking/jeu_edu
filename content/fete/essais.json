@@ -394,7 +394,7 @@
   },
   "phrases": {
     "titre": "Le stand des phrases",
-    "consigne": "Le pluriel des noms et des adjectifs, les groupes de mots dans la phrase, et les pronoms personnels sujets.",
+    "consigne": "Le pluriel des noms et des adjectifs, les groupes de mots, les pronoms personnels sujets, et les types et formes de phrases.",
     "pluriel": "Mets au pluriel : {singulier}.",
     "aidePluriel": "{regle} Au pluriel : {reponse}.",
     "quellePersonne": "« {pronom} » : à quelle personne est ce pronom ?",
@@ -615,6 +615,327 @@
         },
         "remplacant": "il"
       }
-    ]
+    ],
+    "grammaire": {
+      "quelType": "« {phrase} » : de quel type est cette phrase ?",
+      "types": {
+        "declaratif": "déclaratif",
+        "interrogatif": "interrogatif",
+        "imperatif": "impératif"
+      },
+      "aideTypes": {
+        "declaratif": "C’est une phrase de type déclaratif : elle affirme quelque chose, elle déclare.",
+        "interrogatif": "C’est une phrase de type interrogatif : elle pose une question.",
+        "imperatif": "C’est une phrase de type impératif : elle donne un ordre."
+      },
+      "quelleForme": "« {phrase} » : à quelle forme est cette phrase ?",
+      "formes": {
+        "affirmative": "affirmative",
+        "negative": "négative",
+        "exclamative": "exclamative",
+        "exclamativeNegative": "exclamative et négative"
+      },
+      "aideFormes": {
+        "affirmative": "Elle est à la forme affirmative : il n’y a pas de négation et pas de point d’exclamation.",
+        "negative": "Elle est à la forme négative : la négation encadre le verbe.",
+        "exclamative": "Elle est à la forme exclamative : elle se termine par un point d’exclamation.",
+        "exclamativeNegative": "Elle est à la forme exclamative et négative : la négation encadre le verbe, et elle se termine par un point d’exclamation."
+      },
+      "negation": "Quelle est la forme négative de « {phrase} » ?",
+      "aidesNegation": {
+        "pas": "La négation (ne … pas) encadre le verbe : « {reponse} »",
+        "voyelle": "Devant une voyelle, ne devient n’ : « {reponse} »",
+        "plus": "« encore » devient « ne … plus » : « {reponse} »",
+        "jamais": "« toujours » devient « ne … jamais » : « {reponse} »",
+        "rien": "« quelque chose » et « tout » deviennent « ne … rien » : « {reponse} »"
+      },
+      "ponctuation": "« {phrase} » est {sorte}. Quel signe faut-il à la fin ?",
+      "sortesPonctuation": {
+        "declaratif": "une phrase déclarative",
+        "interrogatif": "une phrase interrogative",
+        "exclamative": "une phrase à la forme exclamative"
+      },
+      "signes": {
+        "declaratif": "un point",
+        "interrogatif": "un point d’interrogation",
+        "exclamative": "un point d’exclamation"
+      },
+      "aidesPonctuation": {
+        "declaratif": "Une phrase déclarative se termine par un point.",
+        "interrogatif": "Une phrase interrogative se termine par un point d’interrogation.",
+        "exclamative": "À la forme exclamative, la phrase se termine par un point d’exclamation."
+      },
+      "phrases": [
+        {
+          "phrase": "Vous avez peur des singes.",
+          "type": "declaratif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Elle est en retard.",
+          "type": "declaratif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "J’aime jouer dehors.",
+          "type": "declaratif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Ma sœur fait un château de sable.",
+          "type": "declaratif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Le petit chat dort sur le mur.",
+          "type": "declaratif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Avez-vous peur des singes ?",
+          "type": "interrogatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Est-ce qu’elle est en retard ?",
+          "type": "interrogatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Est-elle en retard ?",
+          "type": "interrogatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Où est caché Paul ?",
+          "type": "interrogatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Pourquoi as-tu crié si fort ?",
+          "type": "interrogatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Combien coûte cette robe ?",
+          "type": "interrogatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Approchez-vous des singes.",
+          "type": "imperatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Range ta chambre.",
+          "type": "imperatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Ferme la porte.",
+          "type": "imperatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Prends ton manteau.",
+          "type": "imperatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Écoutez bien la consigne.",
+          "type": "imperatif",
+          "forme": "affirmative"
+        },
+        {
+          "phrase": "Je n’aime pas jouer dehors.",
+          "type": "declaratif",
+          "forme": "negative"
+        },
+        {
+          "phrase": "Elle ne discute pas avec son papa.",
+          "type": "declaratif",
+          "forme": "negative"
+        },
+        {
+          "phrase": "Mes amis ne viennent pas chez moi.",
+          "type": "declaratif",
+          "forme": "negative"
+        },
+        {
+          "phrase": "Je n’ai rien dans mon sac.",
+          "type": "declaratif",
+          "forme": "negative"
+        },
+        {
+          "phrase": "Je ne chante jamais trop fort.",
+          "type": "declaratif",
+          "forme": "negative"
+        },
+        {
+          "phrase": "Vous avez peur des singes !",
+          "type": "declaratif",
+          "forme": "exclamative"
+        },
+        {
+          "phrase": "Oui, je suis content !",
+          "type": "declaratif",
+          "forme": "exclamative"
+        },
+        {
+          "phrase": "Ma sœur fait un château de sable !",
+          "type": "declaratif",
+          "forme": "exclamative"
+        },
+        {
+          "phrase": "Vous n’avez pas peur des singes !",
+          "type": "declaratif",
+          "forme": "exclamativeNegative"
+        },
+        {
+          "phrase": "Non, je ne suis pas content !",
+          "type": "declaratif",
+          "forme": "exclamativeNegative"
+        },
+        {
+          "phrase": "Je n’ai plus de pain dans mon sac !",
+          "type": "declaratif",
+          "forme": "exclamativeNegative"
+        }
+      ],
+      "negations": [
+        {
+          "phrase": "Elle discute avec son papa.",
+          "reponse": "Elle ne discute pas avec son papa.",
+          "pieges": [
+            "Elle discute pas avec son papa.",
+            "Elle ne discute avec son papa."
+          ],
+          "aide": "pas"
+        },
+        {
+          "phrase": "Mes amis viennent chez moi.",
+          "reponse": "Mes amis ne viennent pas chez moi.",
+          "pieges": [
+            "Mes amis viennent pas chez moi.",
+            "Mes amis ne viennent chez moi."
+          ],
+          "aide": "pas"
+        },
+        {
+          "phrase": "Je chante trop fort.",
+          "reponse": "Je ne chante pas trop fort.",
+          "pieges": [
+            "Je chante pas trop fort.",
+            "Je ne chante trop fort."
+          ],
+          "aide": "pas"
+        },
+        {
+          "phrase": "Tu es arrivé tôt.",
+          "reponse": "Tu n’es pas arrivé tôt.",
+          "pieges": [
+            "Tu ne es pas arrivé tôt.",
+            "Tu es pas arrivé tôt."
+          ],
+          "aide": "voyelle"
+        },
+        {
+          "phrase": "J’ai compris la leçon.",
+          "reponse": "Je n’ai pas compris la leçon.",
+          "pieges": [
+            "Je ne ai pas compris la leçon.",
+            "J’ai pas compris la leçon."
+          ],
+          "aide": "voyelle"
+        },
+        {
+          "phrase": "J’aime jouer dehors.",
+          "reponse": "Je n’aime pas jouer dehors.",
+          "pieges": [
+            "Je ne aime pas jouer dehors.",
+            "J’aime pas jouer dehors."
+          ],
+          "aide": "voyelle"
+        },
+        {
+          "phrase": "Elle est en retard.",
+          "reponse": "Elle n’est pas en retard.",
+          "pieges": [
+            "Elle ne est pas en retard.",
+            "Elle est pas en retard."
+          ],
+          "aide": "voyelle"
+        },
+        {
+          "phrase": "Vous avez peur des singes.",
+          "reponse": "Vous n’avez pas peur des singes.",
+          "pieges": [
+            "Vous ne avez pas peur des singes.",
+            "Vous avez pas peur des singes."
+          ],
+          "aide": "voyelle"
+        },
+        {
+          "phrase": "Je chante encore trop fort.",
+          "reponse": "Je ne chante plus trop fort.",
+          "pieges": [
+            "Je ne chante jamais trop fort.",
+            "Je chante plus trop fort."
+          ],
+          "aide": "plus",
+          "palier": 3
+        },
+        {
+          "phrase": "Je chante toujours trop fort.",
+          "reponse": "Je ne chante jamais trop fort.",
+          "pieges": [
+            "Je ne chante plus trop fort.",
+            "Je chante jamais trop fort."
+          ],
+          "aide": "jamais",
+          "palier": 3
+        },
+        {
+          "phrase": "J’ai quelque chose dans mon sac.",
+          "reponse": "Je n’ai rien dans mon sac.",
+          "pieges": [
+            "Je ne ai rien dans mon sac.",
+            "Je n’ai pas quelque chose dans mon sac."
+          ],
+          "aide": "rien",
+          "palier": 3
+        },
+        {
+          "phrase": "J’ai encore du pain dans mon sac.",
+          "reponse": "Je n’ai plus de pain dans mon sac.",
+          "pieges": [
+            "Je n’ai jamais de pain dans mon sac.",
+            "Je ne ai plus de pain dans mon sac."
+          ],
+          "aide": "plus",
+          "palier": 3
+        },
+        {
+          "phrase": "J’ai toujours du pain dans mon sac.",
+          "reponse": "Je n’ai jamais de pain dans mon sac.",
+          "pieges": [
+            "Je n’ai plus de pain dans mon sac.",
+            "Je ne ai jamais de pain dans mon sac."
+          ],
+          "aide": "jamais",
+          "palier": 3
+        },
+        {
+          "phrase": "Je mange tout.",
+          "reponse": "Je ne mange rien.",
+          "pieges": [
+            "Je mange rien.",
+            "Je ne mange jamais."
+          ],
+          "aide": "rien",
+          "palier": 3
+        }
+      ]
+    }
   }
 }
