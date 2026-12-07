@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLONNES, conversion, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, STANDS_ESSAI } from './stands-essai.ts';
+import { COLONNES, conversion, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, REVISION_CORPS, revisionDuCorps, STANDS_ESSAI } from './stands-essai.ts';
 
 describe('les essais de stands', () => {
   it('écrit les nombres en lettres', () => {
@@ -235,5 +235,36 @@ describe('les devoirs du 7 décembre : la règle (M61) et remplacer un groupe (M
         expect(q.choix).toContain(q.reponse);
         expect(q.choix).toHaveLength(3);
       }
+  });
+});
+
+describe('les angles (M42, M43)', () => {
+  const formes = STANDS_ESSAI.find((x) => x.id === 'formes')!;
+  it('aigu, droit ou obtus, selon l’écartement ; plus proche de l’angle droit au palier 3', () => {
+    for (const niveau of [1, 2, 3]) {
+      for (let i = 0; i < 200; i++) {
+        const q = formes.sortes.angle!(Math.random, 0, niveau);
+        if (q.visuel?.sorte !== 'angle' || q.visuel.sommet) continue;
+        const d = q.visuel.degres;
+        expect(q.reponse).toBe(d === 90 ? 'un angle droit' : d < 90 ? 'un angle aigu' : 'un angle obtus');
+        expect(Math.abs(d - 90) === 0 || Math.abs(d - 90) >= (niveau === 3 ? 18 : niveau === 2 ? 25 : 45)).toBe(true);
+        if (niveau === 1) expect(q.visuel.tourne).toBe(0);
+      }
+    }
+  });
+});
+
+describe('la révision complète du corps', () => {
+  it('toute la leçon, chaque question une fois', () => {
+    const qs = revisionDuCorps(Math.random);
+    expect(qs).toHaveLength(REVISION_CORPS);
+    const competences = qs.map((q) => q.competence);
+    for (const a of ['epaule', 'coude', 'poignet', 'hanche', 'genou', 'cheville']) {
+      expect(competences).toContain(`corps.placer.${a}`);
+      expect(competences).toContain(`corps.nommer.${a}`);
+    }
+    for (const m of ['flexion', 'extension', 'biceps', 'triceps']) expect(competences).toContain(`corps.muscle.${m}`);
+    expect(competences.filter((c) => c === 'corps.definition.types')).toHaveLength(3);
+    expect(new Set(qs.map((q) => q.enonce + q.competence)).size).toBe(REVISION_CORPS);
   });
 });

@@ -21,7 +21,9 @@ export type Visuel =
   | { sorte: 'silhouette'; marque?: string }
   | { sorte: 'carte'; marque?: string; zone?: number }
   | { sorte: 'bras'; flexion: boolean }
-  | { sorte: 'regle'; mm: number };
+  | { sorte: 'regle'; mm: number }
+  /** Un angle (en degrés), un peu tourné parfois ; sommet : son sommet marqué d'un point. */
+  | { sorte: 'angle'; degres: number; tourne: number; sommet?: boolean };
 /** Des figures qui ne sont pas des polygones (lignes courbes). */
 export type AutreFigure = 'coeur' | 'arche';
 
@@ -594,7 +596,7 @@ export const formes: StandEssai = atelier({
   brouillon: false,
   // Les leçons M38 à M41 : décrire une figure (polygone, côtés, angles droits, côtés égaux), et
   // la droite, le segment, le milieu. Le nom des figures revient quand on insiste dessus.
-  melange: ['polygone', 'cotes', 'anglesDroits', 'cotesEgaux', 'milieu', 'droiteSegment'],
+  melange: ['polygone', 'cotes', 'angle', 'anglesDroits', 'cotesEgaux', 'milieu', 'droiteSegment', 'angle'],
   sortes: {
     // Est-ce un polygone ? (une figure fermée formée de plusieurs segments)
     polygone(hasard, _rang, niveau) {
@@ -654,6 +656,29 @@ export const formes: StandEssai = atelier({
         visuel: { sorte: 'segment', droite, points: droite ? [] : ['A', 'B'] },
         detail: droite ? 'droite' : 'segment',
       };
+    },
+    // Les angles (leçons M42 et M43) : aigu, droit ou obtus ? Plus le palier monte, plus l'angle
+    // est proche de l'angle droit et tourné ; au palier 3, aussi l'équerre et le sommet.
+    angle(hasard, _rang, niveau) {
+      if (niveau >= 3 && hasard() < 0.4) {
+        if (hasard() < 0.5)
+          return { type: 'choix', enonce: T.formes.outil, choix: melanger(hasard, [T.formes.equerre, T.formes.regle, T.formes.crayon]), reponse: T.formes.equerre, aide: T.formes.aideOutil, detail: 'outil' };
+        return {
+          type: 'choix',
+          enonce: T.formes.sommet,
+          choix: melanger(hasard, [T.formes.leSommet, T.formes.leMilieu, T.formes.leSegment]),
+          reponse: T.formes.leSommet,
+          aide: T.formes.aideSommet,
+          visuel: { sorte: 'angle', degres: entier(hasard, 40, 130), tourne: 0, sommet: true },
+          detail: 'sommet',
+        };
+      }
+      const sorte = parmi(hasard, ['aigu', 'droit', 'obtus'] as const);
+      const [aigu, obtus] = niveau <= 1 ? [[25, 45], [135, 155]] : niveau === 2 ? [[40, 65], [115, 140]] : [[55, 72], [108, 125]];
+      const degres = sorte === 'droit' ? 90 : sorte === 'aigu' ? entier(hasard, aigu![0]!, aigu![1]!) : entier(hasard, obtus![0]!, obtus![1]!);
+      const tourne = niveau <= 1 || hasard() < 0.4 ? 0 : entier(hasard, -40, 40);
+      const aide = { aigu: T.formes.aideAigu, droit: T.formes.aideDroit, obtus: T.formes.aideObtus }[sorte];
+      return { type: 'choix', enonce: T.formes.angle, choix: [T.formes.aigu, T.formes.droit, T.formes.obtus], reponse: T.formes[sorte], aide, visuel: { sorte: 'angle', degres, tourne }, detail: sorte };
     },
     nom: (hasard, _rang, niveau) => questionForme(hasard, 'nom', niveau),
     cotes: (hasard, _rang, niveau) => questionForme(hasard, 'cotes', niveau),
@@ -806,6 +831,23 @@ export const corps: StandEssai = atelier({
     },
   },
 });
+
+/** La révision complète du corps, avant une évaluation : chaque articulation à toucher et à
+ *  nommer (avec les pièges d'orthographe), chaque définition, chaque type d'articulation, la
+ *  flexion, l'extension, le biceps et le triceps ; une fois chacun, dans le désordre. */
+export function revisionDuCorps(hasard: Hasard): Question[] {
+  const vues = new Map<string, Question>();
+  const sortes = ['placer', 'nommer', 'muscle', 'definition'];
+  for (let i = 0; i < 4000 && vues.size < REVISION_CORPS; i++) {
+    const s = sortes[i % sortes.length]!;
+    const { detail, ...q } = corps.sortes[s]!(hasard, 1, 3);
+    const cle = `${s}.${detail}${detail === 'types' ? `.${q.enonce}` : ''}`;
+    if (!vues.has(cle)) vues.set(cle, { ...q, competence: ['corps', s, ...(detail ? [detail] : [])].join('.'), palier: 3 } as Question);
+  }
+  return melanger(hasard, [...vues.values()]);
+}
+/** 6 articulations à toucher, 6 à nommer, 6 définitions, 3 types d'articulation, 4 sur le bras. */
+export const REVISION_CORPS = 25;
 
 // --- Les villes de France et l'agglomération (leçon de géographie) -----------------------------
 

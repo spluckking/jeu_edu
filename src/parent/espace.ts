@@ -29,8 +29,9 @@ export interface OptionsEspace {
   /** Remplace toute la sauvegarde par celle d'un fichier, puis relance le jeu. */
   remplacer(s: Sauvegarde): Promise<void>;
   /** Les réglages de la ville (mots de la semaine, photos, statistiques…) : un bouton chacun.
-   *  S'il rend une promesse, l'espace parent se cache pendant le réglage et revient à sa fermeture. */
-  ville?: Array<{ titre: string; ouvrir(): void | Promise<unknown> }>;
+   *  S'il rend une promesse, l'espace parent se cache pendant le réglage et revient à sa fermeture.
+   *  pourEnfant : une séance pour l'enfant ; l'espace parent se ferme avant (il ne revient pas). */
+  ville?: Array<{ titre: string; ouvrir(): void | Promise<unknown>; pourEnfant?: boolean }>;
   /** L'état de la ville, pour la copie de secours (absent : la copie ne contient que les stands). */
   etatVille?: { lire(): unknown; remplacer(brut: unknown): Promise<void> };
 }
@@ -418,6 +419,11 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
     b.addEventListener('click', async () => {
       // Un réglage qui rend une promesse a sa propre fenêtre : l'espace parent se cache jusqu'à sa
       // fermeture. Les autres (la galerie de la tablette) s'ouvrent par-dessus.
+      if (v.pourEnfant) {
+        fermer();
+        void v.ouvrir();
+        return;
+      }
       const fini = v.ouvrir();
       if (!fini) return;
       cacher(true);

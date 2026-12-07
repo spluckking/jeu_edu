@@ -106,6 +106,32 @@ function dessinSegment(droite: boolean, points: string[]): SVGSVGElement {
   return s;
 }
 
+/** Un angle : deux demi-droites depuis le sommet, et un arc pour montrer l'écartement. */
+export function dessinAngle(degres: number, tourne: number, sommet = false): SVGSVGElement {
+  const L = 170;
+  const t = (tourne * Math.PI) / 180;
+  const d = (degres * Math.PI) / 180;
+  // En SVG, y descend : l'angle s'ouvre vers le haut (angle décroissant).
+  const bout = (a: number, r: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)];
+  const [x1, y1] = bout(t, L);
+  const [x2, y2] = bout(t - d, L);
+  const [a1x, a1y] = bout(t, 34);
+  const [a2x, a2y] = bout(t - d, 34);
+  const xs = [0, x1, x2];
+  const ys = [0, y1, y2];
+  const m = 24;
+  const x0 = Math.min(...xs) - m;
+  const y0 = Math.min(...ys) - m;
+  const s = svg('svg', { viewBox: `${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs) + m - x0).toFixed(1)} ${(Math.max(...ys) + m - y0).toFixed(1)}`, class: 'essai-segment essai-angle' });
+  s.append(
+    svg('path', { d: `M${a1x.toFixed(1)} ${a1y.toFixed(1)} A34 34 0 0 0 ${a2x.toFixed(1)} ${a2y.toFixed(1)}`, class: 'arc' }),
+    svg('line', { x1: 0, y1: 0, x2: x1.toFixed(1), y2: y1.toFixed(1), class: 'trait' }),
+    svg('line', { x1: 0, y1: 0, x2: x2.toFixed(1), y2: y2.toFixed(1), class: 'trait' }),
+  );
+  if (sommet) s.append(svg('circle', { cx: 0, cy: 0, r: 7, class: 'sommet' }));
+  return s;
+}
+
 /** Les articulations de la silhouette, comme sur la leçon (g : à gauche du dessin). */
 const POINTS_SILHOUETTE: Record<string, [number, number]> = {
   'epaule-g': [74, 64], 'epaule-d': [126, 64],
@@ -216,6 +242,7 @@ function visuel(v: Visuel): SVGSVGElement | HTMLElement {
   if (v.sorte === 'carte') return dessinCarte(v.marque);
   if (v.sorte === 'regle') return dessinRegle(v.mm);
   if (v.sorte === 'segment') return dessinSegment(v.droite, v.points);
+  if (v.sorte === 'angle') return dessinAngle(v.degres, v.tourne, v.sommet);
   if (v.sorte === 'silhouette') return dessinSilhouette(v.marque);
   if (v.sorte === 'bras') return dessinBras(v.flexion);
   if (v.sorte === 'parts') {
@@ -460,6 +487,9 @@ export interface PartieAtelier {
   noter(q: Question, r: ResultatQuestion): void;
   /** Le texte du bouton de sortie. */
   sortie: string;
+  /** Des questions déjà choisies (une révision complète) : chacune ratée du premier coup revient
+   *  une fois, à la fin. */
+  questions?: Question[];
 }
 
 /** Une partie d'atelier de n questions, puis le bilan ; se résout avec le nombre de questions
@@ -472,7 +502,8 @@ export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieA
   let trouves = 0;
   let quitter = (): void => {};
   const sortie = new Promise<null>((ok) => (quitter = () => ok(null)));
-  const qs = stand.questions(Math.random, p.n, p.focus, p.niveau);
+  const qs = p.questions ? [...p.questions] : stand.questions(Math.random, p.n, p.focus, p.niveau);
+  const reprises = new Set<Question>();
   // Une réponse au hasard ne compte pas : une question de plus (au plus p.n de plus).
   let ajoutees = 0;
   for (const [i, q] of qs.entries()) {
@@ -491,7 +522,12 @@ export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieA
       return trouves;
     }
     p.noter(q, r);
-    if (r.auHasard && ajoutees < p.n) {
+    if (p.questions) {
+      if (!r.premierCoup && !reprises.has(q)) {
+        reprises.add(q);
+        qs.push(q);
+      }
+    } else if (r.auHasard && ajoutees < p.n) {
       ajoutees++;
       qs.push(...stand.questions(Math.random, 1, p.focus, p.niveau));
     }
