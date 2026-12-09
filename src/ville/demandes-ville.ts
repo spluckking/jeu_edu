@@ -17,6 +17,7 @@ import { aider } from './projets.ts';
 import { bouton, carte, creer, icone, majuscule, piece, remplir, texteALire } from './interface.ts';
 import type { EtatVille } from './etat.ts';
 import { brouillonDisponible } from './brouillon.ts';
+import { boutonGardien } from './gardien.ts';
 
 export interface ContexteDemandes {
   etat(): EtatVille;
@@ -124,6 +125,13 @@ export function majSeance(): void {
     creer('span', `seance-etape${mots ? ' faite' : ''}`, `${T.seanceMots} ${mots ? '✓' : ''}`),
     creer('span', `seance-etape${faites === d.ids.length ? ' faite' : ''}`, `${T.seanceDemandes} ${faites}/${d.ids.length}`),
   );
+  // Séance finie et appli gardienne réglée : de quoi ouvrir ses applis, jusqu'au soir.
+  if (seanceFinie(mots, d)) {
+    const p = pastille;
+    void boutonGardien(jour, 'seance-etape faite').then((a) => {
+      if (a && p.isConnected && !p.querySelector('.lien-gardien')) p.append(a);
+    });
+  }
 }
 
 function ouvrir(c: ContexteDemandes): HTMLElement {
@@ -236,7 +244,8 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   const choix = lotsProposes(meubles.meubles.map((m) => m.id), e.meubles);
   if (!choix.length) {
     c.changer({ ...e, lotChoisi: jour });
-    await carte(f, T.seance, T.toutGagne, ['Super !']);
+    const gardien = await boutonGardien(jour);
+    await carte(f, T.seance, T.toutGagne, ['Super !'], gardien ? [gardien] : []);
     return;
   }
   const id = await new Promise<string>((ok) => {
@@ -257,7 +266,8 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   c.changer({ ...c.etat(), lotChoisi: jour, meubles: [...c.etat().meubles, id] });
   c.poserMeuble(id);
   const m = meubles.meubles.find((x) => x.id === id);
-  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, '')]);
+  const gardien = await boutonGardien(jour);
+  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, ''), ...(gardien ? [gardien] : [])]);
 }
 
 /**

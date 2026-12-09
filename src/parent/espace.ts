@@ -1,6 +1,6 @@
 // L'espace parent : derrière un appui long puis un code. Progression, éléments fragiles,
 // résumé du dernier rêve, textes à valider, ajout rapide d'une liste, stands à éteindre,
-// réglages et clé du dépôt privé.
+// réglages, clé du dépôt privé et code de l'appli gardienne.
 
 import type { Semaine } from '../histoire/feuilleton.ts';
 import { FORAINS, METIERS, nettoyerPrenom, PROPOSITIONS } from '../histoire/lecture.ts';
@@ -8,6 +8,7 @@ import type { IdStand } from '../scene/fete.ts';
 import { ajouterJours, type Jour } from '../memoire/jours.ts';
 import { semaineDe } from '../recompenses/recompenses.ts';
 import { DEPOT_VALIDE, ecrireAcces, lireAcces } from '../reve/synchro.ts';
+import { cleLisible, cleValide, ecrireCleGardien, lireCleGardien, normaliserCle } from '../ville/gardien.ts';
 import { exporterSauvegarde, importerSauvegarde, type Import } from '../sauvegarde/export.ts';
 import type { Sauvegarde } from '../sauvegarde/format.ts';
 import { bilanDepuis, elementsFragiles, lisible, minutesParJour } from './bilan.ts';
@@ -344,6 +345,36 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
   const boutonsDepot = el('div', 'lecture-boutons');
   boutonsDepot.append(enregistrer, echanger, oublier);
 
+  // Code de l'appli gardienne : il permet au jeu de signer « séance du jour finie ».
+  const codeGardien = el('input', 'parent-champ');
+  codeGardien.placeholder = lireCleGardien() ? 'Code enregistré (laisser vide pour le garder)' : 'XXXX-XXXX-XXXX-XXXX';
+  codeGardien.autocomplete = 'off';
+  codeGardien.autocapitalize = 'characters';
+  const etatGardien = el('p', 'lecture-texte', lireCleGardien() ? 'Code enregistré : le bouton « Ouvrir mes applis » apparaît quand la séance du jour est finie.' : 'Aucun code : le jeu n’affiche pas de bouton vers l’appli gardienne.');
+  const enregistrerGardien = el('button', 'bouton-secondaire', 'Enregistrer');
+  const oublierGardien = el('button', 'bouton-secondaire', 'Oublier le code');
+  enregistrerGardien.addEventListener('click', () => {
+    const c = normaliserCle(codeGardien.value);
+    if (!cleValide(c)) {
+      etatGardien.textContent = 'Le code doit avoir 16 caractères (lettres et chiffres), comme dans les réglages du gardien.';
+      return;
+    }
+    if (!ecrireCleGardien(c)) {
+      etatGardien.textContent = 'La tablette n’a pas pu garder le code (mémoire du navigateur pleine ou bloquée).';
+      return;
+    }
+    codeGardien.value = '';
+    codeGardien.placeholder = 'Code enregistré (laisser vide pour le garder)';
+    etatGardien.textContent = `Code ${cleLisible(c)} enregistré sur cette tablette.`;
+  });
+  oublierGardien.addEventListener('click', () => {
+    ecrireCleGardien(null);
+    codeGardien.placeholder = 'XXXX-XXXX-XXXX-XXXX';
+    etatGardien.textContent = 'Code oublié : plus de bouton vers l’appli gardienne.';
+  });
+  const boutonsGardien = el('div', 'lecture-boutons');
+  boutonsGardien.append(enregistrerGardien, oublierGardien);
+
   // Copie de secours : télécharger la sauvegarde, ou la recharger depuis un fichier.
   const exporter = el('button', 'bouton-principal', 'Exporter la sauvegarde');
   const importer = el('button', 'bouton-secondaire', 'Importer une sauvegarde');
@@ -468,11 +499,18 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
       etat,
     ),
     section(
+      'Appli gardienne',
+      el('p', 'lecture-texte', 'Recopie ici le code affiché dans les réglages parent de l’appli gardienne. Il reste sur cette tablette et n’est pas dans la copie de secours.'),
+      codeGardien,
+      boutonsGardien,
+      etatGardien,
+    ),
+    section(
       'Copie de secours',
       el(
         'p',
         'lecture-texte',
-        'Avant de vider le cache ou de changer de tablette, exporte la sauvegarde : tickets, lots, progression, prénoms et réglages. La clé du dépôt privé n’est pas dans le fichier.',
+        'Avant de vider le cache ou de changer de tablette, exporte la sauvegarde : tickets, lots, progression, prénoms et réglages. La clé du dépôt privé et le code du gardien ne sont pas dans le fichier.',
       ),
       boutonsSecours,
       fichier,

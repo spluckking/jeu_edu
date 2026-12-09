@@ -187,3 +187,17 @@ _Avoid_ : admin, enseignant
 **Espace parent** :
 La partie du jeu réservée au parent, derrière une porte que l'enfant ne franchit pas.
 _Avoid_ : menu parent, réglages, admin
+
+### La tablette
+
+**Appli gardienne** :
+L'appli Android installée à côté du jeu et de Family Link, qui fait attendre les autres applis de la tablette selon les réglages du parent. Une appli peut s'ouvrir à certaines heures, sur demande avec le code du parent, ou jusqu'au soir quand la séance du jour est finie ; le jeu, lui, n'attend jamais.
+_Avoid_ : contrôle parental, blocage, punition, verrou
+
+**Écran d'attente** :
+Ce que l'appli gardienne montre quand une appli n'est pas encore permise : il dit gentiment quand et comment elle s'ouvrira, sans gronder.
+_Avoid_ : écran de blocage, interdiction
+
+**Code du gardien** :
+Le code de 16 caractères créé par l'appli gardienne et recopié par le parent dans l'espace parent : le jeu s'en sert pour prouver que la séance du jour est finie. Il reste sur la tablette, jamais dans le dépôt ni dans la copie de secours.
+_Avoid_ : mot de passe, clé API, jeton

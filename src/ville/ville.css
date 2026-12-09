@@ -550,6 +550,15 @@ button.produit {
   font-weight: 700;
 }
 
+/* « Ouvrir mes applis » : un lien vers l'appli gardienne, habillé comme un bouton. */
+a.lien-gardien {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
 /* Ce qu'on va donner à l'habitant. */
 .plateau {
   min-height: 120px;
