@@ -95,6 +95,13 @@ class ReglesTest {
         }
     }
 
+    @Test fun lesParametresRestentProtegesMemeCommeAccueil() {
+        // Xiaomi : com.android.settings répond aussi à « accueil ».
+        val v = Regles.decider("com.android.settings", null, Etat(), le(10), jamais + "com.android.settings")
+        assertFalse(v.ouverte)
+        assertEquals(Pourquoi.PROTEGEE, v.pourquoi)
+    }
+
     @Test fun toutDebloquerEtSuspendre() {
         val bloquee = Regle(setOf(Mode.TOUJOURS_BLOQUEE))
         assertTrue(ouverte("a", bloquee, Etat(toutDebloqueJusqua = ms(le(11))), le(10, 59)))

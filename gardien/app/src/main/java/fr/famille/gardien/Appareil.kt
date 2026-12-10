@@ -66,7 +66,8 @@ object Appareil {
         c.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList?.forEach { s += it.packageName }
         runCatching { c.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()?.let { s += it }
         s += paquetsDuJeu(c)
-        return s
+        // Sur Xiaomi, les Paramètres ont un écran d'accueil de secours : ils restent protégés.
+        return s - Regles.PROTEGEES
     }
 
     fun estSysteme(c: Context, paquet: String): Boolean = runCatching {

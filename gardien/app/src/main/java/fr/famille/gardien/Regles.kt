@@ -54,7 +54,8 @@ object Regles {
 
     fun decider(paquet: String, regle: Regle?, etat: Etat, maintenant: ZonedDateTime, jamaisBloquees: Set<String>): Verdict {
         val t = maintenant.toInstant().toEpochMilli()
-        if (paquet in jamaisBloquees) return Verdict(true, Pourquoi.JAMAIS_BLOQUEE)
+        // Les Paramètres passent avant : sur Xiaomi, ils se déclarent aussi comme écran d'accueil.
+        if (paquet in jamaisBloquees && paquet !in PROTEGEES) return Verdict(true, Pourquoi.JAMAIS_BLOQUEE)
         if (etat.suspendu) return Verdict(true, Pourquoi.SUSPENDU)
         if (t < etat.parentJusqua) return Verdict(true, Pourquoi.SESSION_PARENT)
         if (t < (etat.demandes[paquet] ?: 0)) return Verdict(true, Pourquoi.DEMANDE_ACCORDEE)
