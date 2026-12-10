@@ -34,8 +34,9 @@ L'APK est aussi construit par GitHub Actions (workflow « Gardien », artefact `
 
 1. Ouvrir l'appli **Gardien** sur la tablette et choisir un **code parent** (4 à 8 chiffres). Il est demandé pour tout réglage, pour ouvrir le Play Store ou les Paramètres, et pour désactiver le gardien.
 2. Dans les réglages parent, toucher **Ouvrir les réglages d'accessibilité**, puis : Applications téléchargées (ou « Services installés ») → **Gardien** → activer → Autoriser. Revenir au gardien : la ligne doit dire « Service d'accessibilité actif ».
-3. Toucher **Activer la protection**, puis **Activer cette application d'administration**. Le gardien ne peut plus être désinstallé sans passer par ses réglages.
-4. Sur HyperOS, pour que le gardien ne soit pas arrêté en arrière-plan : Paramètres → Applications → Gardien → **Économiseur de batterie : Aucune restriction**, et **Démarrage automatique** activé. Si l'écran d'attente ne s'affiche pas (l'appli bloquée revient juste à l'accueil), autoriser aussi **Afficher les fenêtres pop-up en arrière-plan** (Autorisations → Autres autorisations).
+3. Toucher **Autoriser l'accès aux données d'utilisation**, puis activer Gardien dans la liste. Sans cela, une appli forcée très vite peut parfois rester ouverte : Android oublie alors de prévenir le service d'accessibilité.
+4. Toucher **Activer la protection**, puis **Activer cette application d'administration**. Le gardien ne peut plus être désinstallé sans passer par ses réglages.
+5. Sur HyperOS, pour que le gardien ne soit pas arrêté en arrière-plan : Paramètres → Applications → Gardien → **Économiseur de batterie : Aucune restriction**, et **Démarrage automatique** activé. Si l'écran d'attente ne s'affiche pas (l'appli bloquée revient juste à l'accueil), autoriser aussi **Afficher les fenêtres pop-up en arrière-plan** (Autorisations → Autres autorisations).
 
 Tant que les réglages parent sont ouverts, la tablette est entièrement débloquée (Paramètres compris), pendant 15 minutes au plus. **Fermer les réglages** referme tout.
 
@@ -82,7 +83,7 @@ node scripts\code-du-jour.mjs C:\chemin\vers\cle.txt 2026-12-10
 À vérifier dans les réglages du gardien :
 
 - **« Le gardien a été arrêté »** : sur Xiaomi, vider les applis récentes ou forcer l'arrêt tue le gardien, et Android ne relance pas son service tout seul. Le gardien ne se montre plus dans les applis récentes pour l'éviter. Pour le relancer : réglages d'accessibilité → Gardien → désactiver puis réactiver (ou réinstaller l'APK depuis le PC).
-- **« Service d'accessibilité inactif »** : le service a été coupé ou arrêté par le système. Le réactiver (étape 2 du premier lancement), puis vérifier l'économiseur de batterie (étape 4). Si cela revient souvent, demander à Family Link de verrouiller les Paramètres.
+- **« Service d'accessibilité inactif »** : le service a été coupé ou arrêté par le système. Le réactiver (étape 2 du premier lancement), puis vérifier l'économiseur de batterie (étape 5). Si cela revient souvent, demander à Family Link de verrouiller les Paramètres.
 - **Une appli s'ouvre alors qu'elle devrait attendre** : vérifier ses cases et son horaire, vérifier que « Tout débloquer » et « Suspendre » sont arrêtés, et que l'heure de la tablette est juste (l'enfant ne peut pas la changer sans les Paramètres).
 - **Le code parent a été vu** : Code parent → Changer le code parent.
 - **Le code du jeu a été recopié ailleurs** : Code pour le jeu → Nouveau code, puis le recopier dans le jeu.

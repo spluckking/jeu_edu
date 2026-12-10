@@ -8,6 +8,12 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- Savoir quelle appli est vraiment devant, même quand Android oublie de prévenir le service
+         d'accessibilité (accordé par le parent : « Accès aux données d'utilisation »). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <application
         android:allowBackup="false"
         android:icon="@drawable/icone"

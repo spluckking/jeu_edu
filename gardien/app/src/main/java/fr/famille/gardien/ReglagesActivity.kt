@@ -115,6 +115,11 @@ class ReglagesActivity : Activity() {
         if (!service) p.addView(bouton("Ouvrir les réglages d’accessibilité", Ui.ORANGE, 20f) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
+        val utilisation = Appareil.accesUtilisation(this)
+        p.addView(texte(if (utilisation) "✓ Accès aux données d’utilisation : le gardien voit toujours quelle appli est devant." else "✗ Accès aux données d’utilisation refusé : une appli peut parfois passer entre les mailles.", 20f, false))
+        if (!utilisation) p.addView(bouton("Autoriser l’accès aux données d’utilisation", Ui.ORANGE, 20f) {
+            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        })
         val admin = Appareil.adminActif(this)
         p.addView(texte(if (admin) "✓ Protection contre la désinstallation active." else "✗ Protection contre la désinstallation inactive.", 20f, false))
         p.addView(bouton(if (admin) "Retirer la protection (pour désinstaller)" else "Activer la protection", if (admin) Ui.GRIS else Ui.ORANGE, 20f) {

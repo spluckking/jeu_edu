@@ -8,7 +8,11 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
+import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.os.Process
 
 /** Ce que le gardien apprend de la tablette : applis installées, accueil, jeu, état du service. */
 object Appareil {
@@ -83,6 +87,26 @@ object Appareil {
 
     /** Activé et vraiment en marche. Après un arrêt forcé, Android le laisse activé sans le relancer. */
     fun serviceActif(c: Context): Boolean = serviceActive(c) && GardienService.enMarche
+
+    /** Le parent a accordé « Accès aux données d'utilisation ». */
+    fun accesUtilisation(c: Context): Boolean {
+        val ops = c.getSystemService(AppOpsManager::class.java)
+        return ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.packageName) == AppOpsManager.MODE_ALLOWED
+    }
+
+    /** L'appli dont une activité est passée devant en dernier (5 dernières minutes), ou null. */
+    fun premierPlanReel(c: Context): String? {
+        if (!accesUtilisation(c)) return null
+        val maintenant = System.currentTimeMillis()
+        val evenements = c.getSystemService(UsageStatsManager::class.java).queryEvents(maintenant - 300_000, maintenant)
+        val e = UsageEvents.Event()
+        var dernier: String? = null
+        while (evenements.hasNextEvent()) {
+            evenements.getNextEvent(e)
+            if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) dernier = e.packageName
+        }
+        return dernier
+    }
 
     fun adminActif(c: Context): Boolean =
         c.getSystemService(DevicePolicyManager::class.java).isAdminActive(ComponentName(c, AdminRecepteur::class.java))
