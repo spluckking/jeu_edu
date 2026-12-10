@@ -82,9 +82,18 @@ class GardienService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         Log.i(TAG, "bloquée : $paquet (${v.pourquoi})")
         premierPlan = packageName
         performGlobalAction(GLOBAL_ACTION_HOME)
+        // Le retour à l'accueil arrive un peu plus tard (touche simulée) : sinon l'accueil
+        // passerait par-dessus l'écran d'attente.
+        main.removeCallbacks(afficherAttente)
+        attente = paquet
+        main.postDelayed(afficherAttente, 500)
+    }
+
+    private var attente = ""
+    private val afficherAttente = Runnable {
         startActivity(
             Intent(this, BlocageActivity::class.java)
-                .putExtra(BlocageActivity.PAQUET, paquet)
+                .putExtra(BlocageActivity.PAQUET, attente)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
     }
