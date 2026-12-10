@@ -81,6 +81,7 @@ node scripts\code-du-jour.mjs C:\chemin\vers\cle.txt 2026-12-10
 
 À vérifier dans les réglages du gardien :
 
+- **« Le gardien a été arrêté »** : sur Xiaomi, vider les applis récentes ou forcer l'arrêt tue le gardien, et Android ne relance pas son service tout seul. Le gardien ne se montre plus dans les applis récentes pour l'éviter. Pour le relancer : réglages d'accessibilité → Gardien → désactiver puis réactiver (ou réinstaller l'APK depuis le PC).
 - **« Service d'accessibilité inactif »** : le service a été coupé ou arrêté par le système. Le réactiver (étape 2 du premier lancement), puis vérifier l'économiseur de batterie (étape 4). Si cela revient souvent, demander à Family Link de verrouiller les Paramètres.
 - **Une appli s'ouvre alors qu'elle devrait attendre** : vérifier ses cases et son horaire, vérifier que « Tout débloquer » et « Suspendre » sont arrêtés, et que l'heure de la tablette est juste (l'enfant ne peut pas la changer sans les Paramètres).
 - **Le code parent a été vu** : Code parent → Changer le code parent.

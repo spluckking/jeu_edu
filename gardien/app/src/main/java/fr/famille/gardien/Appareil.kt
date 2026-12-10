@@ -74,11 +74,15 @@ object Appareil {
         (c.packageManager.getApplicationInfo(paquet, 0).flags and ApplicationInfo.FLAG_SYSTEM) != 0
     }.getOrDefault(false)
 
-    fun serviceActif(c: Context): Boolean {
+    /** Activé dans les réglages d'accessibilité (il peut l'être sans tourner : voir enMarche). */
+    fun serviceActive(c: Context): Boolean {
         val actifs = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
         val moi = ComponentName(c, GardienService::class.java)
         return actifs.split(':').any { ComponentName.unflattenFromString(it) == moi }
     }
+
+    /** Activé et vraiment en marche. Après un arrêt forcé, Android le laisse activé sans le relancer. */
+    fun serviceActif(c: Context): Boolean = serviceActive(c) && GardienService.enMarche
 
     fun adminActif(c: Context): Boolean =
         c.getSystemService(DevicePolicyManager::class.java).isAdminActive(ComponentName(c, AdminRecepteur::class.java))

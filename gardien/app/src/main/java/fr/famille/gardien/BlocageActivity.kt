@@ -129,12 +129,12 @@ class BlocageActivity : Activity() {
 
     private fun ouvrirLAppli() {
         packageManager.getLaunchIntentForPackage(paquet)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        finish()
+        finishAndRemoveTask()
     }
 
     private fun versLAccueil() {
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        finish()
+        finishAndRemoveTask()
     }
 
     /** Les textes que l'enfant lit (à valider par le parent, voir A_VALIDER.md). */

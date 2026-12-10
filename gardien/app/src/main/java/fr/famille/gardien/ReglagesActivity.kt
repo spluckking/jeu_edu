@@ -91,7 +91,7 @@ class ReglagesActivity : Activity() {
     private fun fermer() {
         stockage.changerEtat { it.copy(parentJusqua = 0) }
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        finish()
+        finishAndRemoveTask()
     }
 
     private fun heure(ms: Long) = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(ms))
@@ -107,7 +107,11 @@ class ReglagesActivity : Activity() {
         // État du gardien.
         p.addView(titre("Le gardien", 26f))
         val service = Appareil.serviceActif(this)
-        p.addView(texte(if (service) "✓ Service d’accessibilité actif : le gardien surveille." else "✗ Service d’accessibilité inactif : rien n’est bloqué.", 20f, false))
+        p.addView(texte(when {
+            service -> "✓ Service d’accessibilité actif : le gardien surveille."
+            Appareil.serviceActive(this) -> "✗ Le gardien a été arrêté (applis récentes vidées, ou arrêt forcé) : rien n’est bloqué. Dans les réglages d’accessibilité, désactivez puis réactivez Gardien."
+            else -> "✗ Service d’accessibilité inactif : rien n’est bloqué."
+        }, 20f, false))
         if (!service) p.addView(bouton("Ouvrir les réglages d’accessibilité", Ui.ORANGE, 20f) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })

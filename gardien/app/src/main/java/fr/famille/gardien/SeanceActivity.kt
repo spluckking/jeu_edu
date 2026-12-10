@@ -45,7 +45,7 @@ class SeanceActivity : Activity() {
         }
         p.addView(bouton(T.ok, Ui.VERT) {
             startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            finish()
+            finishAndRemoveTask()
         })
     }
 

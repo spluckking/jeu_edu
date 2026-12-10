@@ -35,6 +35,7 @@ class GardienService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     override fun onServiceConnected() {
+        enMarche = true
         stockage = Stockage(this)
         recharger()
         stockage.prefs.registerOnSharedPreferenceChangeListener(this)
@@ -43,6 +44,7 @@ class GardienService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     }
 
     override fun onDestroy() {
+        enMarche = false
         main.removeCallbacks(tic)
         if (::stockage.isInitialized) stockage.prefs.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroy()
@@ -102,5 +104,8 @@ class GardienService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     companion object {
         const val TAG = "Gardien"
+
+        /** Vrai seulement si le service tourne vraiment dans ce processus (pas seulement activé). */
+        @Volatile var enMarche = false
     }
 }

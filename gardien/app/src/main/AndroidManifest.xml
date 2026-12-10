@@ -15,9 +15,11 @@
         android:supportsRtl="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <!-- Les réglages parent : l'icône sur l'accueil. -->
+        <!-- Les réglages parent : l'icône sur l'accueil. Jamais dans les applis récentes : sur
+             Xiaomi, balayer sa carte (ou « tout fermer ») tue le gardien et coupe le service. -->
         <activity
             android:name=".ReglagesActivity"
+            android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>
