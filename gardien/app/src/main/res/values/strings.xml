@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Gardien</string>
+    <string name="description_service">Le gardien voit quelle appli s\'ouvre, et affiche un écran d\'attente si elle n\'est pas encore permise. Il ne lit pas le contenu des écrans.</string>
+</resources>

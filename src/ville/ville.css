@@ -550,6 +550,29 @@ button.produit {
   font-weight: 700;
 }
 
+/* Le code du jour, à recopier dans l'appli gardienne. */
+.code-gardien {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.seance-etape.code-gardien {
+  font-size: 1rem;
+  background: var(--vert-pale);
+  color: #3f7a1f;
+}
+
+/* « Ouvrir mes applis » : un lien vers l'appli gardienne, habillé comme un bouton. */
+a.lien-gardien {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
 /* Ce qu'on va donner à l'habitant. */
 .plateau {
   min-height: 120px;

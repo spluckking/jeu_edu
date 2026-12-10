@@ -17,6 +17,7 @@ import { aider } from './projets.ts';
 import { bouton, carte, creer, icone, majuscule, piece, remplir, texteALire } from './interface.ts';
 import type { EtatVille } from './etat.ts';
 import { brouillonDisponible } from './brouillon.ts';
+import { boutonGardien, texteCodeDuJour } from './gardien.ts';
 
 export interface ContexteDemandes {
   etat(): EtatVille;
@@ -124,6 +125,13 @@ export function majSeance(): void {
     creer('span', `seance-etape${mots ? ' faite' : ''}`, `${T.seanceMots} ${mots ? '✓' : ''}`),
     creer('span', `seance-etape${faites === d.ids.length ? ' faite' : ''}`, `${T.seanceDemandes} ${faites}/${d.ids.length}`),
   );
+  // Séance finie et appli gardienne réglée : de quoi ouvrir ses applis, jusqu'au soir.
+  if (seanceFinie(mots, d)) {
+    const p = pastille;
+    void Promise.all([texteCodeDuJour(jour, 'seance-etape code-gardien'), boutonGardien(jour, 'seance-etape faite')]).then(([code, a]) => {
+      if (a && code && p.isConnected && !p.querySelector('.lien-gardien')) p.append(code, a);
+    });
+  }
 }
 
 function ouvrir(c: ContexteDemandes): HTMLElement {
@@ -236,7 +244,8 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   const choix = lotsProposes(meubles.meubles.map((m) => m.id), e.meubles);
   if (!choix.length) {
     c.changer({ ...e, lotChoisi: jour });
-    await carte(f, T.seance, T.toutGagne, ['Super !']);
+    const gardien = await elementsGardien(jour);
+    await carte(f, T.seance, T.toutGagne, ['Super !'], gardien);
     return;
   }
   const id = await new Promise<string>((ok) => {
@@ -257,7 +266,13 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   c.changer({ ...c.etat(), lotChoisi: jour, meubles: [...c.etat().meubles, id] });
   c.poserMeuble(id);
   const m = meubles.meubles.find((x) => x.id === id);
-  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, '')]);
+  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, ''), ...(await elementsGardien(jour))]);
+}
+
+/** Le code du jour et le bouton vers l'appli gardienne (rien si elle n'est pas réglée). */
+async function elementsGardien(jour: string): Promise<HTMLElement[]> {
+  const [code, bouton] = await Promise.all([texteCodeDuJour(jour), boutonGardien(jour)]);
+  return code && bouton ? [code, bouton] : [];
 }
 
 /**
