@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleLisible, cleValide, lienGardien, message, normaliserCle, signer } from './gardien.ts';
+import { cleLisible, cleValide, codeDuJour, codeLisible, lienGardien, message, normaliserCle, signer } from './gardien.ts';
 
 describe('le lien vers l’appli gardienne', () => {
   it('signe comme le gardien (même vecteur de test que GardienTest.kt)', async () => {
@@ -24,5 +24,11 @@ describe('le lien vers l’appli gardienne', () => {
     expect(l).toBe('intent://seance?jour=2026-12-09&sig=dabc646ddac7e776#Intent;scheme=jeu-edu-gardien;end');
     expect(l).not.toContain('package=');
     expect(l).not.toContain('fallback');
+  });
+
+  it('donne le même code du jour que le gardien et le rêve (même vecteur que SignatureTest.kt)', async () => {
+    expect(await codeDuJour('ABCDEFGHJKLMNPQR', '2026-12-09')).toBe('066564');
+    expect(await codeDuJour('ABCDEFGHJKLMNPQR', '2026-12-10')).toMatch(/^\d{6}$/);
+    expect(codeLisible('066564')).toBe('066 564');
   });
 });

@@ -65,6 +65,18 @@ Le code n'est jamais dans le dépôt ni sur le site (ils sont publics) : il rest
 
 Un bouton d'un autre jour est refusé, comme un bouton fabriqué sans le code.
 
+### Le code du jour
+
+À côté du bouton, le jeu affiche **« Ton code du jour : 123 456 »**. Sur l'écran d'attente d'une appli cochée « Séance du jour », le bouton **« J'ai mon code du jour »** permet de le taper : c'est la solution de secours si le bouton du jeu ne marche pas. Le code change chaque jour à minuit ; après 5 codes faux, il faut attendre 10 minutes.
+
+Le **rêve du soir** envoie aussi ce code au parent chaque nuit, en première ligne de sa réponse, même les jours sans jeu. Pour cela, le dépôt privé du rêve contient `gardien/cle.txt` (le code pour le jeu) et `docs/code-du-jour.mjs`. Après **Nouveau code** dans le gardien, il faut aussi remplacer `gardien/cle.txt` dans le dépôt privé, sinon le code envoyé sera faux.
+
+Pour calculer le code d'un jour à la main sur le PC (avec une copie de la clé dans un fichier hors du dépôt public) :
+
+```powershell
+node scripts\code-du-jour.mjs C:\chemin\vers\cle.txt 2026-12-10
+```
+
 ## Si l'enfant a contourné le blocage
 
 À vérifier dans les réglages du gardien :

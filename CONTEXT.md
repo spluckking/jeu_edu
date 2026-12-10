@@ -201,3 +201,7 @@ _Avoid_ : écran de blocage, interdiction
 **Code du gardien** :
 Le code de 16 caractères créé par l'appli gardienne et recopié par le parent dans l'espace parent : le jeu s'en sert pour prouver que la séance du jour est finie. Il reste sur la tablette, jamais dans le dépôt ni dans la copie de secours.
 _Avoid_ : mot de passe, clé API, jeton
+
+**Code du jour** :
+Six chiffres, différents chaque jour, que le jeu montre à l'enfant quand la séance du jour est finie et que le rêve envoie au parent : tapés dans l'appli gardienne, ils ouvrent les applis du groupe « séance du jour » jusqu'à minuit.
+_Avoid_ : mot de passe, code secret, code parent (le code parent est celui du parent)

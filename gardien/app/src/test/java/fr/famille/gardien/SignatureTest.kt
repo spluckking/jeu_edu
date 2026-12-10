@@ -18,6 +18,16 @@ class SignatureTest {
         assertEquals("dabc646ddac7e776", Signature.signer(cle, "2026-12-09"))
     }
 
+    /** Le même vecteur que src/ville/gardien.test.ts et scripts/code-du-jour.mjs. */
+    @Test fun codeDuJour() {
+        assertEquals("066564", Signature.codeDuJour(cle, "2026-12-09"))
+        assertEquals("976736", Signature.codeDuJour(cle, "2026-12-10"))
+        assertTrue(Signature.codeJuste(cle, "066 564", aujourdhui))
+        assertFalse(Signature.codeJuste(cle, "066565", aujourdhui))
+        assertFalse(Signature.codeJuste(cle, "976736", aujourdhui))
+        assertFalse(Signature.codeJuste(null, "066564", aujourdhui))
+    }
+
     @Test fun examinerUnLien() {
         val sig = Signature.signer(cle, "2026-12-09")
         assertEquals(Signature.Resultat.ACCEPTEE, Signature.examiner(cle, "2026-12-09", sig, aujourdhui))

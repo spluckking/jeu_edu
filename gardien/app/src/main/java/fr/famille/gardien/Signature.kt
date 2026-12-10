@@ -28,6 +28,22 @@ object Signature {
     fun verifier(cle: String, jour: String, signature: String): Boolean =
         MessageDigest.isEqual(signer(cle, jour).toByteArray(), signature.lowercase().toByteArray())
 
+    /** Le code du jour, 6 chiffres, le même que dans le jeu et que celui envoyé par le rêve. */
+    fun codeDuJour(cle: String, jour: String): String {
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(cle.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+        val h = mac.doFinal("jeu_edu|code|$jour".toByteArray(Charsets.UTF_8))
+        val n = ((h[0].toLong() and 0xff) shl 24) or ((h[1].toLong() and 0xff) shl 16) or ((h[2].toLong() and 0xff) shl 8) or (h[3].toLong() and 0xff)
+        return (n % 1_000_000).toString().padStart(6, '0')
+    }
+
+    /** Le code tapé (espaces permis) est-il celui d'aujourd'hui ? */
+    fun codeJuste(cle: String?, tape: String, aujourdhui: LocalDate): Boolean {
+        if (cle == null) return false
+        val chiffres = tape.filter { it.isDigit() }
+        return chiffres.length == 6 && MessageDigest.isEqual(codeDuJour(cle, aujourdhui.toString()).toByteArray(), chiffres.toByteArray())
+    }
+
     fun nouvelleCle(hasard: SecureRandom = SecureRandom()): String = (1..LONGUEUR).map { ALPHABET[hasard.nextInt(ALPHABET.length)] }.joinToString("")
 
     fun lisible(cle: String): String = cle.chunked(4).joinToString("-")

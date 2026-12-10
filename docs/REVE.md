@@ -14,6 +14,12 @@ suffit à faire une séance du jour correcte.
 | `validations.json` | la tablette | les décisions du parent sur les textes proposés (`validee` ou `refusee`) |
 | `preparation.json` | le rêve | la préparation du lendemain (format ci-dessous) |
 | `resumes/AAAA-MM-JJ.md` | le rêve | le résumé du soir, deux lignes en langage simple |
+| `gardien/cle.txt` | le parent | le code de l'appli gardienne (16 caractères), pour le code du jour |
+| `docs/code-du-jour.mjs` | le parent | copie de `scripts/code-du-jour.mjs` |
+
+Chaque nuit, même sans journal, le rêve calcule le **code du jour** de l'appli gardienne et le
+donne au parent en première ligne de sa réponse (voir `gardien/LISEZ-MOI.md`). Il ne l'écrit
+dans aucun fichier.
 
 Rien de tout cela ne va dans le dépôt public. Le journal ne contient jamais le prénom de l'enfant.
 

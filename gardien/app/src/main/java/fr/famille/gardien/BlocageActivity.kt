@@ -10,6 +10,7 @@ import fr.famille.gardien.Ui.champCode
 import fr.famille.gardien.Ui.page
 import fr.famille.gardien.Ui.texte
 import fr.famille.gardien.Ui.titre
+import java.time.LocalDate
 import java.time.ZonedDateTime
 
 /**
@@ -58,6 +59,7 @@ class BlocageActivity : Activity() {
             if (Mode.SEANCE in v.modes) p.addView(texte(T.seance))
             v.prochaine?.let { p.addView(texte(Horaires.disponible(it) + ".")) }
         }
+        if (Mode.SEANCE in v.modes && stockage.cleJeuSiPresente() != null) p.addView(bouton(T.jaiMonCode, Ui.VERT) { codeDuJour() })
         if (Mode.DEMANDE in v.modes || v.pourquoi == Pourquoi.PROTEGEE) p.addView(bouton(T.demander) { code() })
         p.addView(bouton(T.retour, Ui.GRIS) { versLAccueil() })
     }
@@ -72,6 +74,39 @@ class BlocageActivity : Activity() {
         p.addView(bouton(T.valider, Ui.VERT) {
             if (stockage.codeParentJuste(champ.text.toString())) duree() else {
                 erreur.text = T.mauvaisCode
+                champ.text.clear()
+            }
+        })
+        p.addView(bouton(T.annuler, Ui.GRIS) { accueil() })
+        champ.requestFocus()
+    }
+
+    /** Le code du jour montré par le jeu en fin de séance : 5 essais, puis une pause de 10 minutes. */
+    private fun codeDuJour() {
+        val p = page()
+        p.addView(titre(T.codeDuJourTitre))
+        p.addView(texte(T.codeDuJourAide, 20f))
+        val champ = champCode("000 000")
+        val erreur = texte("", 20f)
+        p.addView(champ)
+        p.addView(erreur)
+        p.addView(bouton(T.valider, Ui.VERT) {
+            val maintenant = System.currentTimeMillis()
+            if (maintenant < pauseJusqua) {
+                erreur.text = T.tropDEssais
+                return@bouton
+            }
+            if (Signature.codeJuste(stockage.cleJeuSiPresente(), champ.text.toString(), LocalDate.now())) {
+                essais = 0
+                stockage.changerEtat { Seance.accepter(it, LocalDate.now().toString(), LocalDate.now()) ?: it }
+                ouvrirLAppli()
+            } else {
+                essais++
+                if (essais >= 5) {
+                    essais = 0
+                    pauseJusqua = maintenant + 10 * 60_000L
+                    erreur.text = T.tropDEssais
+                } else erreur.text = T.mauvaisCodeDuJour
                 champ.text.clear()
             }
         })
@@ -116,9 +151,17 @@ class BlocageActivity : Activity() {
         const val annuler = "Annuler"
         const val mauvaisCode = "Ce n’est pas le bon code."
         const val combien = "Ouvrir %s pendant…"
+        const val jaiMonCode = "J’ai mon code du jour"
+        const val codeDuJourTitre = "Ton code du jour"
+        const val codeDuJourAide = "Le code est écrit à la fin de ta séance dans la fête foraine."
+        const val mauvaisCodeDuJour = "Ce n’est pas le code d’aujourd’hui."
+        const val tropDEssais = "Trop d’essais : attends 10 minutes, ou demande à papa ou maman."
     }
 
     companion object {
         const val PAQUET = "paquet"
+        // Gardés tant que le gardien tourne, d'un écran d'attente à l'autre.
+        private var essais = 0
+        private var pauseJusqua = 0L
     }
 }

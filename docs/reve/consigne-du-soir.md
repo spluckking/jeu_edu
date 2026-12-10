@@ -26,6 +26,14 @@ parent aussi longtemps qu'il faut, et le jeu utilise la préparation dès son pr
 
 ## Étapes
 
+0. **Le code du jour de l'appli gardienne, toujours, même sans journal** : lance
+   `node docs/code-du-jour.mjs gardien/cle.txt` (sans date : aujourd'hui, heure de Paris). Il
+   affiche `AAAA-MM-JJ 123456`. Ce code est le même que celui que le jeu montre à l'enfant en fin
+   de séance : le parent s'en sert si le bouton du jeu ne marche pas. **Commence ta réponse
+   finale par la ligne** « Code du gardien pour le JJ/MM : 123 456 » (même si tu t'arrêtes à
+   l'étape 1). N'écris ce code et le contenu de `gardien/cle.txt` **nulle part ailleurs** :
+   ni dans un fichier, ni dans `preparation.json`, ni dans le résumé, ni dans un commit. Ne
+   modifie jamais `gardien/`. Si le calcul échoue, dis-le en première ligne et continue.
 1. Le rêve tourne **après minuit** (fuseau Europe/Paris) : le jour joué est **la veille**,
    appelé `<jour>` ci-dessous, et la préparation est pour **aujourd'hui**. Lis
    `journal/<jour>.json`. **S'il n'existe pas ou ne contient aucune réponse, arrête-toi tout
