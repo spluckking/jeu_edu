@@ -1,5 +1,6 @@
-// Les 3 exercices du jour à la fête foraine (docs/VILLE.md, « La journée »). Pas plus de 3 par
-// jour, choisis dans cet ordre :
+// Les exercices du jour à la fête foraine (docs/VILLE.md, « La journée »). Le jour où le parent
+// envoie des devoirs (un dépôt, voir depot.ts), TOUS les exercices du dépôt passent d'abord, même
+// s'il y en a plus de 3 (au plus un par stand). Sinon, et pour compléter jusqu'à 3, dans cet ordre :
 //   1. les devoirs de la semaine (les mots ou les calculs arrivés cette semaine, les ateliers du
 //      programme validé par le parent) ; s'il y en a plus de 3, ceux qu'on n'a pas faits depuis
 //      le plus longtemps d'abord : ils tournent sur la semaine ;
@@ -33,7 +34,7 @@ const ORDRE_STANDS: readonly IdStand[] = STANDS;
 
 export const estHabituel = (e: IdExercice): e is Habituel => e in STAND_HABITUEL;
 
-export type Raison = 'devoirs' | 'faible' | 'reussi' | 'autre';
+export type Raison = 'depot' | 'devoirs' | 'faible' | 'reussi' | 'autre';
 export interface ExerciceDuJour {
   exercice: IdExercice;
   stand: IdStand;
@@ -60,6 +61,8 @@ export interface EntreeDuJour {
   standsEteints?: readonly string[];
   /** Un devoir qui passe en premier aujourd'hui (une évaluation à préparer). */
   prioritaire?: IdExercice;
+  /** Les exercices des devoirs envoyés aujourd'hui (le dépôt du jour) : tous, avant le reste. */
+  depot?: readonly IdExercice[];
 }
 
 /** Il faut au moins ce nombre de réponses récentes pour juger un exercice. */
@@ -72,7 +75,9 @@ export function exercicesDuJour(e: EntreeDuJour): ExerciceDuJour[] {
   // Un exercice habituel dont le stand est éteint n'est pas proposé ; et pas plus d'exercices
   // que de stands allumés.
   const possibles = new Set(e.possibles.filter((x) => !estHabituel(x) || !eteints.has(STAND_HABITUEL[x])));
-  const places = Math.min(EXERCICES_PAR_JOUR, allumes.length);
+  // Le dépôt du jour passe tout entier, même au-delà de 3 (un exercice par stand allumé, au plus).
+  const duDepot = (e.depot ?? []).filter((x) => possibles.has(x));
+  const places = Math.min(Math.max(EXERCICES_PAR_JOUR, new Set(duDepot).size), allumes.length);
   const choisis: Array<{ exercice: IdExercice; raison: Raison }> = [];
   const libre = (x: IdExercice): boolean => possibles.has(x) && !choisis.some((c) => c.exercice === x);
   const prendre = (x: IdExercice | undefined, raison: Raison): void => {
@@ -87,7 +92,9 @@ export function exercicesDuJour(e: EntreeDuJour): ExerciceDuJour[] {
 
   // 1. Les devoirs : le moins récemment fait d'abord (jamais fait : tout au début), dans l'ordre
   //    donné à égalité.
-  //    Avant eux, le devoir prioritaire (une évaluation à préparer), chaque jour jusqu'à sa date.
+  //    Avant eux, les devoirs envoyés aujourd'hui (le dépôt), puis le devoir prioritaire (une
+  //    évaluation à préparer), chaque jour jusqu'à sa date.
+  for (const x of duDepot) prendre(x, 'depot');
   prendre(e.prioritaire, 'devoirs');
   const devoirs = e.devoirs.map((x, i) => ({ x, i, d: e.historique[x]?.dernier ?? '' })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.i - b.i));
   for (const { x } of devoirs) prendre(x, 'devoirs');

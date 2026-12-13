@@ -61,6 +61,20 @@ describe('le programme de la semaine', () => {
         else expect(competences.has(`${domaine}.${sorte}`), `compétence inconnue : ${f}`).toBe(true);
       }
     }
+    // Les dépôts (les devoirs envoyés un jour donné) : un jour réel, des exercices et des
+    // compétences connus.
+    for (const d of p.depots ?? []) {
+      expect(d.jour).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Number.isNaN(Date.parse(d.jour)), `jour impossible : ${d.jour}`).toBe(false);
+      expect(typeof d.titre).toBe('string');
+      expect(d.exercices.length, `dépôt du ${d.jour} sans exercice`).toBeGreaterThan(0);
+      for (const x of d.exercices) expect([...Object.keys(STAND_HABITUEL), ...ATELIERS], `exercice inconnu : ${x}`).toContain(x);
+      for (const f of d.focus) {
+        const [domaine, sorte] = f.split('.');
+        if (domaine === 'homophones') expect(['a', 'et', 'on', 'son'], `paire inconnue : ${f}`).toContain(sorte);
+        else expect(competences.has(`${domaine}.${sorte}`), `compétence inconnue : ${f}`).toBe(true);
+      }
+    }
   });
 });
 

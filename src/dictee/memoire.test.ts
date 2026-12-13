@@ -67,15 +67,20 @@ describe('la mémoire des mots (modèle FSRS)', () => {
     expect(jour).toHaveLength(3);
   });
 
-  it('jamais plus de 8 mots par jour, même le premier jour : les autres arrivent le lendemain', () => {
-    const semaine = Array.from({ length: 12 }, (_, i) => 'mot' + String(i));
+  it('le premier jour d’une liste, tous ses mots, même plus de 8 ; ensuite, 8 au plus', () => {
+    const semaine = Array.from({ length: 29 }, (_, i) => 'mot' + String(i));
     const premier = motsDuJour({ semaine, anciens: [], fiches: {}, jour: '2026-11-02', joursAvantDictee: 4 });
-    expect(premier).toEqual(semaine.slice(0, MOTS_PAR_JOUR));
+    expect(premier).toEqual(semaine);
     const fiches: Record<string, FicheMot> = {};
     for (const m of premier) fiches[m] = { ...ficheNeuve(m), s: 0.6, dernier: '2026-11-02' };
     const second = motsDuJour({ semaine, anciens: [], fiches, jour: '2026-11-03', joursAvantDictee: 3 });
     expect(second).toHaveLength(MOTS_PAR_JOUR);
-    expect(second.slice(0, 4).sort()).toEqual(semaine.slice(8).sort());
+  });
+
+  it('le jour où la liste arrive, tous ses mots, même ceux déjà vus dans une ancienne liste', () => {
+    const semaine = ['le rêve', 'la lumière', 'en'];
+    const fiches: Record<string, FicheMot> = { 'le rêve': { ...ficheNeuve('le rêve'), s: 30, dernier: '2026-11-20' }, en: { ...ficheNeuve('en'), s: 30, dernier: '2026-11-20' } };
+    expect(motsDuJour({ semaine, anciens: [], fiches, jour: '2026-12-13', joursAvantDictee: 5, premierJour: true })).toEqual(semaine);
   });
 
   it('un mot raté la veille revient, et les mots prioritaires du rêve passent devant', () => {

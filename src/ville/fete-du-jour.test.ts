@@ -90,3 +90,26 @@ describe('un devoir prioritaire (une évaluation à préparer)', () => {
     expect(choix[0]).toMatchObject({ exercice: 'corps', raison: 'devoirs' });
   });
 });
+
+describe('le dépôt du jour (les devoirs envoyés aujourd’hui)', () => {
+  it('tous les exercices du dépôt passent d’abord, même plus de 3', () => {
+    const choix = exercicesDuJour(entree({ depot: ['formes', 'phrases', 'corps', 'homophones'], devoirs: ['mesures'], prioritaire: 'fractions' }));
+    expect(choix.map((c) => c.exercice)).toEqual(['formes', 'phrases', 'corps', 'homophones']);
+    expect(choix.every((c) => c.raison === 'depot')).toBe(true);
+    expect(new Set(choix.map((c) => c.stand)).size).toBe(4);
+  });
+
+  it('un petit dépôt : on complète jusqu’à 3 comme d’habitude', () => {
+    const choix = exercicesDuJour(entree({ depot: ['formes'], devoirs: ['mesures'], prioritaire: 'corps' }));
+    expect(choix.map((c) => [c.exercice, c.raison])).toEqual([
+      ['formes', 'depot'],
+      ['corps', 'devoirs'],
+      ['mesures', 'devoirs'],
+    ]);
+  });
+
+  it('jamais plus d’exercices que de stands allumés', () => {
+    const choix = exercicesDuJour(entree({ depot: ['formes', 'phrases', 'corps', 'fractions', 'mesures', 'geographie'], standsEteints: ['peche'] }));
+    expect(choix).toHaveLength(4);
+  });
+});

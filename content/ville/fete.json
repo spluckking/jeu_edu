@@ -5,6 +5,8 @@
   "finiAujourdhui": "Merci, j’ai fini pour aujourd’hui ! Veux-tu encore m’aider ?",
   "repos": "Aujourd’hui, je me repose ! Tu peux quand même jouer à mon stand, pour le plaisir.",
   "atelier": "Aujourd’hui, {n} questions t’attendent à mon stand. {consigne}",
+  "atelierDepot": "Ce sont tes devoirs du jour : {n} questions t’attendent à mon stand. {consigne}",
+  "atelierRevision": "On révise tes devoirs : {n} questions t’attendent à mon stand. {consigne} Une question ratée revient à la fin, pour bien la retenir.",
   "atelierPartir": "C’est parti !",
   "atelierPlusTard": "Plus tard",
   "atelierPlaisir": "Pour le plaisir",

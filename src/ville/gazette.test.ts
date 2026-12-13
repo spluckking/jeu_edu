@@ -152,4 +152,15 @@ describe('la Gazette', () => {
     expect(q.filter((x) => lecon.questions.includes(x))).toHaveLength(1);
     expect(q.filter((x) => aventure.questions.includes(x))).toHaveLength(2);
   });
+
+  it('une carte du livre : le jour où elle sort, 6 questions sur elle seule', () => {
+    const lue = { ...gazetteNeuve(), premiere: '2026-11-16', histoiresLues: ['2026-11-16'] };
+    const autres = Object.fromEntries(L.lecons.filter((c) => !('livre' in c)).map((c) => [c.id, '2026-12-01']));
+    const livre = leconDuJour(autres, '2026-12-13')!;
+    expect(livre.livre).toBe(true);
+    const q = questionnaire(editionDuJour(lue, quetesDuJour(monde()), '2026-12-13', 'Zoé', aventure, livre), Math.random);
+    expect(q).toHaveLength(6);
+    expect(q.every((x) => livre.questions.includes(x))).toBe(true);
+    expect(new Set(q).size).toBe(6);
+  });
 });

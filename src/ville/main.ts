@@ -23,7 +23,7 @@ import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { dire } from '../son/voix.ts';
 import { installerDictee, type PointInteret } from './dictee-ville.ts';
-import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, sourcesDeDemandes } from './demandes-ville.ts';
+import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
 import { aventureAujourdhui, aventurePourLaGazette, demandesVenues } from './aventure-ville.ts';
 import posteT from '../../content/ville/poste.json';
 import { envoisAventure, ouvrirPropositions, ouvrirSujet } from './propositions-ville.ts';
@@ -39,7 +39,7 @@ import { ajouter as ajouterArgent } from './argent.ts';
 import { noter as noterReponse } from '../stats/noter.ts';
 import { installerJardin } from './jardin-ville.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -730,6 +730,8 @@ function majFete(festif = false): void {
       if (point) Object.assign(point, { x: p.x, z: p.z });
     }
   }
+  // Un forain a peut-être fini des devoirs du jour : la séance le montre.
+  majSeance();
 }
 function animerRoue(dt: number): void {
   if (boiteRoue.isEmpty()) return;
@@ -1029,6 +1031,8 @@ const dictee = installerDictee({
   occupe: occuper,
 });
 
+// Les devoirs envoyés aujourd'hui (la fête foraine) : la première étape de la séance, ce jour-là.
+sourceDesDevoirs(avanceeDevoirs);
 installerDemandes({
   ...lieuDeLaVille,
   noms: { 'forain-chamboule': 'Le forain', epiciere: epicerie.textes.nom, postiere: posteT.textes.nom },
@@ -1127,6 +1131,8 @@ quandLecteurAttentif(() => {
 });
 void feteInstallee.then(() => {
   appliquerReglagesDuJeu();
+  // La fête connaît maintenant les devoirs reçus aujourd'hui : la séance les montre.
+  majSeance();
   installerParent(
     () => !occupe && !enDialogue,
     [

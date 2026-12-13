@@ -1,3 +1,35 @@
+# Dictée n°7 : L'Empire des lumières
+la lumière | La lumière du lampadaire éclaire la maison.
+un paysage | Le peintre regarde un paysage de campagne.
+le mystère | Ce tableau garde tout son mystère.
+le rêve | Ce tableau ressemble à un rêve.
+le jour | Le jour, le ciel est bleu.
+la nuit | La nuit, les étoiles brillent dans le ciel.
+une impression | Ce tableau me donne une drôle d'impression.
+une fois | Il était une fois un peintre très curieux.
+peindre | Le peintre aime peindre des nuages blancs.
+faire | Je vais faire un dessin de ma maison.
+impossible | Le jour et la nuit en même temps, c'est impossible !
+plein | Le panier est plein de pommes.
+dans | La maison se cache dans les arbres.
+comme | Le ciel est bleu comme en été.
+l'image | Cette image montre une maison la nuit.
+la partie | La partie du bas du tableau est sombre.
+le nuage | Un nuage blanc passe au-dessus de la maison.
+le ciel | Regarde le ciel : il est tout bleu.
+un arbre | Un grand arbre pousse devant la maison.
+le matin | Le matin, le soleil se lève.
+le soir | Le soir, on allume les lampes.
+sembler | Ce tableau peut sembler bizarre.
+traverser | Il faut traverser la rue avec prudence.
+noir | Le chat noir dort près de la fenêtre.
+lumineux | Le ciel du tableau est lumineux.
+sombre | La rue est sombre sous les arbres.
+au-dessus | L'oiseau vole au-dessus du toit.
+au-dessous | Au-dessous du pont, la rivière coule.
+en | Le peintre travaille en silence.
+
+# Les anciens mots (semaines passées), qui reviennent dans la révision
 # Dictée n°6 : La chambre
 une chambre | Ma chambre est au premier étage.
 le meuble | Ce meuble en bois range mes jouets.
@@ -24,7 +56,6 @@ sur | Mon chat dort sur le lit.
 pour | J'ai un coffre pour ranger mes jouets.
 juste | Le bureau est juste sous la fenêtre.
 
-# Les anciens mots (semaines passées), qui reviennent dans la révision
 # Dictée n°5 : La Préhistoire
 la Préhistoire | Pendant la Préhistoire, les hommes vivaient dans des grottes.
 un homme | Un homme allume un feu devant la grotte.

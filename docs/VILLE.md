@@ -23,7 +23,8 @@ Principes retenus :
   2. **2 demandes du jour** ;
   3. la **pause calme** au milieu, proposée par une habitante (respiration, retour au calme), jamais notée.
 - Les autres demandes et les stands allumés de la fête foraine restent proposés, mais hors de la séance obligatoire. Le journal mesure les durées réelles et le rêve ajuste le nombre de demandes.
-- **Fête foraine : 3 exercices par jour, pas plus.** Priorité aux devoirs de la semaine, puis aux points faibles d'après l'historique des réponses ; les exercices bien réussis reviennent aussi, un cran plus difficiles, sans sortir du niveau CE2.
+- **Fête foraine : 3 exercices par jour, sauf le jour d'un dépôt.** Le jour où des devoirs arrivent, tous leurs exercices passent d'abord (un par stand au plus), chaque notion au moins une fois, et ils entrent dans la séance du jour ; quand les mêmes devoirs reviennent, chaque notion doit être réussie du premier coup (une question ratée revient à la fin, 3 fois au plus). Sinon, priorité aux devoirs de la semaine, puis aux points faibles d'après l'historique des réponses ; les exercices bien réussis reviennent aussi, un cran plus difficiles, sans sortir du niveau CE2.
+- **Dictée : tous les mots le jour où la liste arrive**, puis seulement ceux qui faiblissent (8 au plus), de moins en moins à mesure qu'ils sont retenus.
 - Fin nette : un petit moment de fête en ville, puis le choix d'un **lot** (vêtement ou meuble), puis le **jeu libre** sans limite (le contrôle parental de la tablette fixe le temps).
 
 ## Les lieux

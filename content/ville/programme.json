@@ -69,6 +69,41 @@
         "exercice": "corps",
         "jusquau": "2026-12-08"
       }
+    },
+    {
+      "lundi": "2026-12-14",
+      "titre": "Géométrie : M38 (droite, segment, point et milieu), M41 (décrire une figure plane), M42 (les angles) et M43 (l’angle droit), envoyées le 13 décembre. Dictée n°7 (L’Empire des lumières). Lecture : Filomena, chapitre 4 (dans la Gazette).",
+      "valide": true,
+      "ateliers": {
+        "horloge": "formes"
+      },
+      "focus": [
+        "formes.droiteSegment",
+        "formes.milieu",
+        "formes.polygone",
+        "formes.cotes",
+        "formes.anglesDroits",
+        "formes.cotesEgaux",
+        "formes.angle"
+      ]
+    }
+  ],
+  "depots": [
+    {
+      "jour": "2026-12-13",
+      "titre": "Géométrie : M38, M41, M42 et M43 (droite et segment, milieu, décrire une figure plane, les angles, l’angle droit).",
+      "exercices": [
+        "formes"
+      ],
+      "focus": [
+        "formes.droiteSegment",
+        "formes.milieu",
+        "formes.polygone",
+        "formes.cotes",
+        "formes.anglesDroits",
+        "formes.cotesEgaux",
+        "formes.angle"
+      ]
     }
   ]
 }

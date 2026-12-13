@@ -22,6 +22,16 @@ Le parent dépose dans `content/inbox/` une photo ou un fichier texte. Tu propos
 8. Lance `npm test` : le validateur de contenus doit passer.
 9. Demande au parent s'il faut supprimer le fichier déposé (photo comprise) ou le garder dans `content/inbox/` (jamais commité).
 
+## Les devoirs du jour (le dépôt)
+
+Chaque envoi de devoirs (photos de fiches, leçons à revoir) devient un **dépôt** dans `content/ville/programme.json`, rubrique `depots`, daté du jour de l'envoi : `{ "jour": "AAAA-MM-JJ", "titre": "…", "exercices": ["formes"], "focus": ["formes.angle", …] }`.
+
+- Le jour où la tablette le reçoit, l'enfant voit **tout** : chaque exercice du dépôt passe d'abord à la fête (même plus de 3), chaque notion (`focus`) a sa question, et ces exercices entrent dans la séance du jour (`src/ville/depot.ts`).
+- Les **mêmes devoirs renvoyés** un autre jour : ajoute un nouveau dépôt daté de ce jour, avec les mêmes exercices et notions. Le jeu le reconnaît comme une **révision** : chaque notion doit être réussie du premier coup.
+- Les exercices sont ceux des stands (`STAND_HABITUEL` dans `fete-du-jour.ts`, `ATELIERS`) ; les notions, des sortes d'ateliers (`formes.angle`) ou des paires d'homophones (`homophones.a`). `npm test` vérifie le fichier.
+- Une **nouvelle liste de dictée** remplace la première partie de `content/ville/mots-dictee.txt` (l'ancienne passe sous « # Les anciens mots ») : le jour où elle arrive, tous ses mots sont proposés.
+- Une **lecture** (chapitre d'un livre) va dans la Gazette (`content/ville/lecons.json`, `"livre": true`), sans recopier le texte du livre (le dépôt est public) : un résumé et des questions, jamais obligatoires.
+
 ## Règles
 
 - Rien de personnel dans le dépôt public : pas de prénom, pas de nom d'école, pas d'erreurs de l'enfant dans les fichiers commités. Le titre du pack décrit le contenu, pas l'enfant.

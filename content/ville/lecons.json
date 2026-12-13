@@ -5,7 +5,8 @@
   "matieres": {
     "histoire": "Histoire",
     "sciences": "Sciences",
-    "geographie": "Géographie"
+    "geographie": "Géographie",
+    "livre": "Ton livre"
   },
   "lecons": [
     {
@@ -513,6 +514,97 @@
             "dans le centre historique"
           ],
           "indice": 3
+        }
+      ]
+    },
+    {
+      "id": "livre-filomena-chapitre-4",
+      "matiere": "livre",
+      "livre": true,
+      "titre": "Filomena, chapitre 4 : L’argent",
+      "phrases": [
+        "Relis d’abord le chapitre 4 dans ton livre. Voici ce qu’il raconte.",
+        "Filomena dit à ses parents qu’elle n’a rien acheté au marché : elle voudrait aller à l’école.",
+        "Elle montre à sa mère les vingt-huit escudos de sa boîte à trésor.",
+        "Sa mère croit d’abord que Filomena a volé cet argent.",
+        "Filomena explique qu’elle l’a gagné en lisant, mais sa mère ne comprend pas.",
+        "La vieille Gloria arrive : elle a besoin de Filomena pour écrire une lettre à Manuel, et elle laisse deux escudos.",
+        "José apporte l’argent des leçons, et sa mère voudrait une lettre pour l’oncle qui est au Brésil.",
+        "Le père décide d’inscrire Filomena à l’école de Ribeira, et José l’accompagnera sur le chemin de la montagne.",
+        "Plus tard, Filomena voudrait devenir maîtresse, comme Madame Rocha."
+      ],
+      "questions": [
+        {
+          "question": "Qu’est-ce que Filomena a acheté au marché ?",
+          "choix": [
+            "rien",
+            "un foulard",
+            "des légumes"
+          ],
+          "indice": 2
+        },
+        {
+          "question": "Combien d’escudos y a-t-il dans la boîte à trésor ?",
+          "choix": [
+            "vingt-huit",
+            "deux",
+            "cent"
+          ],
+          "indice": 3
+        },
+        {
+          "question": "Que croit d’abord la mère de Filomena ?",
+          "choix": [
+            "qu’elle a volé l’argent",
+            "qu’elle a trouvé l’argent",
+            "que son père lui a donné l’argent"
+          ],
+          "indice": 4
+        },
+        {
+          "question": "Comment Filomena a-t-elle gagné son argent ?",
+          "choix": [
+            "en lisant",
+            "en vendant des légumes",
+            "en portant de la paille"
+          ],
+          "indice": 5
+        },
+        {
+          "question": "Pourquoi la vieille Gloria vient-elle chez Filomena ?",
+          "choix": [
+            "pour écrire une lettre à Manuel",
+            "pour acheter des légumes",
+            "pour offrir un foulard"
+          ],
+          "indice": 6
+        },
+        {
+          "question": "Où est l’oncle de José ?",
+          "choix": [
+            "au Brésil",
+            "à Funchal",
+            "à Ribeira"
+          ],
+          "indice": 7
+        },
+        {
+          "question": "Qui accompagnera Filomena sur le chemin de l’école ?",
+          "choix": [
+            "José",
+            "Elena",
+            "Gloria"
+          ],
+          "indice": 8
+        },
+        {
+          "question": "Quel métier Filomena voudrait-elle faire plus tard ?",
+          "choix": [
+            "maîtresse",
+            "marchande",
+            "postière"
+          ],
+          "indice": 9
         }
       ]
     }
