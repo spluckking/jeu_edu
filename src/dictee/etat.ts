@@ -34,6 +34,8 @@ export interface EtatDictee {
   listeInstallee?: string;
   /** Le jour où le parent a demandé la dictée de toute la semaine (le concours, hors de la veille). */
   dicteeDemandee?: Jour;
+  /** Le jour où la liste de la semaine est arrivée : ce jour-là, tous ses mots. */
+  debutListe?: Jour;
 }
 
 export function dicteeNeuve(): EtatDictee {
@@ -75,7 +77,7 @@ export function changerListe(e: EtatDictee, texte: string, jour: Jour): EtatDict
     if (!noms.has(m.w) && !memoire[m.w]) memoire[m.w] = souvenirDe(e.progres[m.w], jour, m.phrase, e.titre);
   }
   for (const w of noms) delete memoire[w];
-  return { ...e, titre, mots, progres: {}, quotidien: { jour: null, mots: [], justes: [], fini: false }, memoire, concours: [] };
+  return { ...e, titre, mots, progres: {}, quotidien: { jour: null, mots: [], justes: [], fini: false }, memoire, concours: [], debutListe: jour };
 }
 
 export const joursRestants = (e: EtatDictee, jour: Jour): number => joursAvantDictee(e.jourDictee, jour);
@@ -93,9 +95,9 @@ export const concoursAFaire = (e: EtatDictee, jour: Jour): boolean =>
 /** Les mots jamais vus : ils passent d'abord par la fiche d'étude. */
 export const jamaisVu = (e: EtatDictee, w: string): boolean => !e.memoire[w] && !e.progres[w]?.vu;
 
-/** La révision du jour (créée le premier jour où l'on en parle) : le premier jour d'une liste,
- *  ses 8 premiers mots ; ensuite, les mots pas encore vus et ceux dont la mémoire faiblit, 8 au
- *  plus (voir memoire.ts). */
+/** La révision du jour (créée le premier jour où l'on en parle) : le jour où une liste arrive,
+ *  tous ses mots ; ensuite, les mots pas encore vus et ceux dont la mémoire faiblit, 8 au plus
+ *  (voir memoire.ts). */
 export function revisionDuJour(e: EtatDictee, jour: Jour): EtatDictee {
   if (e.quotidien.jour === jour) return e;
   const mots = motsDuJour({
@@ -105,6 +107,7 @@ export function revisionDuJour(e: EtatDictee, jour: Jour): EtatDictee {
     jour,
     joursAvantDictee: joursRestants(e, jour),
     prioritaires: e.prioritaires ?? [],
+    premierJour: e.debutListe === jour,
   });
   return { ...e, quotidien: { jour, mots, justes: [], fini: mots.length === 0 } };
 }

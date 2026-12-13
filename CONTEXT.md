@@ -41,7 +41,7 @@ _Avoid_ : stand actif, stand du jour, quête
 ### Le temps de jeu
 
 **Séance du jour** :
-Le temps de révision récompensé d'une journée, court : la dictée d'abord, puis deux demandes du jour. Elle a une fin nette, fêtée en ville ; les autres demandes et les stands allumés restent proposés ensuite.
+Le temps de révision récompensé d'une journée, court : les devoirs reçus ce jour-là (s'il y en a), la dictée, puis deux demandes du jour. Elle a une fin nette, fêtée en ville ; les autres demandes et les stands allumés restent proposés ensuite.
 _Avoid_ : session, partie, mission
 
 **Demandes du jour** :
@@ -93,6 +93,14 @@ _Avoid_ : item, question, carte, fiche
 **Contenu prioritaire** :
 Un contenu depuis son arrivée jusqu'à son évaluation en classe (pour une liste de dictée, le jour de la dictée) : tous ses éléments reviennent chaque jour et passent avant tout le reste dans la séance du jour.
 _Avoid_ : nouveautés, leçon de la semaine, contenu actif
+
+**Dépôt** :
+Les devoirs que le parent envoie un jour donné (photos des fiches), notés dans le programme à la date de l'envoi. Le jour où la tablette le reçoit, l'enfant voit tout : chaque exercice du dépôt passe d'abord à la fête, chaque notion revient au moins une fois, et ils font partie de la séance du jour. Les mêmes devoirs renvoyés un autre jour sont une révision : chaque notion doit être réussie du premier coup.
+_Avoid_ : upload, envoi, lot de devoirs
+
+**Notion** :
+Une sorte de question d'un stand de révision (« les angles », « le milieu d'un segment ») : ce qu'un dépôt demande de voir, puis de réussir.
+_Avoid_ : compétence (c'est le nom technique, dans le journal), item
 
 **Liste de dictée** :
 Les mots que la classe donne à apprendre pour la dictée de la semaine, chacun avec sa phrase. Ses mots sont un contenu prioritaire jusqu'au jour de la dictée, fixé par le parent.

@@ -490,6 +490,11 @@ export interface PartieAtelier {
   /** Des questions déjà choisies (une révision complète) : chacune ratée du premier coup revient
    *  une fois, à la fin. */
   questions?: Question[];
+  /** Avec des questions déjà choisies : combien de fois une même notion ratée revient à la fin (1
+   *  par défaut), et la question qui revient (la même, par défaut ; les devoirs du jour en posent
+   *  une autre de la même notion). */
+  reprises?: number;
+  autreQuestion?: (q: Question) => Question;
 }
 
 /** Une partie d'atelier de n questions, puis le bilan ; se résout avec le nombre de questions
@@ -504,6 +509,9 @@ export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieA
   const sortie = new Promise<null>((ok) => (quitter = () => ok(null)));
   const qs = p.questions ? [...p.questions] : stand.questions(Math.random, p.n, p.focus, p.niveau);
   const reprises = new Set<Question>();
+  /** Les retours de chaque notion ratée (« formes.angle »). */
+  const retours = new Map<string, number>();
+  const notion = (q: Question): string => q.competence.split('.').slice(0, 2).join('.');
   // Une réponse au hasard ne compte pas : une question de plus (au plus p.n de plus).
   let ajoutees = 0;
   for (const [i, q] of qs.entries()) {
@@ -522,7 +530,14 @@ export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieA
       return trouves;
     }
     p.noter(q, r);
-    if (p.questions) {
+    if (p.questions && p.autreQuestion) {
+      const n = notion(q);
+      const deja = retours.get(n) ?? 0;
+      if ((!r.premierCoup || r.aide) && deja < (p.reprises ?? 1)) {
+        retours.set(n, deja + 1);
+        qs.push(p.autreQuestion(q));
+      }
+    } else if (p.questions) {
       if (!r.premierCoup && !reprises.has(q)) {
         reprises.add(q);
         qs.push(q);

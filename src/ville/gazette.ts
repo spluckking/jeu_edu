@@ -204,7 +204,12 @@ export interface Lecon {
   matiere: string;
   phrases: string[];
   questions: Question[];
+  /** Une carte sur le livre lu en classe : le questionnaire du jour ne porte que sur elle. */
+  livre?: boolean;
 }
+
+/** Les questions d'une carte du livre, au plus, le jour où elle sort. */
+export const QUESTIONS_LIVRE = 6;
 
 /** La carte du jour : celle déjà lue aujourd'hui, sinon jamais lue, sinon lue il y a le plus
  *  longtemps (dans l'ordre des leçons). */
@@ -218,6 +223,7 @@ export function leconDuJour(vues: Readonly<Record<string, Jour>>, jour: Jour): L
     matiere: (L.matieres as Record<string, string>)[brute.matiere] ?? '',
     phrases: brute.phrases,
     questions: brute.questions.map((q) => ({ question: q.question, choix: q.choix as [string, string, string], indice: brute.phrases[q.indice - 1] ?? null })),
+    ...('livre' in brute && brute.livre ? { livre: true } : {}),
   };
 }
 
@@ -261,6 +267,13 @@ function editionSansAventure(g: EtatGazette, quetes: Quete[], jour: Jour, prenom
 /** Les questions du jour : 3 tirées au hasard (moins s'il n'y en a pas assez). Pour l'histoire,
  *  au moins deux sur l'histoire. */
 export function questionnaire(e: Edition, hasard: () => number, nombre = 3): Question[] {
+  // Le livre lu en classe (un chapitre) : des questions seulement sur lui, QUESTIONS_LIVRE au plus.
+  if (e.lecon?.livre) {
+    const reste = [...e.lecon.questions];
+    const pris: Question[] = [];
+    while (pris.length < QUESTIONS_LIVRE && reste.length) pris.push(reste.splice(Math.floor(hasard() * reste.length), 1)[0]!);
+    return pris;
+  }
   if (e.lecon) {
     const { lecon, ...sans } = e;
     const autres = questionnaire(sans as Edition, hasard, nombre - 1);

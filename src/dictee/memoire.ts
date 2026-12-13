@@ -157,11 +157,13 @@ export interface Choix {
   joursAvantDictee: number;
   /** Mots que le rêve demande de revoir en priorité. */
   prioritaires?: readonly string[];
+  /** Le jour où la liste est arrivée (le jour de l'envoi des devoirs) : tous ses mots. */
+  premierJour?: boolean;
   min?: number;
   max?: number;
 }
 
-/** Jamais plus de mots de dictée par jour, même le premier jour d'une liste. */
+/** Jamais plus de mots de dictée par jour, sauf le premier jour d'une liste (tous ses mots). */
 export const MOTS_PAR_JOUR = 8;
 
 /** Les mots à revoir aujourd'hui, du plus fragile au plus solide. */
@@ -169,9 +171,10 @@ export function motsDuJour(c: Choix): string[] {
   const min = c.min ?? 3;
   const max = c.max ?? MOTS_PAR_JOUR;
   const fiche = (m: string): FicheMot | undefined => c.fiches[m];
-  // Le premier jour d'une liste (aucun mot de la semaine revu) : ses premiers mots ; les autres,
-  // jamais vus, passent en tête les jours suivants.
-  if (c.semaine.length && c.semaine.every((m) => !fiche(m)?.dernier)) return c.semaine.slice(0, max);
+  // Le premier jour d'une liste (le jour de son arrivée, ou aucun mot de la semaine encore revu) :
+  // TOUS ses mots (demandé par le parent le 13 décembre 2026). Ensuite, seulement ceux dont la
+  // mémoire faiblit, au plus `max` : de moins en moins de mots à mesure qu'il les retient.
+  if (c.semaine.length && (c.premierJour || c.semaine.every((m) => !fiche(m)?.dernier))) return [...c.semaine];
   const hier = (m: string): boolean => {
     const derniers = fiche(m)?.essais ?? [];
     const dernier = derniers[derniers.length - 1];

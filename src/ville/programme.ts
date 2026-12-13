@@ -11,6 +11,7 @@ import type { StandEssai } from '../essais/stands-essai.ts';
 import { lundiDe, type Jour } from '../memoire/jours.ts';
 import { ATELIERS, type IdAtelier, type Preparation } from '../reve/preparation.ts';
 import { STANDS, type IdStand } from '../scene/stands.ts';
+import { depotDuJour as depotDe, estRevision, type Depot } from './depot.ts';
 
 export { ATELIERS, type IdAtelier };
 export const STANDS_FETE: readonly IdStand[] = STANDS;
@@ -42,6 +43,21 @@ export interface Programme {
   /** Le nombre de questions d'un atelier, chaque jour. */
   questionsParStand: number;
   semaines: SemaineProgramme[];
+  /** Les devoirs envoyés par le parent, datés du jour de l'envoi (voir depot.ts). */
+  depots?: Depot[];
+}
+
+/** Les devoirs reçus aujourd'hui (le dépôt du jour), s'il y en a. vues : le jour où la tablette a
+ *  reçu chaque dépôt (les arrivées de la sauvegarde). */
+export const depotDuJour = (prog: Programme, jour: Jour, vues: Readonly<Record<string, Jour>> = {}): Depot | undefined => depotDe(prog.depots ?? [], jour, vues);
+/** Cet exercice du dépôt du jour est-il une révision (les mêmes devoirs déjà envoyés un autre jour) ? */
+export function revisionDuDepot(prog: Programme, jour: Jour, exercice: string, vues: Readonly<Record<string, Jour>> = {}): boolean {
+  const d = depotDuJour(prog, jour, vues);
+  if (!d) return false;
+  // Les dépôts reçus ce jour-là, avec leur propre date : on compare aux envois d'avant.
+  const recus = (prog.depots ?? []).filter((x) => (vues[`depot:${x.jour}`] ?? x.jour) === jour);
+  const premier = recus.map((x) => x.jour).sort()[0] ?? jour;
+  return estRevision(prog.depots ?? [], { ...d, jour: premier }, exercice);
 }
 
 export const programme = P as unknown as Programme;
@@ -63,6 +79,6 @@ export function semaineDuJour(prog: Programme, jour: Jour): SemaineProgramme | u
 
 /** Les compétences sur lesquelles insister ce jour : celles des devoirs de la semaine, puis celles
  *  que le rêve a choisies pour ce jour-là. */
-export function focusDuJour(prog: Programme, jour: Jour, prep: Preparation | null): string[] {
-  return [...(semaineDuJour(prog, jour)?.focus ?? []), ...(prep?.jour === jour ? (prep.competences ?? []) : [])];
+export function focusDuJour(prog: Programme, jour: Jour, prep: Preparation | null, vues: Readonly<Record<string, Jour>> = {}): string[] {
+  return [...(depotDuJour(prog, jour, vues)?.focus ?? []), ...(semaineDuJour(prog, jour)?.focus ?? []), ...(prep?.jour === jour ? (prep.competences ?? []) : [])];
 }

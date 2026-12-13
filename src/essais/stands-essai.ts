@@ -121,6 +121,12 @@ export function planDePartie(id: string, sortes: readonly string[], melange: rea
   return melanger(hasard, plan);
 }
 
+/** Une question d'une sorte donnée (une notion des devoirs : « angle » pour « formes.angle »). */
+export function questionDeSorte(a: StandEssai, sorte: string, hasard: Hasard, rang: number, palier: number): Question {
+  const { detail, ...q } = a.sortes[sorte]!(hasard, rang, palier);
+  return { ...q, competence: [a.id, sorte, ...(detail ? [detail] : [])].join('.'), palier } as Question;
+}
+
 function atelier(a: Omit<StandEssai, 'questions'>): StandEssai {
   return {
     ...a,

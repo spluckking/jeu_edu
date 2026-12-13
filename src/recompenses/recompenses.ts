@@ -36,6 +36,9 @@ export interface Journee {
   ateliers?: Record<string, number>;
   /** Les 3 exercices de la fête aujourd'hui (choisis à la première visite du jour). */
   exercices?: Array<{ exercice: string; stand: string; raison: string }>;
+  /** Les devoirs du jour (le dépôt) comptent les réponses données depuis cet instant (« Refaire la
+   *  journée » le remet à zéro). */
+  depotDepuis?: string;
   /** Le choix a été fait avec la préparation du rêve pour ce jour (sinon, il peut être refait). */
   exercicesAvecReve?: boolean;
   /** Secondes de jeu aujourd'hui (écran ouvert et visible), et la pause proposée. */

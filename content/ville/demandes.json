@@ -368,6 +368,7 @@
     "cadeauPose": "Ton cadeau est installé devant ta maison : {meuble} ! Va voir.",
     "toutGagne": "Bravo ! Ta séance du jour est finie. Tu as déjà tous les cadeaux : de nouveaux arriveront bientôt.",
     "seance": "Séance du jour",
+    "seanceDevoirs": "Les devoirs",
     "seanceMots": "Les mots",
     "seanceDemandes": "Les demandes",
     "fourni": "{Liste} dans ton panier !"

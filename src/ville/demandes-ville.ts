@@ -18,6 +18,7 @@ import { bouton, carte, creer, icone, majuscule, piece, remplir, texteALire } fr
 import type { EtatVille } from './etat.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { boutonGardien, texteCodeDuJour } from './gardien.ts';
+import { devoirsFinis, type AvanceeDevoirs } from './depot.ts';
 
 export interface ContexteDemandes {
   etat(): EtatVille;
@@ -47,6 +48,12 @@ export interface Demande {
 
 /** D'où viennent les autres demandes : le rêve (validées par le parent) et la grande quête. */
 let sources: () => { recues: Demande[]; imposees: Demande[] } = () => ({ recues: [], imposees: [] });
+
+/** Les devoirs envoyés aujourd'hui (la fête foraine) : une étape de la séance, ce jour-là. */
+let devoirs: () => AvanceeDevoirs = () => ({ faits: 0, total: 0 });
+export function sourceDesDevoirs(f: () => AvanceeDevoirs): void {
+  devoirs = f;
+}
 export function sourcesDeDemandes(f: () => { recues: Demande[]; imposees: Demande[] }): void {
   sources = f;
 }
@@ -71,6 +78,8 @@ export function nomDe(id: string): { nom: string; pluriel: string; article: stri
 }
 
 const motsFaits = (e: EtatVille, jour: string): boolean => revisionDuJour(e.dictee, jour).quotidien.fini;
+/** La séance du jour est finie : les devoirs envoyés aujourd'hui (s'il y en a), les mots et les demandes. */
+const seanceDuJourFinie = (e: EtatVille, jour: string): boolean => devoirsFinis(devoirs()) && seanceFinie(motsFaits(e, jour), duJour(e.demandes, jour));
 
 /** Les habitantes : elles disent « Désolée ». */
 const FEMININS = new Set(['epiciere', 'postiere']);
@@ -120,13 +129,16 @@ export function majSeance(): void {
   const d = duJour(e.demandes, jour);
   const mots = motsFaits(e, jour);
   const faites = d.ids.filter((id) => d.faites.includes(id)).length;
+  const dev = devoirs();
   pastille.replaceChildren(
     creer('span', 'seance-titre', T.seance),
+    // Les devoirs envoyés aujourd'hui d'abord (seulement ce jour-là).
+    ...(dev.total ? [creer('span', `seance-etape${devoirsFinis(dev) ? ' faite' : ''}`, `${T.seanceDevoirs} ${dev.faits}/${dev.total}`)] : []),
     creer('span', `seance-etape${mots ? ' faite' : ''}`, `${T.seanceMots} ${mots ? '✓' : ''}`),
     creer('span', `seance-etape${faites === d.ids.length ? ' faite' : ''}`, `${T.seanceDemandes} ${faites}/${d.ids.length}`),
   );
   // Séance finie et appli gardienne réglée : de quoi ouvrir ses applis, jusqu'au soir.
-  if (seanceFinie(mots, d)) {
+  if (devoirsFinis(dev) && seanceFinie(mots, d)) {
     const p = pastille;
     void Promise.all([texteCodeDuJour(jour, 'seance-etape code-gardien'), boutonGardien(jour, 'seance-etape faite')]).then(([code, a]) => {
       if (a && code && p.isConnected && !p.querySelector('.lien-gardien')) p.append(code, a);
@@ -231,7 +243,13 @@ async function livrer(c: ContexteDemandes, f: HTMLElement, d: Demande): Promise<
   const rangee = creer('div', 'rangee-argent');
   for (const v of etape.recompense) rangee.append(piece(v));
   await carte(f, nom, etape.merci, ['Merci !'], [rangee]);
-  if (seanceFinie(motsFaits(c.etat(), aujourdhui()), c.etat().demandes)) await finDeSeance(c, f);
+  if (seanceDuJourFinie(c.etat(), aujourdhui())) await finDeSeance(c, f);
+}
+
+/** Après les derniers devoirs du jour à la fête : si c'était la dernière étape, la fin de séance. */
+export async function finDeSeanceSiFinie(f: HTMLElement): Promise<void> {
+  majSeance();
+  if (ctx && seanceDuJourFinie(ctx.etat(), aujourdhui())) await finDeSeance(ctx, f);
 }
 
 /** Le moment de fête, puis le choix d'un meuble (jamais tiré au sort). */
