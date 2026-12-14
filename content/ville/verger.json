@@ -61,7 +61,7 @@
     }
   ],
   "pepiniere": {
-    "valide": false,
+    "valide": true,
     "nom": "Le pépiniériste",
     "bienvenue": "Bonjour ! Je suis le pépiniériste : je fais pousser des jeunes arbres. Il y a un verger à côté de ta maison, mais il est vide. Tiens, voici un jeune pommier pour commencer. Il est pour toi !",
     "accueil": "Bonjour ! Quel arbre veux-tu planter dans ton verger ?",
@@ -77,7 +77,7 @@
     "merci": "Merci ! Plante-le vite dans ton verger, et n’oublie pas de l’arroser !"
   },
   "verger": {
-    "valide": false,
+    "valide": true,
     "nom": "Ton verger",
     "planter": "Planter",
     "arroser": "Arroser",
