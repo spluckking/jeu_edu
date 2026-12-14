@@ -29,7 +29,9 @@ const MOTS_POUR_ECOUTER = 5;
  * Un texte que l'enfant lit lui-même : chaque mot se touche pour l'entendre. ecouter : un bouton
  * 🔊 lit aussi la phrase entière (les consignes ; pas les textes de lecture, comme la Gazette).
  */
-export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire', ecouter = true): HTMLElement {
+/** Un texte à lire : chaque mot se touche pour l'entendre, et un bouton 🔊 lit le tout (ecouter).
+ *  motsEcoutables = false : les mots ne se lisent plus à voix haute (la Gazette : l'enfant lit seul). */
+export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire', ecouter = true, motsEcoutables = true): HTMLElement {
   const p = creer('p', classe);
   const morceaux = decouper(avecPrenom(texte));
   if (ecouter && morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
@@ -42,7 +44,7 @@ export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'
     p.append(b);
   }
   for (const m of morceaux) {
-    if (!m.mot) {
+    if (!m.mot || !motsEcoutables) {
       p.append(m.texte);
       continue;
     }
