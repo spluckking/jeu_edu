@@ -7,7 +7,8 @@
 //   node scripts/generer-sons.mjs --liste         affiche les sons et leurs descriptions
 //
 // La clé est lue dans .env (ELEVENLABS_API_KEY), jamais dans le dépôt.
-// Budget : environ 3,5 Mo de musique (4 morceaux d'une minute à 96 kbit/s) et 100 ko de bruitages.
+// Budget : environ 3,5 Mo de musique (4 morceaux d'une minute à 96 kbit/s) et 100 ko de bruitages
+// (les ambiances d'endroit, 20 s chacune, font environ 240 ko).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -128,6 +129,13 @@ export const BRUITAGES = [
   { id: 'bruitage-fete-rires', duree: 3, prompt: 'Children laughing happily on a fairground ride, a little distant, joyful and short.' },
   { id: 'bruitage-fete-popcorn', duree: 3, prompt: 'Popcorn popping in a fairground popcorn machine, light and crackly, a little distant.' },
   { id: 'bruitage-fete-orgue', duree: 5, prompt: 'A short cheerful phrase of a fairground carousel band organ, a little distant, ends softly.' },
+  // L'hiver, la vitrine, le verger et les ambiances d'endroit (ajoutés le 14 décembre 2026).
+  { id: 'bruitage-pas-neige', duree: 0.5, prompt: 'A single soft footstep crunching in fresh powder snow, close, light and gentle, children’s game. One step only.' },
+  { id: 'bruitage-arrosoir', duree: 1.5, prompt: 'A small watering can pouring water onto soil and leaves, gentle splashing trickle, short and soft.' },
+  { id: 'bruitage-plantation', duree: 1.2, prompt: 'A small garden trowel digging into soft soil twice, then a gentle pat of earth, cartoon-cute and soft.' },
+  { id: 'bruitage-cueillette', duree: 1, prompt: 'Picking fruit from a tree: a soft leafy rustle and a light pop of a fruit coming off its stem, cute and short.' },
+  { id: 'ambiance-riviere', duree: 20, prompt: 'A calm little river flowing gently over pebbles, soft babbling water, close and peaceful, even and loopable. No birds, no music, no voices.' },
+  { id: 'ambiance-oiseaux', duree: 20, prompt: 'Songbirds singing happily in an orchard on a calm sunny morning, a few different birds near and far, soft rustling leaves, even and loopable. No music, no voices.' },
   { id: 'ambiance-fete', duree: 20, prompt: 'Distant cheerful fairground ambience: soft crowd murmur, children laughing far away, a very faint carousel organ, birds. Calm, even, loopable.' },
 ];
 

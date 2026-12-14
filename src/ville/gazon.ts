@@ -22,14 +22,21 @@ vec3 vertDuSol(vec2 p) {
   vec3 moyen = vec3(0.44, 0.66, 0.27);
   vec3 clair = vec3(0.62, 0.78, 0.36);
   vec3 c = t < 0.5 ? mix(fonce, moyen, smoothstep(0.25, 0.5, t)) : mix(moyen, clair, smoothstep(0.5, 0.78, t));
+#ifdef HIVER
+  // L'hiver : la neige couvre l'herbe, blanche avec des ombres bleutées ; un peu de vert perce.
+  float n = taches(p * 1.7 + 11.0);
+  vec3 neige = mix(vec3(0.84, 0.89, 0.97), vec3(0.97, 0.98, 1.0), smoothstep(0.3, 0.7, n));
+  c = mix(c, neige, 0.9);
+#endif
   // Les teintes sont pensées en sRGB ; le rendu travaille en linéaire.
   return pow(c, vec3(2.2));
 }
 `;
 
 /** Le sol : un grand plan dont la couleur vient des taches de verts. */
-export function creerSol(taille: number): THREE.Mesh {
+export function creerSol(taille: number, hiver = false): THREE.Mesh {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+  if (hiver) mat.defines = { HIVER: '' };
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vSol;')
@@ -90,10 +97,11 @@ export interface Gazon {
 }
 
 /** Sème les touffes et les fleurs. libre(x, z) : vrai si l'herbe peut pousser là. */
-export function semerGazon(libre: (x: number, z: number) => boolean, nombre: number, zone: { x: number; zMin: number; zMax: number }): Gazon {
+export function semerGazon(libre: (x: number, z: number) => boolean, nombre: number, zone: { x: number; zMin: number; zMax: number }, hiver = false): Gazon {
   const racine = new THREE.Group();
   const temps = { value: 0 };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide });
+  if (hiver) mat.defines = { HIVER: '' };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTemps = temps;
     shader.vertexShader = shader.vertexShader
@@ -165,7 +173,8 @@ export function semerGazon(libre: (x: number, z: number) => boolean, nombre: num
       f++;
     }
   }
-  fleurs.count = f;
+  // Pas de fleurs sous la neige.
+  fleurs.count = hiver ? 0 : f;
   racine.add(enParcelles(fleurs, 16));
 
   return {

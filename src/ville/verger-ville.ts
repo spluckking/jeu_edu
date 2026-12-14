@@ -202,7 +202,7 @@ async function agir(c: ContexteVerger, i: number, point: PointInteret): Promise<
       const panier = enlever(e.panier, choix.id);
       if (!plante || !panier) break;
       c.changer({ ...e, panier, verger: avecArbre(plante) });
-      bruitage.reussite();
+      if (!bruitage.son('plantation')) bruitage.reussite();
       await carte(f, T.nom, T.plante, ['D’accord !']);
       break;
     }
@@ -222,7 +222,7 @@ async function agir(c: ContexteVerger, i: number, point: PointInteret): Promise<
         break;
       }
       c.changer({ ...e, verger: avecArbre(arrose) });
-      bruitage.reussite();
+      if (!bruitage.son('arrosoir')) bruitage.reussite();
       const n = arrose.arrosages.length;
       // Les grands moments : les premières fleurs (les abeilles), puis l'arbre devenu grand.
       const texte = n >= a.jours ? T.grand : etapeArbre(arrose, esp, jour) === 'fleurs' ? T.fleurs : etatEnMots(a, n);
@@ -234,6 +234,7 @@ async function agir(c: ContexteVerger, i: number, point: PointInteret): Promise<
       const r = cueillir(place, esp, jour, i);
       if (!r || !a) break;
       c.changer({ ...e, verger: avecArbre(r.arbre) });
+      bruitage.son('cueillette');
       brouillonDisponible(true);
       const juste = await partager(f, a, r.nombre, r.paniers, r.parPanier);
       const e2 = c.etat();

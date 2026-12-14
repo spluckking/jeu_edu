@@ -247,6 +247,9 @@ async function livrer(c: ContexteDemandes, f: HTMLElement, d: Demande): Promise<
   if (seanceDuJourFinie(c.etat(), aujourdhui())) await finDeSeance(c, f);
 }
 
+/** La séance du jour est-elle finie ? (La vitrine des lots ne s'ouvre qu'après.) */
+export const seanceDuJourEstFinie = (): boolean => !!ctx && seanceDuJourFinie(ctx.etat(), aujourdhui());
+
 /** Après les derniers devoirs du jour à la fête : si c'était la dernière étape, la fin de séance. */
 export async function finDeSeanceSiFinie(f: HTMLElement): Promise<void> {
   majSeance();

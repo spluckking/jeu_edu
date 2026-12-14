@@ -36,6 +36,8 @@ export const LIEUX = {
   tour: { x: -31, z: -12, cap: 0.3 },
   pont: { x: 46.5, z: 1.5, cap: Math.PI / 2 },
   ponton: { x: -27.5, z: 33, cap: 2.3 },
+  /** Maman ourse, à l'orée du bois, près des buissons de mûres (l'ourson perdu). */
+  ourse: { x: -39.5, z: -9, cap: 0.9 },
   portailFete: { x: 84, z: -7, cap: Math.PI / 2 },
   fete: { x: 85, z: -32, cap: 0 },
 } satisfies Record<string, Lieu>;
@@ -58,6 +60,8 @@ export const FETE = {
     chaises: { x: 70.5, z: -56, cap: 0.25 },
   },
   roue: { x: 86, z: -54, cap: 0 },
+  /** Le guichet de l'entrée sert de vitrine des lots, le mercredi et le samedi. */
+  vitrine: { x: 90.5, z: -10.5, cap: -0.45 },
   /** Le forain de la roue, à gauche devant elle ; les forains qui ont fini viennent aider à droite. */
   forainRoue: { x: 79.5, z: -47.5, cap: 0.3 },
   aidesRoue: [0, 1, 2, 3, 4].map((i) => ({ x: 91 + i * 1.5, z: -46.5 - Math.sin((i / 4) * Math.PI) * 1.2, cap: Math.PI - 0.3 + i * 0.12 })),
@@ -191,6 +195,8 @@ const lignesChemins = CHEMINS.map((c) => courbe(c));
 const ligneRiviere = courbe(RIVIERE, 2);
 
 export const surUnChemin = (x: number, z: number, marge = 0): boolean => lignesChemins.some((l) => distanceA(l, x, z) < LARGEUR_CHEMIN / 2 + marge);
+/** À quelle distance du milieu de la rivière (pour entendre l'eau couler). */
+export const distanceALaRiviere = (x: number, z: number): number => distanceA(ligneRiviere, x, z);
 export const dansLaRiviere = (x: number, z: number, marge = 0): boolean => distanceA(ligneRiviere, x, z) < LARGEUR_RIVIERE / 2 + marge;
 export function dansLEtang(x: number, z: number, marge = 0): boolean {
   const u = (x - ETANG.x) / (ETANG.rx + marge);

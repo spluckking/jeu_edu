@@ -20,6 +20,7 @@ import { gazetteNeuve, lireGazette, type EtatGazette } from './gazette.ts';
 import type { ObjetAuSol } from './sac.ts';
 import { grandeQueteNeuve, lireEtatGrandeQuete, type EtatGrandeQuete } from './grande-quete.ts';
 import { lireVerger, vergerNeuf, type Emplacement } from './verger.ts';
+import { lireOurson, oursonNeuf, type EtatOurson } from './ourson.ts';
 import verger from '../../content/ville/verger.json';
 
 /** La première attraction construite à la fête foraine. */
@@ -29,7 +30,7 @@ export const PREMIERE_ATTRACTION = attractions.attractions[0]?.id ?? null;
 export const PARCELLES = 4;
 
 export interface EtatVille {
-  version: 13;
+  version: 14;
   /** Le prénom que l'enfant a donné à son personnage (vide : pas encore choisi). */
   prenom: string;
   /** Où se trouve le personnage, et vers où il regarde. */
@@ -51,6 +52,10 @@ export interface EtatVille {
   lotChoisi: string;
   /** Les meubles gagnés, posés devant la maison. */
   meubles: string[];
+  /** Le dernier jour où un lot a été choisi dans la vitrine de la fête (mercredi, samedi). */
+  vitrine: string;
+  /** L'ourson perdu : où en est la piste. */
+  ourson: EtatOurson;
   /** Le potager : ce qui pousse dans chaque parcelle. */
   parcelles: Parcelle[];
   /** La pêche du jour et les buissons de mûres cueillis. */
@@ -81,7 +86,7 @@ export interface EtatVille {
 
 export function etatNeuf(): EtatVille {
   return {
-    version: 13,
+    version: 14,
     prenom: '',
     position: { x: 0, z: 6, cap: Math.PI },
     lus: [],
@@ -93,6 +98,8 @@ export function etatNeuf(): EtatVille {
     demandes: demandesNeuves(),
     lotChoisi: '',
     meubles: [],
+    vitrine: '',
+    ourson: oursonNeuf(),
     parcelles: Array.from({ length: PARCELLES }, parcelleLibre),
     riviere: riviereNeuve(),
     poste: posteNeuve(),
@@ -116,7 +123,7 @@ function compteur(v: unknown): Record<string, number> {
 }
 
 /** La dernière version de l'état de la ville que ce code sait lire. */
-export const VERSION_ETAT = 13;
+export const VERSION_ETAT = 14;
 
 /** Peut-on enregistrer par-dessus ce qui est en base ? « vide » : rien d'enregistré (première
  *  partie) ; « connu » : un état que ce code sait relire sans rien perdre ; « inconnu » : une
@@ -134,7 +141,7 @@ export function natureDeLEtat(brut: unknown): 'vide' | 'connu' | 'inconnu' {
   return 'connu';
 }
 
-/** Relit un état brut (versions 1 à 13) ; un état illisible repart de zéro plutôt que de bloquer le jeu. */
+/** Relit un état brut (versions 1 à 14) ; un état illisible repart de zéro plutôt que de bloquer le jeu. */
 export function lireEtat(brut: unknown): EtatVille {
   const neuf = etatNeuf();
   if (typeof brut !== 'object' || brut === null) return neuf;
@@ -151,7 +158,7 @@ export function lireEtat(brut: unknown): EtatVille {
   const pj = o.projets;
   const entier = (x: unknown): number => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
   return {
-    version: 13,
+    version: 14,
     // Avant la version 9, pas de prénom : il est demandé à l'arrivée.
     prenom: typeof o.prenom === 'string' ? nettoyerPrenom(o.prenom) : '',
     position: p && nombre(p.x) && nombre(p.z) && nombre(p.cap) ? { x: p.x, z: p.z, cap: p.cap } : neuf.position,
@@ -183,6 +190,9 @@ export function lireEtat(brut: unknown): EtatVille {
         : demandesNeuves(),
     lotChoisi: typeof o.lotChoisi === 'string' ? o.lotChoisi : '',
     meubles: textes(o.meubles),
+    // Avant la version 14, pas de vitrine des lots.
+    vitrine: typeof o.vitrine === 'string' ? o.vitrine : '',
+    ourson: lireOurson(o.ourson),
     // Avant la version 4, pas de potager : toutes les parcelles sont libres.
     parcelles: Array.from({ length: PARCELLES }, (_, i) => {
       const x = parcelles[i] as Partial<Parcelle> | undefined;
