@@ -23,6 +23,9 @@ export const LIEUX = {
   maison: { x: 5, z: -30, cap: -0.15 },
   potager: { x: 19, z: -27, cap: 0 },
   pommier: { x: 13, z: -14, cap: 0.4 },
+  verger: { x: -8, z: -31, cap: 0 },
+  pepiniere: { x: 33, z: -17, cap: -0.75 },
+  pepinieriste: { x: 30.2, z: -13.4, cap: -0.9 },
   epicerie: { x: 23, z: 5, cap: -1.15 },
   epiciere: { x: 17.6, z: 7.6, cap: -1.9 },
   poste: { x: -21, z: 9, cap: 1.25 },
@@ -107,8 +110,12 @@ export const CHEMINS: Point[][] = [
   // Vers la maison et le potager, au nord.
   [{ x: 1.5, z: -8.6 }, { x: 0, z: -16 }, { x: 4, z: -23 }, { x: 5, z: -26 }],
   [{ x: 4, z: -23 }, { x: 11, z: -24 }, { x: 16, z: -25.5 }],
+  // Vers le verger, à gauche de la maison.
+  [{ x: 0, z: -16 }, { x: -3.5, z: -21 }, { x: -7, z: -25 }],
   // Vers l'épicerie, à l'est de la place.
   [{ x: 8.6, z: 2.5 }, { x: 13, z: 5.5 }, { x: 18, z: 6 }],
+  // Vers la pépinière, depuis la grande route.
+  [{ x: 28, z: -1 }, { x: 30, z: -6.5 }, { x: 29.8, z: -11 }],
   // Vers la poste, à l'ouest.
   [{ x: -8.6, z: 3 }, { x: -12, z: 7.5 }, { x: -16.5, z: 9 }],
   // Vers le chantier, au nord-ouest.

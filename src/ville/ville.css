@@ -2136,3 +2136,87 @@ a.lien-gardien {
   margin: 4px 0 12px;
   padding-left: 22px;
 }
+
+/* --- Le verger : ranger la cueillette dans les paniers ------------------------------------- */
+
+.tas-fruits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  margin: 4px 0 10px;
+}
+
+.tas-fruits .produit-icone,
+.panier-contenu .produit-icone {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+.rangee-paniers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 6px 0 12px;
+}
+
+.panier-fruits {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 150px;
+  min-height: 150px;
+  padding: 10px 8px 8px;
+  border: 0;
+  border-bottom: 10px solid #b9824f;
+  border-radius: 18px 18px 46px 46px;
+  background: #f3d9b1;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  color: var(--encre);
+  font: 1.2rem var(--police);
+  cursor: pointer;
+}
+
+.panier-contenu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+
+.panier-compte {
+  font-weight: 700;
+}
+
+.consigne-douce {
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+.panier-place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.panier-moins {
+  width: 52px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  color: var(--encre);
+  font: 700 1.4rem var(--police);
+  cursor: pointer;
+}
+
+.panier-moins:disabled {
+  opacity: 0.35;
+}

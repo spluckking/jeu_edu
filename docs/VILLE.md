@@ -36,6 +36,8 @@ Principes retenus :
 | Épicerie | acheter, vendre ses récoltes | monnaie, rendre la monnaie |
 | Poste | trier et livrer le courrier | lecture, adresses, ordre alphabétique |
 | Jardin | planter, arroser, récolter | besoins des plantes, durées, jours |
+| Verger | planter un jeune arbre, arroser, cueillir, ranger en paniers égaux | cycle de l'arbre (fleurs, abeilles, fruits), partage (division) |
+| Pépinière | acheter des jeunes arbres, lire leur étiquette | monnaie, rendre la monnaie, lecture documentaire |
 | Rivière et forêt | pêcher, cueillir | compter, grouper (multiplication) |
 | Fête foraine | stands de révision et manèges | tables, mots, homophones ; détente |
 | Boulangerie (grand projet) | suivre une recette | grammes, litres, fractions, consignes |

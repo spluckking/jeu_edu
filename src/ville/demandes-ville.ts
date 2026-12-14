@@ -5,6 +5,7 @@
 
 import demandes from '../../content/ville/demandes.json';
 import epicerie from '../../content/ville/epicerie.json';
+import verger from '../../content/ville/verger.json';
 import meubles from '../../content/ville/meubles.json';
 import { revisionDuJour } from '../dictee/etat.ts';
 import { aujourdhui } from '../dictee/leitner.ts';
@@ -74,7 +75,7 @@ const T = demandes.textes;
 
 /** Le nom et le pluriel d'un produit ou d'un objet. */
 export function nomDe(id: string): { nom: string; pluriel: string; article: string } {
-  return [...epicerie.produits, ...demandes.objets].find((p) => p.id === id) ?? { nom: id, pluriel: id, article: id };
+  return [...epicerie.produits, ...demandes.objets, ...verger.arbres].find((p) => p.id === id) ?? { nom: id, pluriel: id, article: id };
 }
 
 const motsFaits = (e: EtatVille, jour: string): boolean => revisionDuJour(e.dictee, jour).quotidien.fini;

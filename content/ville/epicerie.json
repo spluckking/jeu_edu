@@ -1,5 +1,5 @@
 {
-  "_lisez-moi": "L'épicerie de la ville (tranche 1B). Prix en centimes (bienvenue : les pièces offertes à la première visite), en euros ronds pour commencer. rachat : prix auquel l'épicière rachète un produit récolté (pommes, légumes du potager) (null : elle ne le rachète pas). achatsParJour : combien de récoltes elle rachète au plus chaque jour. valide=false : textes à relire (A_VALIDER.md). article : le nom avec son article, pour les phrases. enVente : false pour ce qui se récolte sans s'acheter (poissons, mûres).",
+  "_lisez-moi": "L'épicerie de la ville (tranche 1B). Prix en centimes (bienvenue : les pièces offertes à la première visite), en euros ronds pour commencer. rachat : prix auquel l'épicière rachète un produit récolté (pommes, légumes du potager) (null : elle ne le rachète pas). achatsParJour : combien de récoltes elle rachète au plus chaque jour. valide=false : textes à relire (A_VALIDER.md). article : le nom avec son article, pour les phrases. enVente : false pour ce qui se récolte sans s'acheter (poissons, mûres, cerises et prunes du verger).",
   "achatsParJour": 5,
   "bienvenue": [
     500,
@@ -23,7 +23,7 @@
       "pluriel": "poires",
       "article": "la poire",
       "prix": 200,
-      "rachat": null,
+      "rachat": 100,
       "enVente": true
     },
     {
@@ -94,6 +94,24 @@
       "nom": "mûre",
       "pluriel": "mûres",
       "article": "la mûre",
+      "prix": 100,
+      "rachat": 100,
+      "enVente": false
+    },
+    {
+      "id": "cerise",
+      "nom": "cerise",
+      "pluriel": "cerises",
+      "article": "la cerise",
+      "prix": 100,
+      "rachat": 100,
+      "enVente": false
+    },
+    {
+      "id": "prune",
+      "nom": "prune",
+      "pluriel": "prunes",
+      "article": "la prune",
       "prix": 100,
       "rachat": 100,
       "enVente": false

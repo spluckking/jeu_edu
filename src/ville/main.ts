@@ -38,6 +38,9 @@ import { installerEpicerie, rafraichirHud } from './epicerie-ville.ts';
 import { ajouter as ajouterArgent } from './argent.ts';
 import { noter as noterReponse } from '../stats/noter.ts';
 import { installerJardin } from './jardin-ville.ts';
+import { installerPepiniere } from './pepiniere-ville.ts';
+import { installerVerger, vergerAttend, type ArbreVendu } from './verger-ville.ts';
+import type { EtapeArbre } from './verger.ts';
 import { installerPoste } from './poste-ville.ts';
 import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
@@ -207,6 +210,8 @@ const obstacles: Array<{ x: number; z: number; r: number }> = [
   { x: LIEUX.poste.x, z: LIEUX.poste.z, r: 3.2 },
   { x: LIEUX.postiere.x, z: LIEUX.postiere.z, r: 0.6 },
   { x: LIEUX.boulangerie.x, z: LIEUX.boulangerie.z, r: 3 },
+  { x: LIEUX.pepiniere.x, z: LIEUX.pepiniere.z, r: 3.2 },
+  { x: LIEUX.pepinieriste.x, z: LIEUX.pepinieriste.z, r: 0.6 },
   ...BUISSONS_MURES.map((b) => ({ x: b.x, z: b.z, r: 0.9 })),
 ];
 /** Autour des lieux, ni herbe haute ni arbres (rayon en mètres). */
@@ -217,6 +222,8 @@ const ABORDS = [
   { ...LIEUX.epicerie, r: 5 },
   { ...LIEUX.poste, r: 5 },
   { ...LIEUX.boulangerie, r: 5 },
+  { ...LIEUX.verger, r: 5.5 },
+  { ...LIEUX.pepiniere, r: 5.5 },
   { ...LIEUX.tableau, r: 1.8 },
   { ...LIEUX.murDesMots, r: 3 },
   { ...LIEUX.tour, r: 3.2 },
@@ -419,6 +426,8 @@ async function peupler(): Promise<void> {
   await poserPaysage();
   await poserFete();
   await poserPotager();
+  await poserVerger();
+  await poserPepiniere();
   await poserRiviere();
   await poserPoste();
   if (qualite === 'haute') ombrer(ville);
@@ -461,6 +470,137 @@ async function poserPotager(): Promise<void> {
     const o = caisse.scene.clone();
     poser(o, 'x', 2, place.x, place.z, 0);
     ville.add(o);
+  }
+}
+
+// Le verger, à gauche de la maison : quatre emplacements de terre. Chaque arbre change de modèle
+// en grandissant (jeune arbre, arbuste, fleurs) ; quand il porte ses fruits, on les accroche au
+// feuillage (le modèle du fruit s'il existe, sinon son image).
+const VERGER = LIEUX.verger;
+const PLACES_VERGER = [
+  { x: VERGER.x - 2.4, z: VERGER.z + 2.4 },
+  { x: VERGER.x + 2.4, z: VERGER.z + 2.4 },
+  { x: VERGER.x - 2.4, z: VERGER.z - 2.4 },
+  { x: VERGER.x + 2.4, z: VERGER.z - 2.4 },
+];
+for (const p of PLACES_VERGER) obstacles.push({ x: p.x, z: p.z, r: 0.6 });
+const arbresVerger: Array<THREE.Object3D | null> = PLACES_VERGER.map(() => null);
+const arbresVoulus: Array<string | null> = PLACES_VERGER.map(() => null);
+const imagesFruits = new Map<string, THREE.SpriteMaterial>();
+/** Les fruits sur l'arbre : de quel côté (angle) et à quelle hauteur (part de la hauteur de l'arbre). */
+const FRUITS_SUR_ARBRE = [
+  [0.2, 0.55],
+  [1.3, 0.68],
+  [-0.9, 0.62],
+  [2.5, 0.6],
+  [-2.2, 0.7],
+  [0.8, 0.8],
+] as const;
+/** Les modèles d'une étape (le premier qui existe) et la hauteur de l'arbre. */
+function modelesDeLEtape(e: EtapeArbre, a: ArbreVendu | null): { ids: string[]; hauteur: number } | null {
+  switch (e) {
+    case 'libre':
+      return null;
+    case 'jeune':
+      return { ids: ['jeune-arbre', 'pousse'], hauteur: 1.3 };
+    case 'arbuste':
+      return { ids: ['jeune-arbre', 'pommier'], hauteur: 2.3 };
+    case 'fleurs':
+      return { ids: ['arbre-cerisier'], hauteur: 3.4 };
+    case 'fruits':
+      return { ids: [a?.modele ?? 'pommier', 'pommier'], hauteur: 3.4 };
+  }
+}
+async function premierModele(ids: readonly string[]): Promise<GLTF | null> {
+  for (const id of ids) {
+    const g = await modele(id);
+    if (g) return g;
+  }
+  return null;
+}
+function imageDuFruit(fruit: string): THREE.SpriteMaterial {
+  let m = imagesFruits.get(fruit);
+  if (!m) {
+    m = new THREE.SpriteMaterial({ map: new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}icones/icone-${fruit}.webp`), transparent: true });
+    m.map!.colorSpace = THREE.SRGBColorSpace;
+    imagesFruits.set(fruit, m);
+  }
+  return m;
+}
+async function dessinerArbre(i: number, e: EtapeArbre, a: ArbreVendu | null): Promise<void> {
+  const cle = e === 'libre' ? null : `${e}:${a?.id ?? ''}`;
+  arbresVoulus[i] = cle;
+  if ((arbresVerger[i]?.userData.cle ?? null) === cle) return;
+  const m = modelesDeLEtape(e, a);
+  const g = m ? await premierModele(m.ids) : null;
+  const fruit3d = e === 'fruits' && a ? await modele(a.fruit) : null;
+  if (arbresVoulus[i] !== cle) return;
+  arbresVerger[i]?.removeFromParent();
+  arbresVerger[i] = null;
+  const place = PLACES_VERGER[i];
+  if (!g || !m || !place) return;
+  const groupe = new THREE.Group();
+  const arbre = g.scene.clone();
+  poser(arbre, 'y', m.hauteur, place.x, place.z, i * 1.3);
+  groupe.add(arbre);
+  if (e === 'fruits' && a) {
+    const b = new THREE.Box3().setFromObject(arbre);
+    const t = b.getSize(new THREE.Vector3());
+    for (const [angle, h] of FRUITS_SUR_ARBRE) {
+      const x = place.x + Math.sin(angle) * t.x * 0.42;
+      const z = place.z + Math.cos(angle) * t.z * 0.42;
+      const y = b.min.y + t.y * h;
+      if (fruit3d) {
+        const o = fruit3d.scene.clone();
+        poser(o, 'y', 0.42, x, z, angle);
+        o.position.y = y;
+        groupe.add(o);
+      } else {
+        const o = new THREE.Sprite(imageDuFruit(a.fruit));
+        o.scale.setScalar(0.5);
+        o.position.set(x, y, z);
+        groupe.add(o);
+      }
+    }
+  }
+  groupe.userData.cle = cle;
+  ville.add(groupe);
+  arbresVerger[i] = groupe;
+  if (qualite === 'haute') ombrer(groupe);
+}
+/** Les emplacements : un rond de terre retournée, qu'il y ait un arbre ou pas. */
+function poserVerger(): Promise<void> {
+  const terre = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), new THREE.MeshStandardMaterial({ color: 0x8a6243, roughness: 1 }));
+  terre.rotation.x = -Math.PI / 2;
+  terre.receiveShadow = true;
+  for (const p of PLACES_VERGER) {
+    const o = terre.clone();
+    o.position.set(p.x, 0.035, p.z);
+    ville.add(o);
+  }
+  return Promise.resolve();
+}
+
+// La pépinière, à l'est, au bout du petit chemin qui part de la grande route ; le pépiniériste devant.
+const PEPINIERE = LIEUX.pepiniere;
+const PEPINIERISTE = LIEUX.pepinieriste;
+async function poserPepiniere(): Promise<void> {
+  const b = await modele('pepiniere');
+  if (b) {
+    poser(b.scene, 'x', 6.5, PEPINIERE.x, PEPINIERE.z, PEPINIERE.cap);
+    ville.add(b.scene);
+    if (qualite === 'haute') ombrer(b.scene);
+  }
+  const p = await modele('pepinieriste');
+  if (p) {
+    const o = p.animations.length ? clonerAnime(p.scene) : p.scene;
+    poser(o, 'y', 2, PEPINIERISTE.x, PEPINIERISTE.z, PEPINIERISTE.cap);
+    ville.add(o);
+    if (p.animations[0]) {
+      const m = new THREE.AnimationMixer(o);
+      m.clipAction(p.animations[0]).play();
+      melangeurs.push(m);
+    }
   }
 }
 
@@ -1047,6 +1187,16 @@ installerJardin({
   places: PLACES_PARCELLES,
   dessiner: (i, e, mur) => void dessinerParcelle(i, e, mur),
 });
+
+installerVerger({
+  points,
+  ...lieuDeLaVille,
+  apresUnChangement: rafraichirHud,
+  places: PLACES_VERGER,
+  dessiner: (i, e, a) => void dessinerArbre(i, e, a),
+});
+
+installerPepiniere({ points, ...lieuDeLaVille, pepinieriste: PEPINIERISTE });
 
 installerRiviere({
   points,
@@ -1905,6 +2055,7 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   if (peutPecher(etat.riviere, jour)) duJour(LIEUX.ponton, Q.peche, 1.6);
   if (buissonsCharges(etat.riviere, jour).length) duJour(BUISSONS_MURES[0] ?? LIEUX.ponton, Q.mures, 1.8);
   if (etat.parcelles.some((p) => p.graine && !p.arrosages.includes(jour))) duJour(LIEUX.potager, Q.potager, 1.6);
+  if (vergerAttend(etat, jour)) duJour(LIEUX.verger, Q.verger, 1.6);
   const q = etat.dictee.quotidien;
   if (etat.dictee.mots.length && (!(q.jour === jour && q.fini) || concoursAFaire(etat.dictee, jour))) duJour(LIEUX.tableau, Q.revision, 3.2);
   // Sur la carte, un seul repère pour la fête ; dans la ville, un au-dessus de chaque forain à aider.
