@@ -454,7 +454,7 @@
       "genre": "batiment",
       "studio": true,
       "image": "content/modeles/images/pepiniere.png",
-      "aFaire": true,
+      "triangles": 13724,
       "prompt": "Full 3D game asset of a small village plant nursery shop, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. A cosy wooden garden shop with a small glass greenhouse on one side, a soft green roof, a wooden door, and in front a wooden stall with young fruit trees in terracotta pots, small saplings tied to stakes, a watering can, a plain wooden sign board above the door with no letters on it. Whole building visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
     },
     {
@@ -462,9 +462,9 @@
       "genre": "personnage",
       "studio": true,
       "image": "content/modeles/images/pepinieriste.png",
-      "aFaire": true,
+      "triangles": 9954,
       "animations": [
-        "idle"
+        "idle (Studio, squelette Mixamo)"
       ],
       "prompt": "Full-body 3D game character concept for a cozy farming life-sim game, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, big round head, large friendly eyes, rosy cheeks. A cheerful gardener man in his forties with a short curly ginger beard, a wide straw hat, a green and white checked shirt with rolled-up sleeves, dark green dungarees with big front pockets, brown gardening gloves sticking out of a pocket, sturdy brown boots. Nothing in his hands. Standing straight in A-pose, arms slightly away from the body, front view, whole body visible from head to feet, plain light grey background, no shadow on the floor. --no text, logo, watermark, background scenery"
     },
@@ -473,7 +473,7 @@
       "genre": "objet",
       "studio": true,
       "image": "content/modeles/images/jeune-arbre.png",
-      "aFaire": true,
+      "triangles": 2992,
       "prompt": "Full 3D game asset of a young fruit tree sapling, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture: a thin brown trunk tied to a wooden stake with a little green ribbon, a small round crown of bright green leaves, planted in a small mound of brown soil. Whole object visible, front view, isolated on a plain light grey background, no ground, no shadow. --no fruit, flowers, pot, text, watermark"
     },
     {
@@ -481,7 +481,6 @@
       "genre": "icone",
       "studio": true,
       "image": "content/modeles/images/icone-cerise.png",
-      "aFaire": true,
       "prompt": "Two shiny ripe red cherries joined by their green stems, with one small leaf, game inventory icon, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, centered, seen slightly from above, soft light, plain very light cream background, no shadow on the floor. --no text, logo, watermark, hands, table"
     },
     {
@@ -489,7 +488,6 @@
       "genre": "icone",
       "studio": true,
       "image": "content/modeles/images/icone-prune.png",
-      "aFaire": true,
       "prompt": "A single ripe purple plum with a small green leaf on its short stem, game inventory icon, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, centered, seen slightly from above, soft light, plain very light cream background, no shadow on the floor. --no text, logo, watermark, hands, table"
     },
     {
@@ -497,7 +495,6 @@
       "genre": "icone",
       "studio": true,
       "image": "content/modeles/images/icone-arbre-pommier.png",
-      "aFaire": "facultatif",
       "prompt": "A young apple tree sapling with a few green leaves in a small terracotta pot, with a little wooden tag stuck in the soil showing a drawing of a small red apple, game inventory icon, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, centered, seen slightly from above, soft light, plain very light cream background, no shadow on the floor. --no text, logo, watermark, hands, table"
     },
     {
@@ -505,7 +502,6 @@
       "genre": "icone",
       "studio": true,
       "image": "content/modeles/images/icone-arbre-poirier.png",
-      "aFaire": "facultatif",
       "prompt": "A young pear tree sapling with a few green leaves in a small terracotta pot, with a little wooden tag stuck in the soil showing a drawing of a small yellow-green pear, game inventory icon, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, centered, seen slightly from above, soft light, plain very light cream background, no shadow on the floor. --no text, logo, watermark, hands, table"
     },
     {
@@ -513,7 +509,6 @@
       "genre": "icone",
       "studio": true,
       "image": "content/modeles/images/icone-arbre-cerisier.png",
-      "aFaire": "facultatif",
       "prompt": "A young cherry tree sapling with a few green leaves in a small terracotta pot, with a little wooden tag stuck in the soil showing a drawing of two small red cherries, game inventory icon, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, centered, seen slightly from above, soft light, plain very light cream background, no shadow on the floor. --no text, logo, watermark, hands, table"
     },
     {
@@ -521,7 +516,6 @@
       "genre": "icone",
       "studio": true,
       "image": "content/modeles/images/icone-arbre-prunier.png",
-      "aFaire": "facultatif",
       "prompt": "A young plum tree sapling with a few green leaves in a small terracotta pot, with a little wooden tag stuck in the soil showing a drawing of a small purple plum, game inventory icon, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, centered, seen slightly from above, soft light, plain very light cream background, no shadow on the floor. --no text, logo, watermark, hands, table"
     }
   ]

@@ -596,9 +596,10 @@ async function poserPepiniere(): Promise<void> {
     const o = p.animations.length ? clonerAnime(p.scene) : p.scene;
     poser(o, 'y', 2, PEPINIERISTE.x, PEPINIERISTE.z, PEPINIERISTE.cap);
     ville.add(o);
-    if (p.animations[0]) {
+    const attente = p.animations.find((a) => /idle/i.test(a.name)) ?? p.animations[0];
+    if (attente) {
       const m = new THREE.AnimationMixer(o);
-      m.clipAction(p.animations[0]).play();
+      m.clipAction(attente).play();
       melangeurs.push(m);
     }
   }
