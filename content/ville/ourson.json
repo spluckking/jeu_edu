@@ -1,6 +1,6 @@
 {
   "_lisez-moi": "L'ourson perdu (src/ville/ourson.ts, src/ville/ourson-ville.ts) : une demande sur plusieurs jours, en jeu de piste. Chaque trace décrit un lieu sans le nommer : l'enfant doit comprendre où aller. lieu : où l'indice se trouve (poste, epicerie, pont, pommier, ponton). trace : ce qui mène à ce lieu (lu avant d'y aller) ; trouvaille : ce que l'enfant trouve sur place. recompense : en centimes. valide=false : textes à relire (A_VALIDER.md).",
-  "valide": false,
+  "valide": true,
   "recompense": [200],
   "etapes": [
     { "lieu": "poste", "trace": "De petites traces de pattes partent vers la maison où l’on envoie des lettres et des colis.", "trouvaille": "À côté de la maison aux lettres, tu trouves une touffe de poils bruns. L’ourson est passé par ici !" },

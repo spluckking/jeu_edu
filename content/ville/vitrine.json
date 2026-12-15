@@ -1,6 +1,6 @@
 {
   "_lisez-moi": "La vitrine des lots, à la fête foraine, ouverte le mercredi et le samedi (src/ville/vitrine.ts), et l'armoire de la maison. lots : le catalogue, dans l'ordre où la vitrine les présente ; un lot de tenue (chapeau-…) n'y apparaît que si un modèle du héros le porte (champ tenue de content/modeles/modeles.json) ; les meubles sont ceux de meubles.json. tenues : le nom de chaque modèle du héros dans l'armoire. Le nom des lots : noms. valide=false : textes à relire (A_VALIDER.md).",
-  "valide": false,
+  "valide": true,
   "lots": ["chapeau-bonnet", "meuble-banc", "meuble-nichoir", "meuble-lanterne", "meuble-jardiniere", "meuble-table", "meuble-brouette"],
   "noms": {
     "chapeau-bonnet": "le bonnet à pompon"
