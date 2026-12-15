@@ -80,8 +80,8 @@ function soustraction3(hasard: Hasard): [number, number] {
   for (;;) {
     const a = entre(hasard, 301, 999);
     const b = entre(hasard, 101, a - 100);
-    // Après avoir cassé une dizaine, il en reste assez : pas de 503 − 128 ni de 512 − 138, qui
-    // demanderaient une deuxième retenue.
+    // Avec la retenue (1 dizaine ajoutée en bas), les dizaines s'enlèvent encore : pas de 503 − 128
+    // ni de 512 − 138, qui demanderaient une deuxième retenue.
     if (a % 10 < b % 10 && dizaine(a) - 1 >= dizaine(b) && a - b > 0) return [a, b];
   }
 }
@@ -95,8 +95,8 @@ function calcul(signe: '+' | '−', a: number, b: number, retenue: boolean): Exe
         ? `${a % 10} + ${b % 10} = ${(a % 10) + (b % 10)} : on écrit ${((a % 10) + (b % 10)) % 10} et on retient 1 dizaine.`
         : `On ajoute les unités, puis les dizaines : ${a} + ${b} = ${reponse}.`
       : retenue
-        ? `On ne peut pas enlever ${b % 10} à ${a % 10} : on casse une dizaine, ${(a % 10) + 10} − ${b % 10} = ${(a % 10) + 10 - (b % 10)}.`
-        : `On enlève les unités, puis les dizaines : ${a} − ${b} = ${reponse}.`;
+        ? `On ne peut pas enlever ${b % 10} à ${a % 10} : on ajoute 10 unités en haut, ${(a % 10) + 10} − ${b % 10} = ${(a % 10) + 10 - (b % 10)}, et 1 dizaine en bas pour garder la même différence.`
+        : `On enlève les unités, puis les dizaines : ${a} − ${b} = ${reponse}. On vérifie : ${reponse} + ${b} = ${a}.`;
   return {
     id: `${signe === '+' ? 'add' : 'sous'}${retenue ? '-r' : ''}:${a}${signe === '+' ? '+' : '-'}${b}`,
     enonce: `${a} ${signe} ${b} =`,

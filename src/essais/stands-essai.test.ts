@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COLONNES, conversion, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, STANDS_ESSAI } from './stands-essai.ts';
+import { aideSoustraction, COLONNES, conversion, decouper, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, retenuesSoustraction, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, soustractionPosee, STANDS_ESSAI } from './stands-essai.ts';
+import T from '../../content/fete/essais.json';
 
 describe('les essais de stands', () => {
   it('écrit les nombres en lettres', () => {
@@ -295,5 +296,71 @@ describe('les types et formes de phrases', () => {
     const c = qs.map((q) => q.competence);
     for (const x of ['type.declaratif', 'type.interrogatif', 'type.imperatif', 'forme.affirmative', 'forme.negative', 'forme.exclamative', 'ponctuation.declaratif', 'ponctuation.interrogatif', 'ponctuation.exclamative']) expect(c).toContain(`phrases.${x}`);
     expect(new Set(qs.map((q) => q.enonce)).size).toBe(REVISION_GRAMMAIRE);
+  });
+});
+
+describe('la soustraction posée (fiches 26 et 28) et l’infinitif (fiche 22)', () => {
+  it('les retenues de la méthode 2, comme sur les fiches', () => {
+    expect(retenuesSoustraction(536, 124)).toEqual([]);
+    expect(retenuesSoustraction(699, 38)).toEqual([]);
+    expect(retenuesSoustraction(343, 152)).toEqual([1]);
+    expect(retenuesSoustraction(356, 39)).toEqual([0]);
+    expect(retenuesSoustraction(445, 376)).toEqual([0, 1]);
+  });
+
+  it('l’aide suit la fiche 28 : 10 en haut, 1 en bas, puis la vérification par une addition', () => {
+    const aide = aideSoustraction(343, 152);
+    expect(aide).toContain('j’ajoute 10 dizaines en haut (14 − 5 = 9) et 1 centaine en bas');
+    expect(aide).toContain('Centaines : 3 − (1 + 1) = 1.');
+    expect(aide).toContain('191 + 152 = 343');
+    // Résultat à 2 chiffres : les centaines donnent 0.
+    expect(aideSoustraction(445, 376)).toContain('(14 − 8 = 6)');
+  });
+
+  it('palier 1 sans retenue, palier 3 jusqu’à deux retenues ; toujours un nombre à 3 chiffres', () => {
+    for (let i = 0; i < 300; i++) {
+      for (const niveau of [1, 2, 3]) {
+        const [a, b] = soustractionPosee(Math.random, niveau);
+        expect(a).toBeGreaterThanOrEqual(200);
+        expect(a).toBeLessThan(1000);
+        expect(a - b).toBeGreaterThanOrEqual(10);
+        const n = retenuesSoustraction(a, b).length;
+        if (niveau === 1) expect(n).toBe(0);
+        else expect(n).toBeLessThanOrEqual(niveau === 2 ? 1 : 2);
+      }
+    }
+  });
+
+  it('les questions : la bonne réponse est parmi les choix, et la soustraction est posée', () => {
+    const N = STANDS_ESSAI.find((s) => s.id === 'nombres')!;
+    const P = STANDS_ESSAI.find((s) => s.id === 'phrases')!;
+    for (let i = 0; i < 200; i++) {
+      for (const q of N.questions(Math.random, 6, ['nombres.soustraction', 'nombres.verifier'], 3)) {
+        if (q.competence.startsWith('nombres.soustraction') && q.type === 'nombre') {
+          expect(q.visuel?.sorte).toBe('pose');
+          if (q.visuel?.sorte === 'pose') expect(q.reponse).toBe(q.visuel.a - q.visuel.b);
+        }
+        if (q.competence === 'nombres.verifier' && q.type === 'choix') {
+          expect(new Set(q.choix).size).toBe(3);
+          expect(q.choix).toContain(q.reponse);
+        }
+      }
+      for (const q of P.questions(Math.random, 6, ['phrases.radical', 'phrases.marque', 'phrases.infinitif'])) {
+        if (q.type !== 'choix') continue;
+        expect(q.choix).toContain(q.reponse);
+        expect(new Set(q.choix).size).toBe(q.choix.length);
+      }
+    }
+  });
+
+  it('les verbes : en -er ou -ir, et chaque phrase contient son verbe conjugué', () => {
+    expect(decouper('grignoter')).toEqual(['grignot', '-er']);
+    expect(decouper('finir')).toEqual(['fin', '-ir']);
+    const V = T.phrases.verbes;
+    for (const v of V.liste) expect(v).toMatch(/(er|ir)$/);
+    for (const x of V.phrases) {
+      expect(x.phrase).toContain(x.conjugue);
+      expect(V.liste).toContain(x.infinitif);
+    }
   });
 });

@@ -238,6 +238,23 @@ export function dessinRegle(mm: number): SVGSVGElement {
   return s;
 }
 
+/** Une soustraction posée, comme sur la fiche : les colonnes c, d, u, le trait du résultat. */
+function dessinPose(a: number, b: number): HTMLElement {
+  const g = creer('div', 'essai-pose');
+  const ligne = (signe: string, n: number | null): void => {
+    g.append(creer('span', 'pose-signe', signe));
+    const c = n === null ? ['', '', ''] : String(n).padStart(3, ' ').split('');
+    for (const x of c) g.append(creer('span', 'pose-chiffre', x.trim()));
+  };
+  for (const x of ['', 'c', 'd', 'u']) g.append(creer('span', 'pose-entete', x));
+  ligne('', a);
+  ligne('−', b);
+  const trait = creer('div', 'pose-trait');
+  g.append(trait);
+  ligne('', null);
+  return g;
+}
+
 function visuel(v: Visuel): SVGSVGElement | HTMLElement {
   if (v.sorte === 'carte') return dessinCarte(v.marque);
   if (v.sorte === 'regle') return dessinRegle(v.mm);
@@ -261,6 +278,7 @@ function visuel(v: Visuel): SVGSVGElement | HTMLElement {
     return r;
   }
   if (v.sorte === 'collection') return dessinBonbons(v.n);
+  if (v.sorte === 'pose') return dessinPose(v.a, v.b);
   return dessinFigure(v.figure, v.tourne);
 }
 
