@@ -72,7 +72,7 @@
     },
     {
       "lundi": "2026-12-14",
-      "titre": "Géométrie : M38 (droite, segment, point et milieu), M41 (décrire une figure plane), M42 (les angles) et M43 (l’angle droit), envoyées le 13 décembre. Dictée n°7 (L’Empire des lumières). Lecture : Filomena, chapitre 4 (dans la Gazette).",
+      "titre": "Géométrie : M38 (droite, segment, point et milieu), M41 (décrire une figure plane), M42 (les angles) et M43 (l’angle droit), envoyées le 13 décembre. Dictée n°7 (L’Empire des lumières). Lecture : Filomena, chapitre 4 (dans la Gazette). Puis, envoyées le 15 décembre : la soustraction posée (fiches 26 et 28) et l’infinitif, radical et terminaison (fiche 22).",
       "valide": true,
       "ateliers": {
         "horloge": "formes"
@@ -84,7 +84,12 @@
         "formes.cotes",
         "formes.anglesDroits",
         "formes.cotesEgaux",
-        "formes.angle"
+        "formes.angle",
+        "nombres.soustraction",
+        "nombres.verifier",
+        "phrases.radical",
+        "phrases.marque",
+        "phrases.infinitif"
       ]
     }
   ],
@@ -103,6 +108,21 @@
         "formes.anglesDroits",
         "formes.cotesEgaux",
         "formes.angle"
+      ]
+    },
+    {
+      "jour": "2026-12-15",
+      "titre": "Soustraction posée sans retenue (fiche 26) et avec retenue, méthode 2, avec la vérification par une addition (fiche 28). Infinitif, radical et terminaison (fiche 22).",
+      "exercices": [
+        "nombres",
+        "phrases"
+      ],
+      "focus": [
+        "nombres.soustraction",
+        "nombres.verifier",
+        "phrases.radical",
+        "phrases.marque",
+        "phrases.infinitif"
       ]
     }
   ]

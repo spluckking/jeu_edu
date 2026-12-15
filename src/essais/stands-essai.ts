@@ -22,6 +22,8 @@ export type Visuel =
   | { sorte: 'carte'; marque?: string; zone?: number }
   | { sorte: 'bras'; flexion: boolean }
   | { sorte: 'regle'; mm: number }
+  /** Une soustraction posée en colonnes (centaines, dizaines, unités). */
+  | { sorte: 'pose'; a: number; b: number }
   /** Un angle (en degrés), un peu tourné parfois ; sommet : son sommet marqué d'un point. */
   | { sorte: 'angle'; degres: number; tourne: number; sommet?: boolean };
 /** Des figures qui ne sont pas des polygones (lignes courbes). */
@@ -522,13 +524,76 @@ export function grandNombre(hasard: Hasard, niveau = NIVEAU_ATELIER_DEPART): num
   return Number(chiffres.join(''));
 }
 
+// La soustraction posée (fiches 26 et 28) : sans retenue, puis avec la méthode 2 de la classe
+// (« j'ajoute 10 en haut et 1 en bas pour garder la même différence »), et la vérification par une
+// addition.
+const chiffres3 = (n: number): number[] => [n % 10, Math.floor(n / 10) % 10, Math.floor(n / 100) % 10];
+const majuscule = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Les colonnes (0 : unités, 1 : dizaines) où a − b demande une retenue, avec la méthode 2. */
+export function retenuesSoustraction(a: number, b: number): number[] {
+  const haut = chiffres3(a);
+  const bas = chiffres3(b);
+  const r: number[] = [];
+  for (let c = 0, ret = 0; c < 3; c++) {
+    ret = haut[c]! < bas[c]! + ret ? 1 : 0;
+    if (ret) r.push(c);
+  }
+  return r;
+}
+
+/** Palier 1 : sans retenue ; 2 : une retenue (parfois aucune) ; 3 : une ou deux retenues.
+ *  Le premier nombre a 3 chiffres, le deuxième 2 ou 3. */
+export function soustractionPosee(hasard: Hasard, niveau: number): [number, number] {
+  const voulues = niveau <= 1 ? 0 : niveau === 2 ? (hasard() < 0.3 ? 0 : 1) : hasard() < 0.5 ? 1 : 2;
+  for (;;) {
+    const a = entier(hasard, 200, 999);
+    const b = hasard() < 0.35 ? entier(hasard, 11, 99) : entier(hasard, 101, a - 10);
+    if (a - b >= 10 && retenuesSoustraction(a, b).length === voulues) return [a, b];
+  }
+}
+
+/** L'aide : colonne par colonne, des unités aux centaines, puis la vérification. */
+export function aideSoustraction(a: number, b: number): string {
+  const N = T.nombres;
+  const haut = chiffres3(a);
+  const bas = chiffres3(b);
+  const etapes: string[] = [];
+  for (let c = 0, ret = 0; c < 3; c++) {
+    const enBas = bas[c]! + ret;
+    const v = { Rang: majuscule(N.rangsPluriel[c]!), rang: N.rangsPluriel[c]!, haut: haut[c]!, bas: ret ? `(${bas[c]} + 1)` : enBas };
+    if (haut[c]! < enBas) {
+      etapes.push(remplir(N.etapeRetenue, { ...v, enBas, haut10: haut[c]! + 10, resultat: haut[c]! + 10 - enBas, suivant: N.rangsSingulier[c + 1]! }));
+      ret = 1;
+    } else {
+      // Plus rien en bas ni en haut (le résultat a 2 chiffres) : pas d'étape des centaines.
+      if (c === 2 && haut[c] === 0) break;
+      etapes.push(remplir(N.etape, { ...v, resultat: haut[c]! - enBas }));
+      ret = 0;
+    }
+  }
+  etapes.push(remplir(N.finSoustraction, { a, b, reponse: a - b }));
+  return etapes.join(' ');
+}
+
 export const nombres: StandEssai = atelier({
   id: 'nombres',
   titre: T.nombres.titre,
   consigne: T.nombres.consigne,
-  brouillon: false,
-  melange: ['enChiffres', 'enChiffres', 'decomposer', 'chiffreDes', 'chiffreDes', 'plusGrand'],
+  brouillon: true,
+  melange: ['enChiffres', 'enChiffres', 'decomposer', 'chiffreDes', 'chiffreDes', 'plusGrand', 'soustraction'],
   sortes: {
+    soustraction(hasard, _rang, niveau) {
+      const [a, b] = soustractionPosee(hasard, niveau);
+      return { type: 'nombre', enonce: remplir(T.nombres.soustraction, { a, b }), reponse: a - b, aide: aideSoustraction(a, b), visuel: { sorte: 'pose', a, b }, detail: retenuesSoustraction(a, b).length ? 'avec' : 'sans' };
+    },
+    // Vérifier une soustraction : le résultat plus le nombre enlevé redonne le premier nombre.
+    verifier(hasard, _rang, niveau) {
+      const [a, b] = soustractionPosee(hasard, niveau);
+      const r = a - b;
+      const bonne = `${r} + ${b}`;
+      return { type: 'choix', enonce: remplir(T.nombres.verifier, { a, b, reponse: r }), choix: melanger(hasard, [bonne, `${a} + ${b}`, `${a} + ${r}`]), reponse: bonne, aide: remplir(T.nombres.aideVerifier, { bonne, a }) };
+    },
     enChiffres(hasard, _rang, niveau) {
       const n = grandNombre(hasard, niveau);
       const v = { lettres: lettres(n), chiffres: ecrire(n) };
@@ -717,13 +782,35 @@ type FormePhrase = 'affirmative' | 'negative' | 'exclamative' | 'exclamativeNega
 const PHRASES_GRAMMAIRE = G.phrases as Array<{ phrase: string; type: TypePhrase; forme: FormePhrase }>;
 const NEGATIONS = G.negations as Array<{ phrase: string; reponse: string; pieges: string[]; aide: string; palier?: number }>;
 
+// Les verbes de la fiche 22 : tous en -er ou en -ir.
+const V = T.phrases.verbes;
+/** grignoter → [« grignot », « -er »]. */
+export const decouper = (verbe: string): [string, string] => [verbe.slice(0, -2), `-${verbe.slice(-2)}`];
+
 export const phrases: StandEssai = atelier({
   id: 'phrases',
   titre: T.phrases.titre,
   consigne: T.phrases.consigne,
   brouillon: false,
-  melange: ['pluriel', 'type', 'groupe', 'forme', 'pronom', 'negation', 'remplacer', 'ponctuation'],
+  melange: ['pluriel', 'type', 'groupe', 'forme', 'pronom', 'negation', 'remplacer', 'ponctuation', 'radical', 'infinitif'],
   sortes: {
+    // Infinitif, radical et terminaison (fiche 22) : infinitif = radical + marque de l'infinitif.
+    radical(hasard) {
+      const verbe = parmi(hasard, V.liste);
+      const [radical, marque] = decouper(verbe);
+      return { type: 'choix', enonce: remplir(V.radical, { verbe }), choix: melanger(hasard, [radical, verbe.slice(0, -1), verbe]), reponse: radical, aide: remplir(V.aideRadical, { verbe, radical, marque }), detail: marque.slice(1) };
+    },
+    marque(hasard) {
+      const verbe = parmi(hasard, V.liste);
+      const [radical, marque] = decouper(verbe);
+      return { type: 'choix', enonce: remplir(V.marque, { verbe }), choix: [...V.marques], reponse: marque, aide: remplir(V.aideRadical, { verbe, radical, marque }), detail: marque.slice(1) };
+    },
+    // Dans une phrase, le verbe est conjugué : on retrouve son infinitif.
+    infinitif(hasard) {
+      const x = parmi(hasard, V.phrases);
+      const [radical, marque] = decouper(x.infinitif);
+      return { type: 'choix', enonce: remplir(V.infinitif, { phrase: x.phrase }), choix: melanger(hasard, [x.infinitif, x.conjugue, radical]), reponse: x.infinitif, aide: remplir(V.aideInfinitif, { ...x, radical, marque }), detail: marque.slice(1) };
+    },
     // Les pronoms personnels sujets et leur personne (leçon M15).
     pronom(hasard, _rang, niveau) {
       const tous = T.phrases.pronoms as Array<{ pronoms: string[]; personne: string }>;

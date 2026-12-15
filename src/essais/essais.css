@@ -623,3 +623,28 @@ svg.essai-regle {
   fill: var(--encre);
   font: 700 20px var(--police);
 }
+
+/* La soustraction posée des fiches 26 et 28 : centaines, dizaines, unités en colonnes. */
+.essai-pose {
+  display: grid;
+  grid-template-columns: repeat(4, 1.6em);
+  justify-content: center;
+  align-items: center;
+  font-size: 1.9rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.pose-entete {
+  font-size: 0.9rem;
+  text-align: center;
+  color: #8a6d3b;
+}
+.pose-chiffre,
+.pose-signe {
+  text-align: center;
+}
+.pose-trait {
+  grid-column: 1 / -1;
+  border-top: 3px solid currentColor;
+  margin: 2px 0;
+}

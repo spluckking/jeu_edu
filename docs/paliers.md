@@ -97,6 +97,14 @@ Les paires des devoirs de la semaine restent prioritaires, quel que soit le pali
 | 2 | 4 chiffres, parfois avec un zéro (3 045) | oui |
 | 3 | 4 chiffres, avec des zéros le plus souvent (les pièges) | oui |
 
+La soustraction posée (fiches 26 et 28, ajoutée le 15 décembre 2026), dans le même atelier : un nombre à 3 chiffres moins un nombre à 2 ou 3 chiffres, posés en colonnes, avec la méthode 2 de la classe (10 en haut, 1 en bas).
+
+| Palier | Contenu | Existe |
+| --- | --- | --- |
+| 1 | sans retenue | oui |
+| 2 | une retenue (parfois aucune) | oui |
+| 3 | une ou deux retenues | oui |
+
 ### Formes (géométrie) : 3 paliers en CE2
 
 | Palier | Contenu | Existe |
