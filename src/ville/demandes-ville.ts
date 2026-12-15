@@ -31,6 +31,10 @@ export interface ContexteDemandes {
   poserMeuble(id: string): void;
   /** Le porte-monnaie et le panier ont changé. */
   apresUnChangement(): void;
+  /** Le travail du jour peut-il partir vers le rêve (une clé, du réseau) ? */
+  envoiPossible?(): boolean;
+  /** Envoie le travail du jour et dit s'il est parti (20 s d'attente au plus). */
+  envoyer?(): Promise<boolean>;
 }
 
 /** Une demande d'habitant : celles du jeu, celles du rêve (validées), la tâche de la grande quête. */
@@ -266,7 +270,7 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   const choix = lotsProposes(meubles.meubles.map((m) => m.id), e.meubles);
   if (!choix.length) {
     c.changer({ ...e, lotChoisi: jour });
-    const gardien = await elementsGardien(jour);
+    const gardien = await elementsGardien(c, f, jour);
     await carte(f, T.seance, T.toutGagne, ['Super !'], gardien);
     return;
   }
@@ -288,11 +292,23 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   c.changer({ ...c.etat(), lotChoisi: jour, meubles: [...c.etat().meubles, id] });
   c.poserMeuble(id);
   const m = meubles.meubles.find((x) => x.id === id);
-  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, ''), ...(await elementsGardien(jour))]);
+  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, ''), ...(await elementsGardien(c, f, jour))]);
 }
 
-/** Le code du jour et le bouton vers l'appli gardienne (rien si elle n'est pas réglée). */
-async function elementsGardien(jour: string): Promise<HTMLElement[]> {
+/** Le code du jour et le bouton vers l'appli gardienne (rien si elle n'est pas réglée). Avant,
+ *  le travail du jour part vers le rêve : l'enfant attend son code, le parent pourra corriger
+ *  le soir même depuis son téléphone. Sans réseau ou si c'est trop long, le code vient quand même. */
+async function elementsGardien(c: ContexteDemandes, f: HTMLElement, jour: string): Promise<HTMLElement[]> {
+  if (c.envoiPossible?.() && c.envoyer) {
+    const texte = creer('p', 'exercice-texte', T.envoi);
+    const s = creer('section', 'exercice');
+    s.append(creer('p', 'exercice-titre', T.seance), texte);
+    f.replaceChildren(s);
+    if (await c.envoyer()) {
+      texte.textContent = T.envoye;
+      await new Promise((ok) => setTimeout(ok, 1200));
+    }
+  }
   const [code, bouton] = await Promise.all([texteCodeDuJour(jour), boutonGardien(jour)]);
   return code && bouton ? [code, bouton] : [];
 }

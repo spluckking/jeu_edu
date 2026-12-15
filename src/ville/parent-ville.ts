@@ -41,15 +41,30 @@ export function ajouterALEchange(x: ExtraEchange): void {
   extra = x;
 }
 
-let echangeEnCours = false;
-/** Un échange avec le dépôt privé, s'il y a une clé et du réseau ; renvoie un message pour le parent. */
-export async function echanger(): Promise<string> {
+let enCours: Promise<string> | null = null;
+/** Un échange avec le dépôt privé, s'il y a une clé et du réseau ; renvoie un message pour le
+ *  parent. Pendant un échange, un nouvel appel attend celui-là. */
+export function echanger(): Promise<string> {
+  enCours ??= unEchange().finally(() => (enCours = null));
+  return enCours;
+}
+
+/** Un envoi peut-il partir (une clé, du réseau, pas le mode essai) ? */
+export const envoiPossible = (): boolean => !MODE_ESSAI && !!lireAcces() && navigator.onLine;
+
+/** Envoie maintenant et dit si c'est parti ; au plus `delai` ms d'attente (l'envoi continue
+ *  derrière s'il est plus long). */
+export async function envoyerEtAttendre(delai = 20_000): Promise<boolean> {
+  if (!envoiPossible()) return false;
+  const fin = new Promise<string>((ok) => setTimeout(() => ok(''), delai));
+  return (await Promise.race([echanger(), fin])).startsWith('Échange réussi');
+}
+
+async function unEchange(): Promise<string> {
   if (MODE_ESSAI) return 'Mode essai : rien n’est envoyé au rêve.';
   const acces = lireAcces();
   if (!acces) return 'Pas de clé enregistrée : aucun échange.';
   if (!navigator.onLine) return 'Pas de réseau : l’échange se fera plus tard.';
-  if (echangeEnCours) return 'Un échange est déjà en cours.';
-  echangeEnCours = true;
   try {
     const r = await synchroniser(sauvegardeDuJeu(), acces, aujourdhui(), fetch, extra ? await extra.envois() : []);
     if (extra) await extra.apres(r.chemins, r.brut);
@@ -65,8 +80,6 @@ export async function echanger(): Promise<string> {
       s.synchro = { ...s.synchro, probleme: message };
     });
     return message;
-  } finally {
-    echangeEnCours = false;
   }
 }
 

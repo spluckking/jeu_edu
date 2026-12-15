@@ -120,3 +120,8 @@ h1 {
   flex-wrap: wrap;
   margin-top: 18px;
 }
+.distance-envoi {
+  margin: 4px 0;
+  font-weight: 700;
+  color: #2f7a3a;
+}

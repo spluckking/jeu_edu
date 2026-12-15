@@ -65,7 +65,7 @@ import { concoursAFaire, corrigerEssai, demanderDicteeComplete, revisionDuJour }
 import { installerListeDeLaSemaine } from '../dictee/liste-semaine.ts';
 import listeDicteeDuJeu from '../../content/ville/mots-dictee.txt?raw';
 import { voirPhoto } from './photo-vue.ts';
-import { ajouterALEchange, echanger, installerParent } from './parent-ville.ts';
+import { ajouterALEchange, echanger, envoiPossible, envoyerEtAttendre, installerParent } from './parent-ville.ts';
 import { apresEnvoi, aRevoirApres, effetsDuRetour, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
 import { CHEMIN_CORRECTIONS, correctionsAAppliquer, lireCorrections } from '../dictee/corrections.ts';
 import { lireDuDepot } from '../reve/synchro.ts';
@@ -1197,6 +1197,8 @@ const dictee = installerDictee({
     majSeance();
   },
   occupe: occuper,
+  // Les écritures partent tout de suite, sans attendre la fin de la séance.
+  apres: () => void echanger(),
 });
 
 // Les devoirs envoyés aujourd'hui (la fête foraine) : la première étape de la séance, ce jour-là.
@@ -1206,6 +1208,8 @@ installerDemandes({
   noms: { 'forain-chamboule': 'Le forain', epiciere: epicerie.textes.nom, postiere: posteT.textes.nom },
   poserMeuble: (id) => void poserMeuble(id),
   apresUnChangement: rafraichirHud,
+  envoiPossible,
+  envoyer: () => envoyerEtAttendre(),
 });
 
 installerJardin({
@@ -1505,6 +1509,10 @@ void feteInstallee.then(() => {
     dernierDepart = performance.now();
     void echanger();
   });
+  // Et toutes les 10 minutes pendant qu'il joue : s'il ferme l'appli d'un coup, le plus gros est déjà parti.
+  setInterval(() => {
+    if (document.visibilityState === 'visible') void echanger();
+  }, 10 * 60_000);
 });
 
 installerEpicerie({
