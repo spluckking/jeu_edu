@@ -1,0 +1,30 @@
+{
+  "_lisez-moi": "L'ourson perdu (src/ville/ourson.ts, src/ville/ourson-ville.ts) : une demande sur plusieurs jours, en jeu de piste. Chaque trace décrit un lieu sans le nommer : l'enfant doit comprendre où aller. lieu : où l'indice se trouve (poste, epicerie, pont, pommier, ponton). trace : ce qui mène à ce lieu (lu avant d'y aller) ; trouvaille : ce que l'enfant trouve sur place. recompense : en centimes. valide=false : textes à relire (A_VALIDER.md).",
+  "valide": true,
+  "recompense": [200],
+  "etapes": [
+    { "lieu": "poste", "trace": "De petites traces de pattes partent vers la maison où l’on envoie des lettres et des colis.", "trouvaille": "À côté de la maison aux lettres, tu trouves une touffe de poils bruns. L’ourson est passé par ici !" },
+    { "lieu": "epicerie", "trace": "Les traces continuent vers la boutique où l’on achète des fruits, du lait et du pain.", "trouvaille": "Près de la boutique, un pot de miel est renversé. Quel petit gourmand !" },
+    { "lieu": "pont", "trace": "Des pattes toutes collantes de miel vont vers le chemin de planches qui passe au-dessus de la rivière.", "trouvaille": "Sur le pont, il y a des traces de miel et un petit bâton : l’ourson a joué ici." },
+    { "lieu": "pommier", "trace": "Les traces repartent vers le grand arbre aux pommes rouges, près de la place.", "trouvaille": "Sous le pommier, une pomme est à moitié croquée. L’ourson avait faim !" },
+    { "lieu": "ponton", "trace": "Les traces descendent vers l’étang, là où des planches avancent sur l’eau pour pêcher.", "trouvaille": "Chut… Le petit ourson dort au soleil, roulé en boule sur les planches ! Il se réveille et te sourit." }
+  ],
+  "textes": {
+    "maman": "Maman ourse",
+    "ourson": "L’ourson",
+    "parler": "Parler",
+    "regarder": "Regarder",
+    "rencontre": "Bonjour… Je suis maman ourse. Mon petit ourson est parti jouer ce matin, et il n’est pas rentré. Je suis très inquiète ! Peux-tu m’aider à le retrouver ? Il laisse toujours des traces derrière lui.",
+    "aider": "Je vais t’aider !",
+    "plusTard": "Plus tard",
+    "premiereTrace": "Merci ! Regarde par terre :",
+    "relire": "Merci de chercher mon ourson ! Relis bien la dernière trace :",
+    "suite": "Lis bien la trace suivante :",
+    "assez": "Tu as bien cherché aujourd’hui ! La piste continue ici, mais il est temps de te reposer. Reviens demain pour suivre la trace.",
+    "ramener": "Ramène-le vite à sa maman, près des buissons de mûres !",
+    "attendre": "Tu as retrouvé mon ourson ? Oh, il est là, derrière toi !",
+    "merci": "Mon petit ourson ! Merci, merci ! Tu as suivi toutes ses traces sans te perdre. Tiens, c’est pour toi.",
+    "apres": "Mon ourson ne s’éloigne plus de moi ! Merci encore de l’avoir retrouvé.",
+    "oursonContent": "L’ourson te fait un grand sourire. Il est content d’être avec sa maman !"
+  }
+}

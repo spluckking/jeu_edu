@@ -167,7 +167,41 @@ function ambiance(piste: Piste | null): void {
   });
 }
 
+// --- Les ambiances d'un endroit (l'eau de la rivière, les oiseaux du verger et du bois), en plus
+// de celle du quartier : elles montent doucement quand on approche, et se taisent quand on s'éloigne.
+const locales = new Map<string, { source: AudioBufferSourceNode; gain: GainNode } | 'charge'>();
+function ambianceLocale(id: string, force: number): void {
+  const son = sortieSon();
+  if (!son) return;
+  const c = son.contexte;
+  const cible = Math.max(0, Math.min(1, force)) * 0.2 * volumes.musique;
+  const l = locales.get(id);
+  if (l === 'charge') return;
+  if (!l) {
+    if (cible < 0.002) return;
+    locales.set(id, 'charge');
+    void charger(id).then((tampon) => {
+      // Pas de fichier : on n'essaie plus (« charge » reste).
+      if (!tampon) return;
+      const source = c.createBufferSource();
+      source.buffer = tampon;
+      source.loop = true;
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, c.currentTime);
+      source.connect(gain).connect(son.volume);
+      source.start();
+      locales.set(id, { source, gain });
+    });
+    return;
+  }
+  l.gain.gain.setTargetAtTime(Math.max(0.0001, cible), c.currentTime, 0.6);
+}
+
 export const musique = {
+  /** Règle le volume d'une ambiance d'endroit (0 : on ne l'entend plus, 1 : on y est). */
+  endroit(id: 'ambiance-riviere' | 'ambiance-oiseaux', force: number): void {
+    ambianceLocale(id, force);
+  },
   /** Lance le morceau de ce lieu, en fondu depuis le précédent. */
   demarrer(piste: Piste): void {
     voulue = piste;

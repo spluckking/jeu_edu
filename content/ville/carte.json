@@ -15,6 +15,7 @@
     "peche": { "titre": "La pêche du jour", "texte": "Les poissons t’attendent au ponton." },
     "mures": { "titre": "Les mûres", "texte": "Il reste des mûres à cueillir dans le bois." },
     "potager": { "titre": "Ton potager", "texte": "Tes plantes t’attendent : arrose-les, ou récolte-les quand elles sont prêtes." },
+    "verger": { "titre": "Ton verger", "texte": "Tes arbres t’attendent : arrose les jeunes arbres, ou cueille leurs fruits." },
     "revision": { "titre": "La révision des mots", "texte": "Révise les mots de la semaine au tableau des mots." },
     "stands": { "titre": "Les stands de la fête", "texte": "Les forains des stands attendent ton aide aujourd’hui." }
   },
@@ -24,6 +25,8 @@
     "maison": "Ta maison",
     "potager": "Ton potager",
     "pommier": "Le pommier",
+    "verger": "Ton verger",
+    "pepiniere": "La pépinière",
     "place": "La place de la fontaine",
     "tableau": "Le tableau des mots",
     "murDesMots": "Le mur des mots",

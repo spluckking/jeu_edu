@@ -33,6 +33,10 @@ const DOSSIER = `${import.meta.env.BASE_URL}sons/`;
 /** Les bruitages, chargés dès le premier toucher (quelques ko chacun). */
 export type Bruit =
   | 'pas'
+  | 'pas-neige'
+  | 'arrosoir'
+  | 'plantation'
+  | 'cueillette'
   | 'porte'
   | 'habiller'
   | 'indice'
@@ -47,7 +51,7 @@ export type Bruit =
   | 'fete-rires'
   | 'fete-popcorn'
   | 'fete-orgue';
-const BRUITS: Bruit[] = ['pas', 'porte', 'habiller', 'indice', 'construction', 'page', 'tamponneuse', 'etoile', 'boing', 'boing-rate', 'mur', 'fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue'];
+const BRUITS: Bruit[] = ['pas', 'pas-neige', 'arrosoir', 'plantation', 'cueillette', 'porte', 'habiller', 'indice', 'construction', 'page', 'tamponneuse', 'etoile', 'boing', 'boing-rate', 'mur', 'fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue'];
 const STANDS_REUSSITE = ['chamboule', 'peche', 'confiserie', 'horloge', 'chantier'];
 const SONS = [
   'bruitage-touche',
@@ -184,9 +188,16 @@ export const bruitage = {
     [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.12, 0.4, 0.14, 'triangle'));
     note(1319, 0.5, 0.7, 0.12);
   },
-  /** Un bruitage enregistré (rien tant qu'il n'est pas chargé : il n'a pas d'équivalent fabriqué). */
-  son(id: Bruit, force = 0.7): void {
-    jouer(`bruitage-${id}`, force);
+  /** Un bruitage enregistré (rien tant qu'il n'est pas chargé : il n'a pas d'équivalent fabriqué).
+   *  Vrai s'il a été joué : sinon, l'appelant peut jouer un son de secours. */
+  son(id: Bruit, force = 0.7): boolean {
+    return jouer(`bruitage-${id}`, force);
+  },
+  /** Un pas dans la neige : le son enregistré, sinon un petit crissement de bruit filtré. */
+  pasDansLaNeige(force = 0.25): void {
+    if (jouer('bruitage-pas-neige', force)) return;
+    souffle(0, 0.09, 2600 + Math.random() * 900, force * 0.45, 0.7);
+    souffle(0.05, 0.1, 1800 + Math.random() * 600, force * 0.35, 0.8);
   },
   /** Des tickets gagnés : petit scintillement. */
   ticket(): void {

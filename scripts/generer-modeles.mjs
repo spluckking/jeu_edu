@@ -102,27 +102,54 @@ function alleger(entree, sortie) {
 }
 
 /** Rend transparent le fond uni d'une image : tout ce qui touche les bords et ressemble à la
- *  couleur du coin, de proche en proche. Les bords de l'objet gardent un léger fondu. */
+ *  couleur du coin, de proche en proche. Les bords de l'objet gardent un léger fondu. Les poches de
+ *  fond enfermées dans l'objet (entre les queues de deux cerises…) partent aussi, si elles sont
+ *  assez grandes pour ne pas être un reflet. */
 function detourer(px, l, h) {
   const fond = [px[0], px[1], px[2]];
   const ecart = (i) => Math.abs(px[i] - fond[0]) + Math.abs(px[i + 1] - fond[1]) + Math.abs(px[i + 2] - fond[2]);
   const vu = new Uint8Array(l * h);
-  const pile = [];
-  for (let x = 0; x < l; x++) pile.push(x, (h - 1) * l + x);
-  for (let y = 0; y < h; y++) pile.push(y * l, y * l + l - 1);
-  while (pile.length) {
-    const k = pile.pop();
-    if (vu[k]) continue;
-    vu[k] = 1;
-    const e = ecart(k * 4);
-    if (e > 60) continue;
-    px[k * 4 + 3] = e < 25 ? 0 : Math.round(((e - 25) / 35) * 255);
+  const voisins = (k, f) => {
     const x = k % l;
     const y = (k - x) / l;
-    if (x > 0) pile.push(k - 1);
-    if (x < l - 1) pile.push(k + 1);
-    if (y > 0) pile.push(k - l);
-    if (y < h - 1) pile.push(k + l);
+    if (x > 0) f(k - 1);
+    if (x < l - 1) f(k + 1);
+    if (y > 0) f(k - l);
+    if (y < h - 1) f(k + l);
+  };
+  const remplir = (pile) => {
+    while (pile.length) {
+      const k = pile.pop();
+      if (vu[k]) continue;
+      vu[k] = 1;
+      const e = ecart(k * 4);
+      if (e > 60) continue;
+      px[k * 4 + 3] = e < 25 ? 0 : Math.round(((e - 25) / 35) * 255);
+      voisins(k, (v) => pile.push(v));
+    }
+  };
+  const bords = [];
+  for (let x = 0; x < l; x++) bords.push(x, (h - 1) * l + x);
+  for (let y = 0; y < h; y++) bords.push(y * l, y * l + l - 1);
+  remplir(bords);
+  // Les poches enfermées : des zones de pur fond (écart < 15) d'au moins 0,5 % de l'image.
+  const pris = new Uint8Array(l * h);
+  for (let k0 = 0; k0 < l * h; k0++) {
+    if (vu[k0] || pris[k0] || ecart(k0 * 4) >= 15) continue;
+    const zone = [];
+    const pile = [k0];
+    pris[k0] = 1;
+    while (pile.length) {
+      const k = pile.pop();
+      zone.push(k);
+      voisins(k, (v) => {
+        if (!vu[v] && !pris[v] && ecart(v * 4) < 15) {
+          pris[v] = 1;
+          pile.push(v);
+        }
+      });
+    }
+    if (zone.length >= l * h * 0.005) remplir(zone);
   }
 }
 

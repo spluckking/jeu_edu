@@ -30,6 +30,14 @@ _Avoid_ : stand de maths, stand de français, exercice
 Un stand sans contenu scolaire : logique ou dextérité.
 _Avoid_ : jeu bonus, récréation
 
+**Verger** :
+Les quatre emplacements à côté de la maison où l'enfant plante ses jeunes arbres fruitiers. Un arbre grandit avec un arrosage par jour (jeune arbre, arbuste, fleurs), puis porte ses fruits ; devenu grand, il n'a plus besoin d'eau et redonne des fruits quelques jours après chaque cueillette. La cueillette se range en paniers égaux (le partage).
+_Avoid_ : jardin, plantation, potager (le potager, ce sont les légumes)
+
+**Pépinière** :
+La boutique du pépiniériste, près de la grande route : il vend les jeunes arbres du verger (on paie et on rend la monnaie comme à l'épicerie) et offre un jeune pommier à la première visite.
+_Avoid_ : jardinerie, magasin de plantes, fleuriste
+
 **Chantier** :
 Un emplacement de la fête foraine où un futur stand est annoncé et visible, pas encore ouvert. Il montre à l'enfant que la fête va s'agrandir.
 _Avoid_ : stand verrouillé, zone bloquée, à débloquer

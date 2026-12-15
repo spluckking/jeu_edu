@@ -26,6 +26,8 @@ export function lieuxDeLaCarte(boulangerieConstruite: boolean): LieuCarte[] {
     { nom: n.maison, ...LIEUX.maison, r: 5.5 },
     { nom: n.potager, ...LIEUX.potager, r: 5 },
     { nom: n.pommier, ...LIEUX.pommier, r: 3 },
+    { nom: n.verger, ...LIEUX.verger, r: 4.5 },
+    { nom: n.pepiniere, ...LIEUX.pepiniere, r: 5 },
     { nom: n.place, x: 0, z: 0, r: 3 },
     { nom: n.tableau, ...LIEUX.tableau, r: 1.6 },
     { nom: n.murDesMots, ...LIEUX.murDesMots, r: 2.5 },

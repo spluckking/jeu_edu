@@ -99,7 +99,7 @@ async function agir(c: ContexteJardin, i: number, point: PointInteret): Promise<
       const panier = enlever(e.panier, choix.id);
       if (!plantee || !panier) break;
       c.changer({ ...e, panier, parcelles: e.parcelles.map((x, k) => (k === i ? plantee : x)) });
-      bruitage.reussite();
+      if (!bruitage.son('plantation')) bruitage.reussite();
       await carte(f, T.nom, T.plante, ['D’accord !']);
       break;
     }
@@ -111,7 +111,7 @@ async function agir(c: ContexteJardin, i: number, point: PointInteret): Promise<
         break;
       }
       c.changer({ ...e, parcelles: e.parcelles.map((x, k) => (k === i ? arrosee : x)) });
-      bruitage.reussite();
+      if (!bruitage.son('arrosoir')) bruitage.reussite();
       await carte(f, T.nom, etatEnMots(arrosee.arrosages.length, g.jours), ['D’accord !']);
       break;
     }
@@ -119,6 +119,7 @@ async function agir(c: ContexteJardin, i: number, point: PointInteret): Promise<
       const r = recolter(p, g);
       if (!r) break;
       c.changer({ ...e, panier: mettre(e.panier, r.legume, r.nombre), parcelles: e.parcelles.map((x, k) => (k === i ? r.parcelle : x)) });
+      bruitage.son('cueillette');
       bruitage.finDeManche();
       confettis();
       const rangee = creer('div', 'rangee-icones');

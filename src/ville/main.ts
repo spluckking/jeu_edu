@@ -23,7 +23,10 @@ import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { dire } from '../son/voix.ts';
 import { installerDictee, type PointInteret } from './dictee-ville.ts';
-import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
+import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
+import { installerVitrine } from './vitrine-ville.ts';
+import { installerOurson } from './ourson-ville.ts';
+import oursonT from '../../content/ville/ourson.json';
 import { aventureAujourdhui, aventurePourLaGazette, demandesVenues } from './aventure-ville.ts';
 import posteT from '../../content/ville/poste.json';
 import { envoisAventure, ouvrirPropositions, ouvrirSujet } from './propositions-ville.ts';
@@ -32,18 +35,24 @@ import { programme } from './programme.ts';
 import { saluerHabitant } from './salut-habitants.ts';
 import sacT from '../../content/ville/sac.json';
 import type { Panier } from './commerce.ts';
-import { remplir } from './interface.ts';
+import { carte, remplir } from './interface.ts';
 import { CASES, casesPrises, nouveauJour, ranger } from './sac.ts';
 import { installerEpicerie, rafraichirHud } from './epicerie-ville.ts';
 import { ajouter as ajouterArgent } from './argent.ts';
 import { noter as noterReponse } from '../stats/noter.ts';
 import { installerJardin } from './jardin-ville.ts';
+import { installerPepiniere } from './pepiniere-ville.ts';
+import { installerVerger, vergerAttend, type ArbreVendu } from './verger-ville.ts';
+import type { EtapeArbre } from './verger.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
 import { jourDe } from '../memoire/jours.ts';
+import { memoire } from '../app/essai.ts';
+import { estHiver, lireReglageHiver, REGLAGES_HIVER, type ReglageHiver } from './saison.ts';
+import { creerNeige } from './neige.ts';
 import { surveillerModeApp } from '../app/modeApp.ts';
 import { surveillerMiseAJour } from '../app/miseAJour.ts';
 import { bandeauEssai } from '../app/essai.ts';
@@ -80,7 +89,7 @@ import meubles from '../../content/ville/meubles.json';
 import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat, type EtatVille } from './etat.ts';
 import { lireSauvegarde } from '../sauvegarde/stockage.ts';
 import { creerSol, semerGazon } from './gazon.ts';
-import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
+import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, distanceALaRiviere, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
 import { dessinerMonde, guirlandes, placesDesArbres, planterArbres } from './monde-scene.ts';
 
 /** Le forain du chamboule-tout, à la fête foraine, juste après le portail. */
@@ -99,15 +108,20 @@ let vueFixe: [number, number, number, number, number, number] | null = null;
 // avant de construire la scène. Une sauvegarde illisible n'empêche rien : qualité haute.
 const qualite = choisirQualite(adresse.get('qualite') ?? (await lireSauvegarde().then((s) => s.reglages.qualite).catch(() => undefined)) ?? 'haute');
 const palette = choisirPalette('naturelle');
+// L'hiver (du 21 décembre au 20 mars, ou selon le réglage du parent ; « ?hiver=toujours » pour
+// essayer) : sol enneigé, flocons, lumière plus froide, pas qui crissent. Décidé au lancement.
+const CLE_HIVER = memoire('jeu-edu-hiver');
+const HIVER = estHiver(jourDe(new Date()), lireReglageHiver(adresse.get('hiver') ?? localStorage.getItem(CLE_HIVER)));
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 // --- Moteur, lumière, caméra -------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas: el<HTMLCanvasElement>('scene'), antialias: true, powerPreference: 'high-performance' });
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(palette.ciel.bas);
-scene.fog = new THREE.Fog(palette.ciel.bas, 70, 170);
-const ciel = new THREE.HemisphereLight(0xeaf6ff, 0xdcefc6, 2.1);
-const soleil = new THREE.DirectionalLight(0xfff1dc, 1.7);
+const COULEUR_CIEL = HIVER ? 0xdde6ef : palette.ciel.bas;
+scene.background = new THREE.Color(COULEUR_CIEL);
+scene.fog = new THREE.Fog(COULEUR_CIEL, HIVER ? 55 : 70, HIVER ? 150 : 170);
+const ciel = HIVER ? new THREE.HemisphereLight(0xeef4ff, 0xe4ecf4, 2.0) : new THREE.HemisphereLight(0xeaf6ff, 0xdcefc6, 2.1);
+const soleil = new THREE.DirectionalLight(HIVER ? 0xf2f5ff : 0xfff1dc, HIVER ? 1.45 : 1.7);
 scene.add(ciel, soleil);
 if (qualite === 'haute') eclairer(renderer, scene, soleil, ciel);
 soleil.target.position.set(0, 0, -4);
@@ -172,7 +186,9 @@ redimensionner();
 const atelier = new Atelier();
 const ville = new THREE.Group();
 scene.add(ville);
-ville.add(creerSol(280));
+ville.add(creerSol(280, HIVER));
+const neige = HIVER ? creerNeige(qualite === 'haute' ? 2600 : 1300) : null;
+if (neige) scene.add(neige.racine);
 // Les chemins de terre, la rivière, l'étang et sa plage (le plan est dans monde.ts).
 const monde = dessinerMonde();
 ville.add(monde.racine);
@@ -207,6 +223,8 @@ const obstacles: Array<{ x: number; z: number; r: number }> = [
   { x: LIEUX.poste.x, z: LIEUX.poste.z, r: 3.2 },
   { x: LIEUX.postiere.x, z: LIEUX.postiere.z, r: 0.6 },
   { x: LIEUX.boulangerie.x, z: LIEUX.boulangerie.z, r: 3 },
+  { x: LIEUX.pepiniere.x, z: LIEUX.pepiniere.z, r: 3.2 },
+  { x: LIEUX.pepinieriste.x, z: LIEUX.pepinieriste.z, r: 0.6 },
   ...BUISSONS_MURES.map((b) => ({ x: b.x, z: b.z, r: 0.9 })),
 ];
 /** Autour des lieux, ni herbe haute ni arbres (rayon en mètres). */
@@ -217,6 +235,8 @@ const ABORDS = [
   { ...LIEUX.epicerie, r: 5 },
   { ...LIEUX.poste, r: 5 },
   { ...LIEUX.boulangerie, r: 5 },
+  { ...LIEUX.verger, r: 5.5 },
+  { ...LIEUX.pepiniere, r: 5.5 },
   { ...LIEUX.tableau, r: 1.8 },
   { ...LIEUX.murDesMots, r: 3 },
   { ...LIEUX.tour, r: 3.2 },
@@ -419,6 +439,8 @@ async function peupler(): Promise<void> {
   await poserPaysage();
   await poserFete();
   await poserPotager();
+  await poserVerger();
+  await poserPepiniere();
   await poserRiviere();
   await poserPoste();
   if (qualite === 'haute') ombrer(ville);
@@ -461,6 +483,138 @@ async function poserPotager(): Promise<void> {
     const o = caisse.scene.clone();
     poser(o, 'x', 2, place.x, place.z, 0);
     ville.add(o);
+  }
+}
+
+// Le verger, à gauche de la maison : quatre emplacements de terre. Chaque arbre change de modèle
+// en grandissant (jeune arbre, arbuste, fleurs) ; quand il porte ses fruits, on les accroche au
+// feuillage (le modèle du fruit s'il existe, sinon son image).
+const VERGER = LIEUX.verger;
+const PLACES_VERGER = [
+  { x: VERGER.x - 2.4, z: VERGER.z + 2.4 },
+  { x: VERGER.x + 2.4, z: VERGER.z + 2.4 },
+  { x: VERGER.x - 2.4, z: VERGER.z - 2.4 },
+  { x: VERGER.x + 2.4, z: VERGER.z - 2.4 },
+];
+for (const p of PLACES_VERGER) obstacles.push({ x: p.x, z: p.z, r: 0.6 });
+const arbresVerger: Array<THREE.Object3D | null> = PLACES_VERGER.map(() => null);
+const arbresVoulus: Array<string | null> = PLACES_VERGER.map(() => null);
+const imagesFruits = new Map<string, THREE.SpriteMaterial>();
+/** Les fruits sur l'arbre : de quel côté (angle) et à quelle hauteur (part de la hauteur de l'arbre). */
+const FRUITS_SUR_ARBRE = [
+  [0.2, 0.55],
+  [1.3, 0.68],
+  [-0.9, 0.62],
+  [2.5, 0.6],
+  [-2.2, 0.7],
+  [0.8, 0.8],
+] as const;
+/** Les modèles d'une étape (le premier qui existe) et la hauteur de l'arbre. */
+function modelesDeLEtape(e: EtapeArbre, a: ArbreVendu | null): { ids: string[]; hauteur: number } | null {
+  switch (e) {
+    case 'libre':
+      return null;
+    case 'jeune':
+      return { ids: ['jeune-arbre', 'pousse'], hauteur: 1.3 };
+    case 'arbuste':
+      return { ids: ['jeune-arbre', 'pommier'], hauteur: 2.3 };
+    case 'fleurs':
+      return { ids: ['arbre-cerisier'], hauteur: 3.4 };
+    case 'fruits':
+      return { ids: [a?.modele ?? 'pommier', 'pommier'], hauteur: 3.4 };
+  }
+}
+async function premierModele(ids: readonly string[]): Promise<GLTF | null> {
+  for (const id of ids) {
+    const g = await modele(id);
+    if (g) return g;
+  }
+  return null;
+}
+function imageDuFruit(fruit: string): THREE.SpriteMaterial {
+  let m = imagesFruits.get(fruit);
+  if (!m) {
+    m = new THREE.SpriteMaterial({ map: new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}icones/icone-${fruit}.webp`), transparent: true });
+    m.map!.colorSpace = THREE.SRGBColorSpace;
+    imagesFruits.set(fruit, m);
+  }
+  return m;
+}
+async function dessinerArbre(i: number, e: EtapeArbre, a: ArbreVendu | null): Promise<void> {
+  const cle = e === 'libre' ? null : `${e}:${a?.id ?? ''}`;
+  arbresVoulus[i] = cle;
+  if ((arbresVerger[i]?.userData.cle ?? null) === cle) return;
+  const m = modelesDeLEtape(e, a);
+  const g = m ? await premierModele(m.ids) : null;
+  const fruit3d = e === 'fruits' && a ? await modele(a.fruit) : null;
+  if (arbresVoulus[i] !== cle) return;
+  arbresVerger[i]?.removeFromParent();
+  arbresVerger[i] = null;
+  const place = PLACES_VERGER[i];
+  if (!g || !m || !place) return;
+  const groupe = new THREE.Group();
+  const arbre = g.scene.clone();
+  poser(arbre, 'y', m.hauteur, place.x, place.z, i * 1.3);
+  groupe.add(arbre);
+  if (e === 'fruits' && a) {
+    const b = new THREE.Box3().setFromObject(arbre);
+    const t = b.getSize(new THREE.Vector3());
+    for (const [angle, h] of FRUITS_SUR_ARBRE) {
+      const x = place.x + Math.sin(angle) * t.x * 0.42;
+      const z = place.z + Math.cos(angle) * t.z * 0.42;
+      const y = b.min.y + t.y * h;
+      if (fruit3d) {
+        const o = fruit3d.scene.clone();
+        poser(o, 'y', 0.42, x, z, angle);
+        o.position.y = y;
+        groupe.add(o);
+      } else {
+        const o = new THREE.Sprite(imageDuFruit(a.fruit));
+        o.scale.setScalar(0.5);
+        o.position.set(x, y, z);
+        groupe.add(o);
+      }
+    }
+  }
+  groupe.userData.cle = cle;
+  ville.add(groupe);
+  arbresVerger[i] = groupe;
+  if (qualite === 'haute') ombrer(groupe);
+}
+/** Les emplacements : un rond de terre retournée, qu'il y ait un arbre ou pas. */
+function poserVerger(): Promise<void> {
+  const terre = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), new THREE.MeshStandardMaterial({ color: 0x8a6243, roughness: 1 }));
+  terre.rotation.x = -Math.PI / 2;
+  terre.receiveShadow = true;
+  for (const p of PLACES_VERGER) {
+    const o = terre.clone();
+    o.position.set(p.x, 0.035, p.z);
+    ville.add(o);
+  }
+  return Promise.resolve();
+}
+
+// La pépinière, à l'est, au bout du petit chemin qui part de la grande route ; le pépiniériste devant.
+const PEPINIERE = LIEUX.pepiniere;
+const PEPINIERISTE = LIEUX.pepinieriste;
+async function poserPepiniere(): Promise<void> {
+  const b = await modele('pepiniere');
+  if (b) {
+    poser(b.scene, 'x', 6.5, PEPINIERE.x, PEPINIERE.z, PEPINIERE.cap);
+    ville.add(b.scene);
+    if (qualite === 'haute') ombrer(b.scene);
+  }
+  const p = await modele('pepinieriste');
+  if (p) {
+    const o = p.animations.length ? clonerAnime(p.scene) : p.scene;
+    poser(o, 'y', 2, PEPINIERISTE.x, PEPINIERISTE.z, PEPINIERISTE.cap);
+    ville.add(o);
+    const attente = p.animations.find((a) => /idle/i.test(a.name)) ?? p.animations[0];
+    if (attente) {
+      const m = new THREE.AnimationMixer(o);
+      m.clipAction(attente).play();
+      melangeurs.push(m);
+    }
   }
 }
 
@@ -812,14 +966,16 @@ interface Heros {
   racine: THREE.Object3D;
   /** pas : 0 arrêté, 1 à fond. */
   animer(temps: number, pas: number, salut: number): void;
+  /** Change de tenue (un autre modèle du héros), sans bouger. */
+  habiller?(g: GLTF): void;
 }
 
 /** Chaque tenue complète est un modèle Tripo (content/modeles/modeles.json, champ « tenue »).
  *  On prend celui dont la tenue correspond le mieux à ce que l'enfant porte ; sinon « enfant ».
- *  La ville n'a pas encore sa garde-robe (tranche 1C) : c'est la tenue de départ, ou
- *  « ?essai&porte=chapeau-casquette,objet-sac » pour essayer. */
-function modeleDeLaTenue(): string {
-  const porte: Record<string, string> = { ...garderobeNeuve().porte };
+ *  Ce qu'il porte vient de la garde-robe de la sauvegarde de la fête (les lots gagnés) ; avant
+ *  qu'elle soit lue, la tenue de départ. « ?essai&porte=chapeau-casquette,objet-sac » pour essayer. */
+function modeleDeLaTenue(porteActuel: Readonly<Record<string, string>> = garderobeNeuve().porte, secours = true): string {
+  const porte: Record<string, string> = { ...porteActuel };
   const essai = adresse.has('essai') ? adresse.get('porte') : null;
   if (essai !== null) {
     for (const champ of Object.keys(porte)) if (champ !== 'haut' && champ !== 'chaussures') porte[champ] = 'rien';
@@ -828,36 +984,45 @@ function modeleDeLaTenue(): string {
       if (champ in porte) porte[champ] = id;
     }
   }
-  let choisi = 'enfant';
-  let meilleur = 0;
-  for (const m of catalogue.modeles as Array<{ id: string; tenue?: Record<string, string> }>) {
-    const tenue = Object.entries(m.tenue ?? {});
-    if (tenue.length > meilleur && tenue.every(([champ, id]) => porte[champ] === id)) {
-      choisi = m.id;
-      meilleur = tenue.length;
-    }
-  }
-  return choisi;
+  // Le chapeau se voit le plus : on garde les modèles qui ont le même (« enfant » n'en a pas), puis
+  // celui qui a le plus de choses en commun avec ce que l'enfant porte. Un chapeau gagné dans le jeu
+  // d'avant qui n'a pas encore de modèle : la tenue de départ.
+  const heros = (catalogue.modeles as Array<{ id: string; tenue?: Record<string, string> }>).filter((m) => m.id === 'enfant' || m.tenue);
+  const memeChapeau = heros.filter((m) => (m.tenue?.chapeau ?? 'rien') === (porte.chapeau ?? 'rien'));
+  if (!memeChapeau.length) return secours ? modeleDeLaTenue(garderobeNeuve().porte, false) : 'enfant';
+  const communs = (m: { tenue?: Record<string, string> }): number => Object.entries(m.tenue ?? {}).filter(([champ, id]) => porte[champ] === id).length;
+  return memeChapeau.reduce((a, b) => (communs(b) > communs(a) ? b : a)).id;
 }
 
 /** Le personnage modélisé par Tripo : il attend, marche ou court selon la poussée du joystick. */
 function herosTripo(g: GLTF): Heros {
   const racine = new THREE.Group();
-  const corps = clonerAnime(g.scene);
-  poser(corps, 'y', 1.75, 0, 0, 0);
-  racine.add(corps);
   ville.add(racine);
-  const m = new THREE.AnimationMixer(corps);
-  const clip = (nom: RegExp): THREE.AnimationAction | null => {
-    const c = g.animations.find((a) => nom.test(a.name));
-    return c ? m.clipAction(c) : null;
+  let corps = new THREE.Object3D();
+  let m = new THREE.AnimationMixer(corps);
+  let actions: Record<'attente' | 'marche' | 'course', THREE.AnimationAction | null> = { attente: null, marche: null, course: null };
+  let enCours: THREE.AnimationAction | null = null;
+  const habiller = (h: GLTF): void => {
+    m.stopAllAction();
+    racine.remove(corps);
+    corps = clonerAnime(h.scene);
+    poser(corps, 'y', 1.75, 0, 0, 0);
+    if (qualite === 'haute') ombrer(corps);
+    racine.add(corps);
+    m = new THREE.AnimationMixer(corps);
+    const clip = (nom: RegExp): THREE.AnimationAction | null => {
+      const c = h.animations.find((a) => nom.test(a.name));
+      return c ? m.clipAction(c) : null;
+    };
+    actions = { attente: clip(/idle/i), marche: clip(/walk/i), course: clip(/run/i) };
+    enCours = actions.attente;
+    enCours?.play();
   };
-  const actions = { attente: clip(/idle/i), marche: clip(/walk/i), course: clip(/run/i) };
-  let enCours: THREE.AnimationAction | null = actions.attente;
-  enCours?.play();
+  habiller(g);
   let avant = 0;
   return {
     racine,
+    habiller,
     animer(temps, pas) {
       const dt = Math.min(0.1, Math.max(0, temps - avant));
       avant = temps;
@@ -874,7 +1039,8 @@ function herosTripo(g: GLTF): Heros {
   };
 }
 
-const glbEnfant = (await modele(modeleDeLaTenue())) ?? (await modele('enfant'));
+let tenueDuHeros = modeleDeLaTenue();
+const glbEnfant = (await modele(tenueDuHeros)) ?? (await modele('enfant'));
 const heros: Heros = glbEnfant
   ? herosTripo(glbEnfant)
   : creerPersonne(atelier, ville, {
@@ -912,8 +1078,8 @@ heros.racine.rotation.y = etat.position.cap;
 let animerHerbe: (t: number) => void = () => {};
 if (qualite === 'haute') {
   const libre = (x: number, z: number): boolean => !occupeMonde(x, z, ABORDS);
-  const herbe = semerGazon(libre, 20000, { x: 42, zMin: -45, zMax: 40 });
-  const loin = semerGazon((x, z) => (Math.abs(x) > 42 || z < -45 || z > 40) && libre(x, z), 9000, { x: BORDS.xMax, zMin: BORDS.zMin, zMax: BORDS.zMax });
+  const herbe = semerGazon(libre, 20000, { x: 42, zMin: -45, zMax: 40 }, HIVER);
+  const loin = semerGazon((x, z) => (Math.abs(x) > 42 || z < -45 || z > 40) && libre(x, z), 9000, { x: BORDS.xMax, zMin: BORDS.zMin, zMax: BORDS.zMax }, HIVER);
   herbe.racine.add(loin.racine);
   ville.add(herbe.racine);
   animerHerbe = (t) => {
@@ -1048,6 +1214,124 @@ installerJardin({
   dessiner: (i, e, mur) => void dessinerParcelle(i, e, mur),
 });
 
+installerVerger({
+  points,
+  ...lieuDeLaVille,
+  apresUnChangement: rafraichirHud,
+  places: PLACES_VERGER,
+  dessiner: (i, e, a) => void dessinerArbre(i, e, a),
+});
+
+installerPepiniere({ points, ...lieuDeLaVille, pepinieriste: PEPINIERISTE });
+
+/** Le héros met la tenue de sa garde-robe (celle de la sauvegarde de la fête, une fois lue). */
+async function rhabiller(): Promise<void> {
+  const id = modeleDeLaTenue((sauvegardeDuJeu() as ReturnType<typeof sauvegardeDuJeu> | undefined)?.garderobe.porte);
+  if (id === tenueDuHeros || !heros.habiller) return;
+  const g = await modele(id);
+  if (!g) return;
+  tenueDuHeros = id;
+  heros.habiller(g);
+}
+// --- L'ourson perdu : maman ourse à l'orée du bois, l'ourson (endormi au bord de l'étang, puis qui
+// suit l'enfant, puis près de sa maman), et des empreintes là où la trace en cours mène.
+const PLACES_OURSON: Record<string, { x: number; z: number }> = {
+  poste: { x: -19.6, z: 4.7 },
+  epicerie: { x: 25.4, z: 10.5 },
+  pont: { x: LIEUX.pont.x, z: LIEUX.pont.z },
+  pommier: { x: LIEUX.pommier.x + 2.4, z: LIEUX.pommier.z + 1.8 },
+  ponton: { x: LIEUX.ponton.x, z: LIEUX.ponton.z },
+};
+const TRACES_OURSON = oursonT.etapes.length;
+const glbMaman = await modele('maman-ourse');
+if (glbMaman) {
+  poser(glbMaman.scene, 'y', 1.9, LIEUX.ourse.x, LIEUX.ourse.z, LIEUX.ourse.cap);
+  if (qualite === 'haute') ombrer(glbMaman.scene);
+  ville.add(glbMaman.scene);
+  obstacles.push({ x: LIEUX.ourse.x, z: LIEUX.ourse.z, r: 0.9 });
+}
+const corpsOurson = (await modele('ourson'))?.scene ?? null;
+let basOurson = 0;
+if (corpsOurson) {
+  poser(corpsOurson, 'y', 0.8, 0, 0, 0);
+  basOurson = corpsOurson.position.y;
+  if (qualite === 'haute') ombrer(corpsOurson);
+  ville.add(corpsOurson);
+}
+/** Des empreintes de pattes qui mènent au lieu de la trace en cours. */
+const empreintes = new THREE.Group();
+{
+  const patte = new THREE.CircleGeometry(0.09, 10).rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x5a3b24, transparent: true, opacity: 0.55, depthWrite: false });
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Mesh(patte, mat);
+    p.scale.set(1, 1, 1.35);
+    p.position.set(i % 2 ? 0.16 : -0.16, 0, -i * 0.42);
+    empreintes.add(p);
+  }
+  empreintes.visible = false;
+  ville.add(empreintes);
+}
+function majOurson(): void {
+  const o = etat.ourson;
+  const lieu = oursonT.etapes[o.etape]?.lieu;
+  const cible = lieu ? PLACES_OURSON[lieu] : undefined;
+  empreintes.visible = !!cible && lieu !== 'ponton';
+  if (cible) {
+    // Elles arrivent sur le lieu en venant de la place.
+    const a = Math.atan2(cible.x, cible.z);
+    empreintes.position.set(cible.x, sol(cible.x, cible.z) + 0.03, cible.z);
+    empreintes.rotation.y = a;
+  }
+  if (!corpsOurson) return;
+  corpsOurson.visible = o.etape >= TRACES_OURSON - 1;
+  if (o.etape === TRACES_OURSON - 1) {
+    corpsOurson.position.set(PLACES_OURSON.ponton!.x, corpsOurson.position.y, PLACES_OURSON.ponton!.z);
+    corpsOurson.rotation.y = LIEUX.ponton.cap + FACE_TRIPO;
+  } else if (o.etape > TRACES_OURSON) {
+    corpsOurson.position.set(LIEUX.ourse.x + 1.4, corpsOurson.position.y, LIEUX.ourse.z + 0.6);
+    corpsOurson.rotation.y = LIEUX.ourse.cap + FACE_TRIPO;
+  }
+}
+/** L'ourson retrouvé suit l'enfant, un peu derrière lui (pas dans la maison). */
+function suivreOurson(dt: number): void {
+  if (!corpsOurson || etat.ourson.etape !== TRACES_OURSON) return;
+  corpsOurson.visible = !dansLaMaison;
+  if (dansLaMaison) return;
+  const h = heros.racine;
+  const vx = h.position.x - Math.sin(h.rotation.y) * 1.6 - corpsOurson.position.x;
+  const vz = h.position.z - Math.cos(h.rotation.y) * 1.6 - corpsOurson.position.z;
+  const d = Math.hypot(vx, vz);
+  // Trop loin (l'enfant est entré dans la maison, ou a pris la carte) : il le rejoint d'un coup.
+  const k = d > 12 ? 1 : Math.min(1, dt * 3);
+  corpsOurson.position.x += vx * k;
+  corpsOurson.position.z += vz * k;
+  corpsOurson.position.y = basOurson + sol(corpsOurson.position.x, corpsOurson.position.z);
+  if (d > 0.15) corpsOurson.rotation.y = Math.atan2(vx, vz) + FACE_TRIPO;
+}
+majOurson();
+installerOurson({
+  points,
+  ...lieuDeLaVille,
+  apresUnChangement: rafraichirHud,
+  maman: LIEUX.ourse,
+  places: PLACES_OURSON,
+  majScene: majOurson,
+});
+
+installerVitrine({
+  points,
+  ...lieuDeLaVille,
+  garderobe: () => (sauvegardeDuJeu() as ReturnType<typeof sauvegardeDuJeu> | undefined)?.garderobe ?? garderobeNeuve(),
+  changerGarderobe: (g) => modifierLeJeu((s) => void (s.garderobe = g)),
+  seanceFinie: seanceDuJourEstFinie,
+  poserMeuble: (id) => void poserMeuble(id),
+  rhabiller: () => void rhabiller(),
+  vitrine: devantLeStand(FETE.vitrine, 2.4),
+  armoire: { x: INTERIEUR.x + 2.9, z: INTERIEUR.z - 1.5 },
+  dansLaMaison: () => dansLaMaison,
+});
+
 installerRiviere({
   points,
   ...lieuDeLaVille,
@@ -1131,6 +1415,7 @@ quandLecteurAttentif(() => {
 });
 void feteInstallee.then(() => {
   appliquerReglagesDuJeu();
+  void rhabiller();
   // La fête connaît maintenant les devoirs reçus aujourd'hui : la séance les montre.
   majSeance();
   installerParent(
@@ -1184,6 +1469,7 @@ void feteInstallee.then(() => {
         },
       },
       { titre: 'Tester les voix', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
+      { titre: 'L’hiver dans la ville', ouvrir: reglerHiver },
       { titre: 'Les statistiques', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },
       { titre: 'Les propositions du rêve (quêtes, demandes)', ouvrir: () => ouvrirPropositions({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
       { titre: 'Le sujet de la prochaine grande quête', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
@@ -1433,9 +1719,23 @@ function promenade(dt: number): number {
 let prochainControle = 0;
 let prochainBruit = 0;
 const BRUITS_FETE = ['fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue'] as const;
+/** L'eau près de la rivière, les oiseaux près du verger et dans le bois des mûres : plus fort
+ *  quand on approche ; rien dans la maison ni derrière un écran. */
+function ambiancesDeLEndroit(): void {
+  const p = heros.racine.position;
+  const ici = !occupe && !tourDeRoue && !dansLaMaison && !ecranParDessus;
+  const proche = (d: number, pres: number, loin: number): number => (ici ? 1 - Math.min(1, Math.max(0, (d - pres) / (loin - pres))) : 0);
+  musique.endroit('ambiance-riviere', proche(distanceALaRiviere(p.x, p.z), 5, 24));
+  const verger = Math.hypot(p.x - LIEUX.verger.x, p.z - LIEUX.verger.z);
+  const bois = Math.min(...BUISSONS_MURES.map((b) => Math.hypot(p.x - b.x, p.z - b.z)));
+  // L'hiver, les oiseaux se font plus discrets.
+  musique.endroit('ambiance-oiseaux', proche(Math.min(verger, bois), 6, 26) * (HIVER ? 0.5 : 1));
+}
 function sonDeLEndroit(maintenant: number): void {
-  if (maintenant < prochainControle || occupe || tourDeRoue) return;
+  if (maintenant < prochainControle) return;
   prochainControle = maintenant + 1500;
+  ambiancesDeLEndroit();
+  if (occupe || tourDeRoue) return;
   const p = heros.racine.position;
   const aLaFete = dansLaFete(p.x, p.z, 9);
   const voulue: Piste = aLaFete ? 'promenade' : 'ville';
@@ -1445,6 +1745,45 @@ function sonDeLEndroit(maintenant: number): void {
   if (maintenant > prochainBruit) {
     prochainBruit = maintenant + 14000 + Math.random() * 20000;
     bruitage.son(BRUITS_FETE[Math.floor(Math.random() * BRUITS_FETE.length)] ?? 'fete-rires', 0.35);
+  }
+}
+
+/** Le réglage de l'hiver, dans l'espace parent : automatique, toujours ou jamais ; le jeu redémarre. */
+async function reglerHiver(): Promise<void> {
+  const f = document.createElement('div');
+  f.className = 'exercice-fond';
+  document.body.append(f);
+  const avant = lireReglageHiver(localStorage.getItem(CLE_HIVER));
+  const noms: Record<ReglageHiver, string> = { auto: 'Automatique (du 21 décembre au 20 mars)', toujours: 'Toujours l’hiver', jamais: 'Jamais d’hiver' };
+  const i = await carte(
+    f,
+    'L’hiver dans la ville',
+    `En ce moment : ${noms[avant]}. L’hiver, la neige couvre la ville, des flocons tombent et les pas crissent. Le jeu redémarre après un changement.`,
+    REGLAGES_HIVER.map((r) => noms[r]),
+  );
+  f.remove();
+  const choisi = REGLAGES_HIVER[i] ?? avant;
+  if (choisi === avant) return;
+  localStorage.setItem(CLE_HIVER, choisi);
+  location.reload();
+}
+
+// L'hiver, les pas crissent dans la neige : un pas tous les 80 cm parcourus (pas dans la maison).
+let dernierPas: { x: number; z: number } | null = null;
+let parcouru = 0;
+function bruitDesPas(): void {
+  const p = heros.racine.position;
+  if (dernierPas) parcouru += Math.hypot(p.x - dernierPas.x, p.z - dernierPas.z);
+  dernierPas = { x: p.x, z: p.z };
+  if (!HIVER || dansLaMaison || occupe) {
+    parcouru = 0;
+    return;
+  }
+  // Un saut (téléportation, entrée dans la maison) ne fait pas de pas.
+  if (parcouru > 3) parcouru = 0;
+  if (parcouru >= 0.8) {
+    parcouru = 0;
+    bruitage.pasDansLaNeige(0.22 + Math.random() * 0.08);
   }
 }
 
@@ -1495,6 +1834,12 @@ renderer.setAnimationLoop(() => {
   ajusterResolution(performance.now());
   const pas = promenade(dt);
   heros.animer(t, pas, 0);
+  if (neige) {
+    neige.racine.visible = !dansLaMaison;
+    if (!dansLaMaison) neige.animer(dt, t, heros.racine.position);
+  }
+  bruitDesPas();
+  suivreOurson(dt);
   for (const m of melangeurs) m.update(dt);
   monde.animer(t);
   animerHerbe(t);
@@ -1905,6 +2250,7 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   if (peutPecher(etat.riviere, jour)) duJour(LIEUX.ponton, Q.peche, 1.6);
   if (buissonsCharges(etat.riviere, jour).length) duJour(BUISSONS_MURES[0] ?? LIEUX.ponton, Q.mures, 1.8);
   if (etat.parcelles.some((p) => p.graine && !p.arrosages.includes(jour))) duJour(LIEUX.potager, Q.potager, 1.6);
+  if (vergerAttend(etat, jour)) duJour(LIEUX.verger, Q.verger, 1.6);
   const q = etat.dictee.quotidien;
   if (etat.dictee.mots.length && (!(q.jour === jour && q.fini) || concoursAFaire(etat.dictee, jour))) duJour(LIEUX.tableau, Q.revision, 3.2);
   // Sur la carte, un seul repère pour la fête ; dans la ville, un au-dessus de chaque forain à aider.

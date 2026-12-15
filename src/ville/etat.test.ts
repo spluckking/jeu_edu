@@ -24,7 +24,7 @@ describe('état de la ville', () => {
 
   it('reprend une sauvegarde de la version 1 sans argent ni panier', () => {
     const e = lireEtat({ version: 1, position: { x: 1, z: 2, cap: 0 }, lus: ['forain-accueil'] });
-    expect(e.version).toBe(12);
+    expect(e.version).toBe(14);
     expect(e.sol).toEqual([]);
     expect(e.gazette).toEqual({ valideLe: '', premiere: '', histoiresLues: [], chronique: [], lecons: {}, essaiLe: '' });
     expect(e.prenom).toBe('');
@@ -61,6 +61,12 @@ describe('état de la ville', () => {
     expect(e.parcelles[0]).toEqual({ graine: 'graines-carotte', arrosages: ['2026-11-18'] });
     expect(e.parcelles[1]).toEqual({ graine: null, arrosages: [] });
     expect(e.parcelles).toHaveLength(4);
+  });
+
+  it('une ville de la version 12 a un verger vide ; un arbre planté est gardé', () => {
+    expect(lireEtat({ version: 12, prenom: 'x' }).verger).toEqual([null, null, null, null]);
+    const arbre = { espece: 'arbre-pommier', arrosages: ['2026-12-14'], cueilli: null };
+    expect(lireEtat({ version: 13, verger: [null, arbre] }).verger).toEqual([null, arbre, null, null]);
   });
 
   it('ne jamais écraser une partie que ce code ne sait pas relire', () => {

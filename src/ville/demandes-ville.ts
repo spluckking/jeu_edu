@@ -5,6 +5,7 @@
 
 import demandes from '../../content/ville/demandes.json';
 import epicerie from '../../content/ville/epicerie.json';
+import verger from '../../content/ville/verger.json';
 import meubles from '../../content/ville/meubles.json';
 import { revisionDuJour } from '../dictee/etat.ts';
 import { aujourdhui } from '../dictee/leitner.ts';
@@ -74,7 +75,7 @@ const T = demandes.textes;
 
 /** Le nom et le pluriel d'un produit ou d'un objet. */
 export function nomDe(id: string): { nom: string; pluriel: string; article: string } {
-  return [...epicerie.produits, ...demandes.objets].find((p) => p.id === id) ?? { nom: id, pluriel: id, article: id };
+  return [...epicerie.produits, ...demandes.objets, ...verger.arbres].find((p) => p.id === id) ?? { nom: id, pluriel: id, article: id };
 }
 
 const motsFaits = (e: EtatVille, jour: string): boolean => revisionDuJour(e.dictee, jour).quotidien.fini;
@@ -245,6 +246,9 @@ async function livrer(c: ContexteDemandes, f: HTMLElement, d: Demande): Promise<
   await carte(f, nom, etape.merci, ['Merci !'], [rangee]);
   if (seanceDuJourFinie(c.etat(), aujourdhui())) await finDeSeance(c, f);
 }
+
+/** La séance du jour est-elle finie ? (La vitrine des lots ne s'ouvre qu'après.) */
+export const seanceDuJourEstFinie = (): boolean => !!ctx && seanceDuJourFinie(ctx.etat(), aujourdhui());
 
 /** Après les derniers devoirs du jour à la fête : si c'était la dernière étape, la fin de séance. */
 export async function finDeSeanceSiFinie(f: HTMLElement): Promise<void> {

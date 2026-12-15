@@ -108,8 +108,39 @@ async function voirPanier(c: ContexteEpicerie): Promise<void> {
 
 // --- L'épicerie -------------------------------------------------------------------------------
 
+/** Les phrases d'un marchand pendant un achat (l'épicière, le pépiniériste…). */
+export interface TextesAchat {
+  nom: string;
+  payer: string;
+  pasAssez: string;
+  pasAssezDuTout: string;
+  trop: string;
+  juste: string;
+  rendre: string;
+  rendreFaux: string;
+  rendreAide: string;
+  merci: string;
+}
+/** Qui vend : ses phrases, son nom dans les statistiques, et l'état de la ville. */
+export interface Vendeur {
+  stand: string;
+  textes: TextesAchat;
+  etat(): EtatVille;
+  changer(e: EtatVille): void;
+}
+/** Ce qu'on achète. */
+export interface Article {
+  id: string;
+  nom: string;
+  article: string;
+  prix: number;
+}
+
+const vendeurEpicerie = (c: ContexteEpicerie): Vendeur => ({ stand: 'epicerie', textes: T, etat: () => c.etat(), changer: (e) => c.changer(e) });
+
 /** Payer : l'enfant pose ses pièces sur le comptoir. Renvoie les pièces données, ou null s'il renonce. */
-function poserLesPieces(f: HTMLElement, c: ContexteEpicerie, p: Produit): Promise<number[] | null> {
+function poserLesPieces(f: HTMLElement, v: Vendeur, p: Article): Promise<number[] | null> {
+  const T = v.textes;
   return new Promise((ok) => {
     const donne: number[] = [];
     const s = creer('section', 'exercice');
@@ -137,11 +168,11 @@ function poserLesPieces(f: HTMLElement, c: ContexteEpicerie, p: Produit): Promis
         comptoir.append(b);
       });
       bourse.replaceChildren();
-      for (const v of pieces(retirer(c.etat().porteMonnaie, donne) ?? {})) {
-        const b = piece(v);
+      for (const x of pieces(retirer(v.etat().porteMonnaie, donne) ?? {})) {
+        const b = piece(x);
         b.addEventListener('click', () => {
           bruitage.touche();
-          donne.push(v);
+          donne.push(x);
           remarque.textContent = '';
           dessiner();
         });
@@ -157,7 +188,7 @@ function poserLesPieces(f: HTMLElement, c: ContexteEpicerie, p: Produit): Promis
       // Le premier paiement compte : assez (juste, ou trop avec de la monnaie à rendre), sans pièce en trop.
       if (!note) {
         note = true;
-        noter({ stand: 'epicerie', competence: 'monnaie.payer', element: p.id, reponse: String(somme(donne)), reussi: j.etat !== 'pas-assez' && j.etat !== 'trop', aide: false, duree: temps() });
+        noter({ stand: v.stand, competence: 'monnaie.payer', element: p.id, reponse: String(somme(donne)), reussi: j.etat !== 'pas-assez' && j.etat !== 'trop', aide: false, duree: temps() });
       }
       if (j.etat === 'pas-assez') {
         bruitage.erreur();
@@ -176,7 +207,8 @@ function poserLesPieces(f: HTMLElement, c: ContexteEpicerie, p: Produit): Promis
 }
 
 /** Rendre la monnaie : l'enfant prend dans la caisse ce que l'épicière doit lui rendre. */
-function rendreLaMonnaie(f: HTMLElement, p: Produit, donne: number[]): Promise<number[]> {
+function rendreLaMonnaie(f: HTMLElement, v: Vendeur, p: Article, donne: number[]): Promise<number[]> {
+  const T = v.textes;
   const rendu = somme(donne) - p.prix;
   return new Promise((ok) => {
     const pris: number[] = [];
@@ -220,7 +252,7 @@ function rendreLaMonnaie(f: HTMLElement, p: Produit, donne: number[]): Promise<n
         ok(decomposer(rendu));
         return;
       }
-      if (essais === 0) noter({ stand: 'epicerie', competence: 'monnaie.rendre', element: p.id, reponse: String(somme(pris)), reussi: somme(pris) === rendu, aide: false, duree: temps() });
+      if (essais === 0) noter({ stand: v.stand, competence: 'monnaie.rendre', element: p.id, reponse: String(somme(pris)), reussi: somme(pris) === rendu, aide: false, duree: temps() });
       if (somme(pris) === rendu) {
         bruitage.reussite();
         ok([...pris]);
@@ -243,24 +275,27 @@ function rendreLaMonnaie(f: HTMLElement, p: Produit, donne: number[]): Promise<n
   });
 }
 
-async function acheterUnProduit(c: ContexteEpicerie, f: HTMLElement, p: Produit): Promise<void> {
-  const e = c.etat();
+/** Acheter un article : payer avec ses pièces, puis dire la monnaie à rendre. Vrai si c'est acheté. */
+export async function acheterUnProduit(v: Vendeur, f: HTMLElement, p: Article): Promise<boolean> {
+  const T = v.textes;
+  const e = v.etat();
   if (total(e.porteMonnaie) < p.prix) {
     await carte(f, T.nom, T.pasAssezDuTout, ['D’accord']);
-    return;
+    return false;
   }
-  const donne = await poserLesPieces(f, c, p);
-  if (!donne) return;
+  const donne = await poserLesPieces(f, v, p);
+  if (!donne) return false;
   const j = juger(donne, p.prix);
   let rendu: number[] = [];
   if (j.etat === 'juste') await carte(f, T.nom, T.juste, ['Merci !']);
-  else rendu = await rendreLaMonnaie(f, p, donne);
-  const r = acheter(c.etat().panier, c.etat().porteMonnaie, p.id, donne, rendu);
-  if (!r) return;
-  c.changer({ ...c.etat(), ...r });
-  majHud(c);
+  else rendu = await rendreLaMonnaie(f, v, p, donne);
+  const r = acheter(v.etat().panier, v.etat().porteMonnaie, p.id, donne, rendu);
+  if (!r) return false;
+  v.changer({ ...v.etat(), ...r });
+  rafraichirHud();
   confettis();
   await carte(f, T.nom, T.merci, ['D’accord !'], [icone(p.id)]);
+  return true;
 }
 
 async function vendreSesRecoltes(c: ContexteEpicerie, f: HTMLElement): Promise<void> {
@@ -328,7 +363,7 @@ async function entrer(c: ContexteEpicerie): Promise<void> {
     });
     if (choix === null) break;
     if (choix === 'vendre') await vendreSesRecoltes(c, f);
-    else await acheterUnProduit(c, f, choix);
+    else await acheterUnProduit(vendeurEpicerie(c), f, choix);
   }
   fermer(c, f);
 }

@@ -66,11 +66,18 @@ export function piece(valeur: number): HTMLButtonElement {
   return b;
 }
 
+/** Les images de secours : tant que l'icône d'un produit n'est pas faite, on montre celle-ci
+ *  (le jeune pommier montre une pomme). Rempli par les lieux qui vendent ces produits. */
+export const iconesDeSecours = new Map<string, string>();
+
 /** L'image d'un produit (icones/icone-<id>.webp) ; prefixe '' pour un meuble (icones/<id>.webp). */
 export const icone = (id: string, prefixe = 'icone-'): HTMLImageElement => {
   const img = creer('img', 'produit-icone');
   img.src = `${import.meta.env.BASE_URL}icones/${prefixe}${id}.webp`;
   img.alt = '';
+  const secours = iconesDeSecours.get(id);
+  if (secours)
+    img.addEventListener('error', () => (img.src = `${import.meta.env.BASE_URL}icones/icone-${secours}.webp`), { once: true });
   return img;
 };
 
