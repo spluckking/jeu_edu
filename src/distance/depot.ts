@@ -86,6 +86,14 @@ export function depotPrive(acces: AccesParent, recuperer: Recuperer = (u, i) => 
       verifier(r);
       return r.ok ? r.blob() : null;
     },
+    /** Quand ce chemin a changé pour la dernière fois dans le dépôt (ISO), ou null. */
+    async dernierChangement(chemin: string): Promise<string | null> {
+      const r = await recuperer(`https://api.github.com/repos/${acces.depot}/commits?path=${encodeURIComponent(chemin)}&per_page=1`, { headers: entetes(), cache: 'no-store' });
+      verifier(r);
+      if (!r.ok) return null;
+      const l = (await r.json()) as Array<{ commit?: { committer?: { date?: string } } }>;
+      return (Array.isArray(l) && l[0]?.commit?.committer?.date) || null;
+    },
     /** Écrit un fichier JSON ; sha : la version lue (absent : un nouveau fichier). */
     async ecrire(chemin: string, contenu: unknown, sha: string | null, message: string): Promise<string> {
       const r = await recuperer(base + chemin, {

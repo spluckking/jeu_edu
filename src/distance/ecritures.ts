@@ -78,3 +78,14 @@ export function avis(x: EcritureDepot, c: Correction | undefined): string {
 
 /** Le bouton allumé : le verdict qui compte. */
 export const verdictAffiche = (x: EcritureDepot, corrections: Corrections): boolean | null => verdictAvec(x, corrections[x.id]);
+
+/** « Dernier envoi de la tablette : aujourd’hui à 18 h 42 » (l'heure du téléphone). */
+export function dernierEnvoi(iso: string | null, maintenant: Date = new Date()): string {
+  if (!iso) return 'Aucun envoi de la tablette pour l’instant.';
+  const d = new Date(iso);
+  const jour = (x: Date): string => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const hier = new Date(maintenant.getTime() - 86400000);
+  const heure = `${d.getHours()}\u00a0h\u00a0${String(d.getMinutes()).padStart(2, '0')}`; // insécables : jamais coupé
+  const quand = jour(d) === jour(maintenant) ? 'aujourd’hui' : jour(d) === jour(hier) ? 'hier' : `le ${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  return `Dernier envoi de la tablette : ${quand} à ${heure}.`;
+}

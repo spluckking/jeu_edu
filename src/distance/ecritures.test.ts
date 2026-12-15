@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aVerifier, avecLeReve, avis, joursAMontrer, lecturesDuReve, lireEcrituresDuJour } from './ecritures.ts';
+import { aVerifier, avecLeReve, avis, dernierEnvoi, joursAMontrer, lecturesDuReve, lireEcrituresDuJour } from './ecritures.ts';
 
 describe('la page du téléphone', () => {
   it('montre les 14 derniers jours, le plus récent d’abord', () => {
@@ -20,5 +20,12 @@ describe('la page du téléphone', () => {
     expect(avis(lu, undefined)).toBe('Lui : juste · Rêve : faux (« nui ») · 4,2 s');
     expect(aVerifier(lu, undefined)).toBe(false);
     expect(avis(lu, { mot: 'la nuit', juste: true, quand: '2026-12-16T07:00:00Z' })).toBe('Lui : juste · Rêve : faux (« nui ») · Toi : juste · 4,2 s');
+  });
+
+  it('dit quand la tablette a envoyé pour la dernière fois', () => {
+    const maintenant = new Date(2026, 11, 15, 21, 0);
+    expect(dernierEnvoi(new Date(2026, 11, 15, 18, 42).toISOString(), maintenant)).toBe('Dernier envoi de la tablette : aujourd’hui à 18\u00a0h\u00a042.');
+    expect(dernierEnvoi(new Date(2026, 11, 14, 9, 5).toISOString(), maintenant)).toBe('Dernier envoi de la tablette : hier à 9\u00a0h\u00a005.');
+    expect(dernierEnvoi(null, maintenant)).toBe('Aucun envoi de la tablette pour l’instant.');
   });
 });

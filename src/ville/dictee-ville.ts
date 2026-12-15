@@ -40,6 +40,8 @@ export interface Contexte {
   changer(e: EtatDictee): void;
   /** Coupe ou rend les commandes de promenade pendant un exercice. */
   occupe(oui: boolean): void;
+  /** Après un moment de dictée (les écritures partent aussitôt, en arrière-plan). */
+  apres?(): void;
 }
 
 const creer = <K extends keyof HTMLElementTagNameMap>(tag: K, classe = '', texte = ''): HTMLElementTagNameMap[K] => {
@@ -110,6 +112,7 @@ function fermerFond(c: Contexte): void {
   fond?.remove();
   fond = null;
   c.occupe(false);
+  c.apres?.();
 }
 
 /** Un message simple, avec un bouton. */
