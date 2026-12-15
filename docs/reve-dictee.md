@@ -16,6 +16,20 @@ renvoyer. Le texte à ajouter à la consigne du rêve (`CONSIGNE.md` du dépôt 
 - `dictee/ecritures/AAAA-MM-JJ/<id>.png` : l'image de chaque écriture (encre bleue sur fond
   blanc, sans les lignes du cahier, recadrée).
 
+- `dictee/corrections.json` : les corrections du parent faites **depuis son téléphone**
+  (`parent.html`), id de l'écriture → `{ "mot", "juste", "quand" }`. Écrit par la page du
+  téléphone, lu par la tablette à chaque échange (l'avis du parent passe avant celui du rêve ; la
+  correction la plus récente compte, téléphone ou tablette). Le rêve ne relit pas ces écritures.
+
+La tablette dépose tout cela à l'ouverture du jeu, et aussi dès que l'enfant le quitte (tablette
+en veille, autre appli) : le parent peut corriger le soir même depuis son téléphone.
+
+## Le rêve : quand il passe
+
+Du lundi au vendredi à 14 h, et le samedi et le dimanche à minuit (choisi par le parent le
+15 décembre 2026) : le parent a la soirée et le matin pour corriger, et la séance d'après l'école
+tient compte de ses corrections. Le rêve analyse toujours la veille.
+
 ## Ce que le rêve renvoie
 
 Dans `preparation.json`, un champ `dictee` :
@@ -47,8 +61,9 @@ revoit son écriture d'hier à côté du mot juste.
 > ### La dictée (écritures au stylet)
 >
 > 1. Lis `dictee/etat.json` et, pour chaque jour récent, `dictee/ecritures/AAAA-MM-JJ.json`.
-> 2. Pour chaque écriture dont `reve` **et** `parent` valent `null` (le parent a pu corriger
->    avant toi : son avis compte, ne relis pas ces écritures), regarde son image
+> 2. Pour chaque écriture dont `reve` **et** `parent` valent `null`, et qui n'est pas dans
+>    `dictee/corrections.json` (le parent a pu corriger avant toi, sur la tablette ou sur son
+>    téléphone : son avis compte, ne relis pas ces écritures), regarde son image
 >    (`dictee/ecritures/AAAA-MM-JJ/<id>.png`) et lis ce que l'enfant a écrit, lettre par lettre.
 >    Le déterminant (« le », « la », « un », « l' »…) n'est pas à écrire. Un accent manquant ou
 >    faux est une faute. Si tu hésites entre deux lectures, choisis la plus favorable seulement
@@ -57,7 +72,8 @@ revoit son écriture d'hier à côté du mot juste.
 >    `{ "id", "mot", "juste", "lu" }` (`lu` seulement si c'est faux ; `"?"` si illisible).
 > 4. Repère les familles d'erreurs (é/er, lettres doubles, lettres muettes, m devant m/b/p, sons
 >    à plusieurs lettres) et les mots lents (temps par lettre nettement au-dessus de son rythme).
->    Choisis au plus 20 `dictee.prioritaires` : les mots ratés, puis ceux qui partagent un piège
+>    Choisis au plus 20 `dictee.prioritaires` (un mot que le parent a marqué faux dans
+>    `dictee/corrections.json` compte comme raté) : les mots ratés, puis ceux qui partagent un piège
 >    raté, puis les plus lents. Ne mets jamais un mot déjà « su pour toujours ».
 > 5. Dans le résumé pour le parent, deux lignes au plus sur la dictée : ce qui progresse, ce qui
 >    résiste. Rien sur le temps d'écriture qui puisse être montré à l'enfant.

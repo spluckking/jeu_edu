@@ -210,3 +210,19 @@ export async function synchroniser(s: Sauvegarde, acces: Acces, aujourdhui: Jour
   }
   return { envoyes: nombre, preparation: lirePreparation(brut), brut, chemins };
 }
+
+/** Un fichier JSON du dépôt privé (les corrections du parent faites sur son téléphone, par
+ *  exemple) ; null sans clé, sans réseau, ou s'il n'existe pas. */
+export async function lireDuDepot(chemin: string, recuperer: Recuperer = fetch): Promise<unknown> {
+  const acces = lireAcces();
+  if (!acces) return null;
+  try {
+    const r = await recuperer(`https://api.github.com/repos/${acces.depot}/contents/${chemin}`, {
+      headers: { Authorization: `Bearer ${acces.cle}`, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      cache: 'no-store',
+    });
+    return r.ok ? ((await r.json()) as unknown) : null;
+  } catch {
+    return null;
+  }
+}

@@ -16,6 +16,8 @@ export interface Ecriture {
   enfant: boolean | null;
   /** Ce que le parent a décidé en vérifiant (null : pas vérifié). */
   parent: boolean | null;
+  /** Quand le parent a décidé (ISO) : sa correction la plus récente compte, tablette ou téléphone. */
+  parentQuand?: string;
   /** Ce que le rêve a lu la nuit (null : pas encore relu). */
   reve: boolean | null;
   /** Ce que le rêve ou le parent a lu (« batô »…). */

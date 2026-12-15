@@ -11,8 +11,9 @@ export default defineConfig(({ command, isPreview }) => {
       target: 'es2022',
       // Three.js pèse à lui seul environ 500 ko : c'est attendu.
       chunkSizeWarningLimit: 800,
-      // ville.html : le jeu (docs/VILLE.md) ; essais-fete.html : les essais des stands.
-      rollupOptions: { input: { accueil: 'index.html', ville: 'ville.html', essais: 'essais-fete.html' } },
+      // ville.html : le jeu (docs/VILLE.md) ; essais-fete.html : les essais des stands ;
+      // parent.html : les écritures de la dictée, corrigées depuis le téléphone du parent.
+      rollupOptions: { input: { accueil: 'index.html', ville: 'ville.html', essais: 'essais-fete.html', parent: 'parent.html' } },
     },
     plugins: [
       VitePWA({
