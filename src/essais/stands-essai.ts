@@ -589,7 +589,9 @@ export const nombres: StandEssai = atelier({
     },
     // Vérifier une soustraction : le résultat plus le nombre enlevé redonne le premier nombre.
     verifier(hasard, _rang, niveau) {
-      const [a, b] = soustractionPosee(hasard, niveau);
+      // Pas de 642 − 321 = 321 : « 642 + 321 » serait deux fois parmi les choix.
+      let [a, b] = soustractionPosee(hasard, niveau);
+      while (a - b === b) [a, b] = soustractionPosee(hasard, niveau);
       const r = a - b;
       const bonne = `${r} + ${b}`;
       return { type: 'choix', enonce: remplir(T.nombres.verifier, { a, b, reponse: r }), choix: melanger(hasard, [bonne, `${a} + ${b}`, `${a} + ${r}`]), reponse: bonne, aide: remplir(T.nombres.aideVerifier, { bonne, a }) };
