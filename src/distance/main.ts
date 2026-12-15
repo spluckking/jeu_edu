@@ -44,7 +44,7 @@ function demanderLaCle(message = ''): void {
   });
   racine.append(
     el('h1', '', 'Les écritures de la dictée'),
-    el('p', 'distance-texte', 'Pour commencer, enregistre sur ce téléphone le dépôt privé du rêve et sa clé : les mêmes que sur la tablette, ou une clé à part, limitée à ce dépôt (lecture et écriture du contenu).'),
+    el('p', 'distance-texte', 'La première fois, indique ici le dépôt privé du rêve (le même nom que dans l’espace parent de la tablette) et une clé GitHub qui y donne accès : la même clé que sur la tablette, ou une nouvelle, créée sur GitHub et limitée à ce dépôt (droit « Contents : Read and write »).'),
     el('label', 'distance-etiquette', 'Dépôt privé'),
     depot,
     el('label', 'distance-etiquette', 'Clé d’accès'),
@@ -52,6 +52,7 @@ function demanderLaCle(message = ''): void {
     enregistrer,
     etat,
     el('p', 'distance-texte petit', 'La clé reste sur ce téléphone. Elle ne doit donner accès qu’au dépôt privé du rêve.'),
+    el('p', 'distance-texte petit', 'Créer une clé : GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token ; choisis seulement ce dépôt, et « Contents : Read and write ».'),
   );
 }
 
