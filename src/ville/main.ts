@@ -66,7 +66,9 @@ import { installerListeDeLaSemaine } from '../dictee/liste-semaine.ts';
 import listeDicteeDuJeu from '../../content/ville/mots-dictee.txt?raw';
 import { voirPhoto } from './photo-vue.ts';
 import { ajouterALEchange, echanger, installerParent } from './parent-ville.ts';
-import { apresEnvoi, effetsDuRetour, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
+import { apresEnvoi, aRevoirApres, effetsDuRetour, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
+import { CHEMIN_CORRECTIONS, correctionsAAppliquer, lireCorrections } from '../dictee/corrections.ts';
+import { lireDuDepot } from '../reve/synchro.ts';
 import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import gazetteT from '../../content/ville/gazette.json';
 import { editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
@@ -1399,6 +1401,13 @@ ajouterALEchange({
   envois: async () => [...(await envoisDictee(etat.dictee)), envoisAventure(etat)],
   apres: async (chemins, brut) => {
     await apresEnvoi(chemins, jourDe(new Date()));
+    // Les corrections faites par le parent sur son téléphone (parent.html), avant ce que le rêve a lu.
+    const corrections = correctionsAAppliquer(lireCorrections(await lireDuDepot(CHEMIN_CORRECTIONS)), await toutesLesEcritures());
+    for (const { x, c } of corrections) {
+      await changerEcriture(x.id, { parent: c.juste, parentQuand: c.quand });
+      etat.dictee = aRevoirApres(corrigerEssai(etat.dictee, x.mot, x.id, c.juste, 'parent'), x, c.juste);
+    }
+    if (corrections.length) void sauverEtat(etat);
     const retour = lireRetourDictee(brut);
     if (!retour || (retour.jour && retour.jour === etat.dictee.retourLu)) return;
     const { marques, corriger } = effetsDuRetour(retour, new Map((await toutesLesEcritures()).map((x) => [x.id, x])));
@@ -1427,7 +1436,7 @@ void feteInstallee.then(() => {
         titre: 'Les écritures à vérifier',
         ouvrir: () =>
           ecrituresDuSoir((x, juste) => {
-            etat.dictee = corrigerEssai(etat.dictee, x.mot, x.id, juste, 'parent');
+            etat.dictee = aRevoirApres(corrigerEssai(etat.dictee, x.mot, x.id, juste, 'parent'), x, juste);
             void sauverEtat(etat);
             // Tes corrections partent au dépôt dès que l'écran se ferme : le rêve de la nuit les voit.
           }).then(() => void echanger()),
@@ -1487,6 +1496,15 @@ void feteInstallee.then(() => {
     () => majFete(),
     () => undefined,
   );
+  // Quand l'enfant quitte le jeu (tablette en veille, autre appli), le journal et les écritures
+  // partent tout de suite : le parent peut les corriger le soir même depuis son téléphone, et le
+  // rêve les voit (avant : seulement à la prochaine ouverture du jeu).
+  let dernierDepart = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden' || performance.now() - dernierDepart < 30_000) return;
+    dernierDepart = performance.now();
+    void echanger();
+  });
 });
 
 installerEpicerie({

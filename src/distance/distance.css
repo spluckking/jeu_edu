@@ -1,0 +1,122 @@
+/* La page du parent sur son téléphone (parent.html) : simple, lisible d'une main. */
+:root {
+  --police: 'Andika', system-ui, sans-serif;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body.distance {
+  margin: 0;
+  background: #eaf6ff;
+  color: #3b2f2a;
+  font: 1rem/1.4 var(--police);
+}
+#distance {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 14px 40px;
+}
+h1 {
+  font-size: 1.4rem;
+  margin: 4px 0 8px;
+}
+.distance-texte {
+  margin: 6px 0;
+}
+.distance-texte.petit {
+  font-size: 0.9rem;
+  color: #6b5a50;
+}
+.distance-etat {
+  min-height: 1.4em;
+  margin: 4px 0;
+  color: #2f6f9f;
+}
+.distance-a-verifier {
+  margin: 4px 0 8px;
+  font-weight: 700;
+  color: #b84d22;
+}
+.distance-etiquette {
+  display: block;
+  margin-top: 12px;
+  font-weight: 700;
+}
+.distance-champ {
+  width: 100%;
+  padding: 10px;
+  border: 2px solid #b9d9f0;
+  border-radius: 10px;
+  font: 1rem var(--police);
+}
+.distance-bouton,
+.distance-choix {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 2px 0 #c9d7e2;
+  font: 700 1rem var(--police);
+  color: inherit;
+}
+.distance-bouton.principal {
+  margin-top: 14px;
+  background: #3fa0ff;
+  color: white;
+}
+.distance-choix.choisi {
+  background: #ffd27a;
+}
+.distance-jour {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #fff8ef;
+}
+.distance-jour summary {
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+/* Une écriture : l'image et le mot sur une ligne, l'avis puis les boutons en dessous. */
+.distance-ecriture {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'image mot' 'avis avis' 'boutons boutons';
+  gap: 6px 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid #efe1cf;
+}
+.distance-image {
+  grid-area: image;
+  height: 64px;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+  background: white;
+  border-radius: 6px;
+}
+.distance-mot {
+  grid-area: mot;
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.distance-avis {
+  grid-area: avis;
+  font-size: 0.9rem;
+  color: #6b5a50;
+}
+.distance-boutons {
+  grid-area: boutons;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.distance-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}

@@ -161,7 +161,8 @@ export async function ecrituresDuSoir(appliquer: (e: Ecriture, juste: boolean) =
         b.addEventListener('click', () => {
           bruitage.touche();
           x.parent = oui;
-          void changerEcriture(x.id, { parent: oui });
+          x.parentQuand = new Date().toISOString();
+          void changerEcriture(x.id, { parent: oui, parentQuand: x.parentQuand });
           appliquer(x, oui);
           marquer();
         });

@@ -38,6 +38,16 @@ export function lireRetourDictee(brut: unknown): RetourDictee | null {
 /** Les mots revus le lendemain après une faute lue par le rêve : les 5 derniers seulement. */
 export const A_REVOIR_MAX = 5;
 
+/** Après une correction (du rêve ou du parent) : s'il s'était dit juste et que c'est faux, il
+ *  revoit son écriture à côté du mot juste à sa prochaine dictée ; si le parent la remet juste,
+ *  elle n'est plus à revoir. */
+export function aRevoirApres(d: EtatDictee, x: Pick<Ecriture, 'id' | 'mot' | 'jour' | 'sorte' | 'enfant'>, juste: boolean): EtatDictee {
+  const sans = d.aRevoir.filter((r) => r.ecriture !== x.id);
+  if (juste) return sans.length === d.aRevoir.length ? d : { ...d, aRevoir: sans };
+  if (x.enfant !== true || x.sorte === 'reprise' || sans.length !== d.aRevoir.length) return d;
+  return { ...d, aRevoir: [...d.aRevoir, { w: x.mot, ecriture: x.id, jour: x.jour }].slice(-A_REVOIR_MAX) };
+}
+
 /**
  * Ce que le retour du rêve change : les écritures à marquer (ce que le rêve a lu), et la
  * correction à appliquer à la dictée du moment. La correction est rendue à part, pour être
@@ -58,8 +68,7 @@ export function effetsDuRetour(
     if (x.parent !== null) continue;
     corrections.push((d) => {
       const c = corrigerEssai(d, l.mot, l.id, l.juste, 'reve', l.lu);
-      // Il s'était dit juste, le rêve a lu une faute : il revoit son écriture demain.
-      return x.enfant === true && !l.juste && x.sorte !== 'reprise' ? { ...c, aRevoir: [...c.aRevoir, { w: l.mot, ecriture: l.id, jour: x.jour }].slice(-A_REVOIR_MAX) } : c;
+      return aRevoirApres(c, { ...x, id: l.id, mot: l.mot }, l.juste);
     });
   }
   return {
@@ -82,7 +91,7 @@ export async function envoisDictee(e: EtatDictee): Promise<Envoi[]> {
     const duJour = ecritures.filter((x) => x.jour === jour);
     envois.push({
       chemin: `dictee/ecritures/${jour}.json`,
-      contenu: duJour.map((x) => ({ id: x.id, mot: x.mot, sorte: x.sorte, ms: x.ms, enfant: x.enfant, parent: x.parent, reve: x.reve, ...(x.lu ? { lu: x.lu } : {}), image: `${jour}/${x.id}.png` })),
+      contenu: duJour.map((x) => ({ id: x.id, mot: x.mot, sorte: x.sorte, ms: x.ms, enfant: x.enfant, parent: x.parent, ...(x.parentQuand ? { parentQuand: x.parentQuand } : {}), reve: x.reve, ...(x.lu ? { lu: x.lu } : {}), image: `${jour}/${x.id}.png` })),
     });
     for (const x of duJour.filter((y) => !y.envoyee)) envois.push({ chemin: `dictee/ecritures/${jour}/${x.id}.png`, contenu: null, octets: new Uint8Array(await x.image.arrayBuffer()) });
   }

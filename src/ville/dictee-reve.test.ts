@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dicteeNeuve } from '../dictee/etat.ts';
-import { A_REVOIR_MAX, effetsDuRetour, lireRetourDictee } from './dictee-reve.ts';
+import { A_REVOIR_MAX, aRevoirApres, effetsDuRetour, lireRetourDictee } from './dictee-reve.ts';
 
 describe('le retour du rêve pour la dictée', () => {
   it('lit les mots prioritaires et les lectures, ignore le reste', () => {
@@ -45,5 +45,18 @@ describe('le retour du rêve sur la dictée', () => {
     const d = corriger(dicteeNeuve());
     expect(d.aRevoir).toHaveLength(A_REVOIR_MAX);
     expect(d.aRevoir.map((x) => x.ecriture)).toEqual(['e3', 'e4', 'e5', 'e6', 'e7']);
+  });
+});
+
+describe('après une correction du parent', () => {
+  const x = { id: '2026-12-15-a', mot: 'la nuit', jour: '2026-12-15', sorte: 'revision' as const, enfant: true };
+  it('il s’était dit juste, le parent dit faux : il revoit son écriture ; remise juste, plus rien à revoir', () => {
+    const d = aRevoirApres(dicteeNeuve(), x, false);
+    expect(d.aRevoir).toEqual([{ w: 'la nuit', ecriture: '2026-12-15-a', jour: '2026-12-15' }]);
+    // Une deuxième fois : pas de doublon.
+    expect(aRevoirApres(d, x, false).aRevoir).toHaveLength(1);
+    expect(aRevoirApres(d, x, true).aRevoir).toEqual([]);
+    // Il savait déjà que c'était faux : rien à revoir.
+    expect(aRevoirApres(dicteeNeuve(), { ...x, enfant: false }, false).aRevoir).toEqual([]);
   });
 });

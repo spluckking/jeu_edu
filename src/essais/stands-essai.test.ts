@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aideSoustraction, COLONNES, conversion, decouper, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, retenuesSoustraction, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, soustractionPosee, STANDS_ESSAI } from './stands-essai.ts';
+import { aideSoustraction, COLONNES, conversion, decouper, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, retenuesSoustraction, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, questionDeSorte, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, soustractionPosee, STANDS_ESSAI } from './stands-essai.ts';
 import T from '../../content/fete/essais.json';
 
 describe('les essais de stands', () => {
@@ -350,6 +350,14 @@ describe('la soustraction posée (fiches 26 et 28) et l’infinitif (fiche 22)',
         expect(q.choix).toContain(q.reponse);
         expect(new Set(q.choix).size).toBe(q.choix.length);
       }
+    }
+  });
+
+  it('vérifier une soustraction : jamais deux choix pareils (pas de 642 − 321 = 321)', () => {
+    const N = STANDS_ESSAI.find((s) => s.id === 'nombres')!;
+    for (let i = 0; i < 3000; i++) {
+      const q = questionDeSorte(N, 'verifier', Math.random, 0, 1 + (i % 3));
+      if (q.type === 'choix') expect(new Set(q.choix).size).toBe(3);
     }
   });
 
