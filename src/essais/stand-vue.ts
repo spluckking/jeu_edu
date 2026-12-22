@@ -453,13 +453,14 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number, plusUn
 
     // Le tableau de conversion qui va avec la question, dans le brouillon.
     tableauBrouillon('tableau' in q && q.tableau ? q.tableau : null);
-    carte.replaceChildren(
-      creer('p', 'essai-compte', remplir(T.commun.questionN, { n, total })),
-      texteALire(q.enonce),
-      ...('visuel' in q && q.visuel && q.type !== 'toucher' ? [visuel(q.visuel)] : []),
-      zone,
-      retour,
-    );
+    const enonce = texteALire(q.enonce);
+    enonce.classList.add('essai-enonce');
+    const image = 'visuel' in q && q.visuel && q.type !== 'toucher' ? visuel(q.visuel) : null;
+    image?.classList.add('essai-visuel');
+    // Sur un écran large et bas (la tablette), le dessin se met à gauche et la réponse à droite, pour
+    // que tout tienne sans faire défiler (essais.css).
+    carte.classList.toggle('avec-visuel', !!image);
+    carte.replaceChildren(creer('p', 'essai-compte', remplir(T.commun.questionN, { n, total })), enonce, ...(image ? [image] : []), zone, retour);
   });
 }
 

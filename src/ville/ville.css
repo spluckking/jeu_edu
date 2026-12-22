@@ -2220,3 +2220,29 @@ a.lien-gardien {
 .panier-moins:disabled {
   opacity: 0.35;
 }
+
+/* Une boule de Noël à choisir (le sapin de la place). */
+.boule-noel {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 14px auto 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff 0 6%, color-mix(in srgb, var(--boule) 55%, #fff) 20%, var(--boule) 52%, color-mix(in srgb, var(--boule) 68%, #000) 100%);
+  box-shadow: 0 6px 12px rgb(60 40 20 / 22%);
+}
+.boule-noel::before {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 16px;
+  height: 12px;
+  border-radius: 4px 4px 2px 2px;
+  background: #d9b45a;
+  content: '';
+  translate: -50% 0;
+}
+.grille-boules {
+  grid-template-columns: repeat(3, 1fr);
+}

@@ -10,8 +10,7 @@ import '@fontsource/andika/latin-700.css';
 import '@fontsource/playwrite-fr-moderne/latin-400.css';
 import './ville.css';
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as clonerAnime } from 'three/addons/utils/SkeletonUtils.js';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import catalogue from '../../content/modeles/modeles.json';
 import dialogues from '../../content/ville/dialogues.json';
 import { creerCommandes } from '../controles/joystick.ts';
@@ -90,8 +89,20 @@ import epicerie from '../../content/ville/epicerie.json';
 import meubles from '../../content/ville/meubles.json';
 import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat, type EtatVille } from './etat.ts';
 import { lireSauvegarde } from '../sauvegarde/stockage.ts';
-import { creerSol, semerGazon } from './gazon.ts';
-import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, devantLeStand, distanceALaRiviere, FETE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
+import { semerGazon } from './gazon.ts';
+import { creerTerrain } from './terrain.ts';
+import { modele, preparerLesModeles, precharger } from './modeles.ts';
+import { enneiger, enneigerLeModele } from './neige-posee.ts';
+import { creerTraces } from './traces.ts';
+import { heureDe, lumiereDe, type Lumiere } from './moment.ts';
+import { creerLampes } from './lampes.ts';
+import { MODELES_DU_DECOR, poserDecor } from './decor-ville.ts';
+import { creerAnimaux, MODELES_ANIMAUX } from './animaux.ts';
+import { installerNoel, MODELES_NOEL } from './noel-ville.ts';
+import { periodeDesFetes } from './noel.ts';
+import noelT from '../../content/ville/noel.json';
+import vitrineT from '../../content/ville/vitrine.json';
+import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, DECOR, devantLeStand, distanceALaRiviere, ETANG, FETE, FONTAINE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
 import { dessinerMonde, guirlandes, placesDesArbres, planterArbres } from './monde-scene.ts';
 
 /** Le forain du chamboule-tout, à la fête foraine, juste après le portail. */
@@ -114,10 +125,21 @@ const palette = choisirPalette('naturelle');
 // essayer) : sol enneigé, flocons, lumière plus froide, pas qui crissent. Décidé au lancement.
 const CLE_HIVER = memoire('jeu-edu-hiver');
 const HIVER = estHiver(jourDe(new Date()), lireReglageHiver(adresse.get('hiver') ?? localStorage.getItem(CLE_HIVER)));
+/** Le sapin est sur la place, du 1er décembre au 6 janvier (« ?noel » pour essayer). */
+const FETES = periodeDesFetes(jourDe(new Date())) || adresse.has('noel');
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 // --- Moteur, lumière, caméra -------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas: el<HTMLCanvasElement>('scene'), antialias: true, powerPreference: 'high-performance' });
+// La carte graphique a tout oublié (tablette longtemps en veille) : on relance la ville, tout est
+// enregistré. Pas au milieu d'un exercice : dès qu'il est fini (voir la boucle).
+let aRelancer = false;
+renderer.domElement.addEventListener('webglcontextrestored', () => (aRelancer = true));
+// Avant un rechargement, la mémoire graphique est rendue tout de suite : sans ça, l'ancienne ville et
+// la nouvelle y tenaient ensemble, et la tablette fermait la page.
+addEventListener('pagehide', (e) => {
+  if (!e.persisted) renderer.forceContextLoss();
+});
 const scene = new THREE.Scene();
 const COULEUR_CIEL = HIVER ? 0xdde6ef : palette.ciel.bas;
 scene.background = new THREE.Color(COULEUR_CIEL);
@@ -126,6 +148,28 @@ const ciel = HIVER ? new THREE.HemisphereLight(0xeef4ff, 0xe4ecf4, 2.0) : new TH
 const soleil = new THREE.DirectionalLight(HIVER ? 0xf2f5ff : 0xfff1dc, HIVER ? 1.45 : 1.7);
 scene.add(ciel, soleil);
 if (qualite === 'haute') eclairer(renderer, scene, soleil, ciel);
+// La lumière suit l'heure (« ?heure=18 » pour essayer) : plein jour, doré, soir avec les lampes. En
+// qualité standard, il fait toujours jour.
+const heureChoisie = Number(adresse.get('heure') ?? Number.NaN);
+const heureDuJeu = (): number => (Number.isNaN(heureChoisie) ? heureDe(new Date()) : heureChoisie);
+const lumiereDuJeu = (heure = heureDuJeu()): Lumiere => lumiereDe(qualite === 'haute' ? heure : 12, new Date().getMonth(), HIVER);
+// Les vraies lumières des lampes ne sont créées que s'il fait bientôt soir : elles coûtent un peu
+// à chaque pixel, même éteintes.
+const lampes = creerLampes(qualite === 'haute' && (lumiereDuJeu().lampes > 0 || lumiereDuJeu(heureDuJeu() + 2).lampes > 0));
+scene.add(lampes.racine);
+/** Règle la lumière. Dans la maison, il fait toujours clair et chaud. */
+function eclairerLeMoment(dedansLaMaison: boolean): void {
+  if (qualite !== 'haute') return lampes.regler(0);
+  const l = dedansLaMaison ? { ...lumiereDe(12, 5, false), soleil: 0xffe2bd } : lumiereDuJeu();
+  soleil.color.setHex(l.soleil);
+  soleil.intensity = l.force;
+  ciel.color.setHex(l.ciel);
+  ciel.groundColor.setHex(l.terre);
+  ciel.intensity = l.douce;
+  (scene.background as THREE.Color).setHex(l.brume);
+  scene.fog?.color.setHex(l.brume);
+  lampes.regler(dedansLaMaison ? 0 : l.lampes);
+}
 soleil.target.position.set(0, 0, -4);
 // L'ombre du soleil suit l'enfant, sur 60 m de côté autour de lui : moins de choses à dessiner dans
 // l'ombre, des ombres plus nettes, et la fête (loin de la place) en a aussi. Recalculée à chaque
@@ -188,11 +232,12 @@ redimensionner();
 const atelier = new Atelier();
 const ville = new THREE.Group();
 scene.add(ville);
-ville.add(creerSol(280, HIVER));
+ville.add(creerTerrain(280, HIVER));
+if (HIVER) preparerLesModeles((id, g) => enneigerLeModele(id, g.scene));
 const neige = HIVER ? creerNeige(qualite === 'haute' ? 2600 : 1300) : null;
 if (neige) scene.add(neige.racine);
-// Les chemins de terre, la rivière, l'étang et sa plage (le plan est dans monde.ts).
-const monde = dessinerMonde();
+// La rivière et l'étang (le plan est dans monde.ts ; les chemins sont peints dans le sol).
+const monde = dessinerMonde(HIVER);
 ville.add(monde.racine);
 const place = new THREE.CircleGeometry(RAYON_PLACE, 48).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
 {
@@ -200,25 +245,20 @@ const place = new THREE.CircleGeometry(RAYON_PLACE, 48).rotateX(-Math.PI / 2).tr
   const uv = place.getAttribute('uv');
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i), -pos.getZ(i));
 }
+// L'hiver, la neige tient par plaques sur les pavés.
+if (HIVER && atelier.matDalles instanceof THREE.MeshStandardMaterial) enneiger(atelier.matDalles, { seuil: 1.02, force: 0.9 });
 ville.add(new THREE.Mesh(place, atelier.matDalles));
-
-// La fontaine du centre, dessinée avec l'atelier du jeu.
 {
-  const g = new THREE.Group();
-  const pierre = 0xd8cfc0;
-  atelier.forme(g, [4.4, 0.45, 4.4], [0, 0.22, 0], pierre, { forme: 'tube' });
-  atelier.forme(g, [4.4, 4.4, 0.45], [0, 0.5, 0], pierre, { forme: 'anneau', rx: Math.PI / 2 });
-  atelier.forme(g, [4, 0.06, 4], [0, 0.48, 0], 0x6fbfe6, { forme: 'tube', lisse: true });
-  atelier.forme(g, [0.6, 2, 0.6], [0, 1.4, 0], pierre, { forme: 'tube' });
-  atelier.forme(g, [1.8, 0.45, 1.8], [0, 2.45, 0], pierre, { forme: 'calotte', rx: Math.PI });
-  atelier.forme(g, [1.6, 0.07, 1.6], [0, 2.42, 0], 0x6fbfe6, { forme: 'tube', lisse: true });
-  ville.add(g);
-  atelier.fusionner(g);
+  // La bordure de la place : un cordon de pierres un peu bombé.
+  const profil = [[-0.24, 0], [-0.2, 0.09], [-0.08, 0.13], [0.08, 0.13], [0.2, 0.09], [0.24, 0]].map(([x, y]) => new THREE.Vector2(RAYON_PLACE + x!, y!));
+  const matBordure = new THREE.MeshStandardMaterial({ color: 0xcdbfa6, roughness: 0.95 });
+  if (HIVER) enneiger(matBordure, { seuil: 0.95, force: 0.85 });
+  ville.add(new THREE.Mesh(new THREE.LatheGeometry(profil, 96), matBordure));
 }
 
 /** Ce qui arrête le personnage : des cercles (x, z, rayon). */
 const obstacles: Array<{ x: number; z: number; r: number }> = [
-  { x: 0, z: 0, r: 2.6 },
+  { x: 0, z: 0, r: FONTAINE.diametre / 2 + 0.1 },
   { x: LIEUX.epicerie.x, z: LIEUX.epicerie.z, r: 3.4 },
   { x: LIEUX.epiciere.x, z: LIEUX.epiciere.z, r: 0.6 },
   { x: LIEUX.pommier.x, z: LIEUX.pommier.z, r: 1.1 },
@@ -241,22 +281,20 @@ const ABORDS = [
   { ...LIEUX.pepiniere, r: 5.5 },
   { ...LIEUX.tableau, r: 1.8 },
   { ...LIEUX.murDesMots, r: 3 },
-  { ...LIEUX.tour, r: 3.2 },
+  { ...LIEUX.tour, r: 6.5 },
   { ...LIEUX.ponton, r: 3 },
   { ...LIEUX.portailFete, r: 5 },
   { ...LIEUX.fete, r: Math.max(FETE.rx, FETE.rz) + 1 },
   ...BUISSONS_MURES.map((b) => ({ ...b, r: 2.2 })),
+  { ...DECOR.maisonBleue, r: 5.5 },
+  { ...DECOR.maisonJaune, r: 5 },
+  { ...DECOR.moulin, r: 5 },
+  { ...DECOR.panneau, r: 1.2 },
+  { ...DECOR.chat, r: 1.6 },
+  ...[...DECOR.rochers, ...DECOR.souches, ...DECOR.clotures, ...DECOR.lanternes].map((d) => ({ x: d.x, z: d.z, r: 1.7 })),
 ];
 
 // --- Les modèles Tripo ------------------------------------------------------------------------
-const chargeur = new GLTFLoader();
-async function modele(id: string): Promise<GLTF | null> {
-  try {
-    return await chargeur.loadAsync(`${import.meta.env.BASE_URL}modeles/${id}.glb`);
-  } catch {
-    return null;
-  }
-}
 /** Tripo exporte ses modèles face à +x : ce quart de tour les remet face à +z (vers la caméra). */
 const FACE_TRIPO = -Math.PI / 2;
 /** Les stands et le décor de la fête, faits d'après une image de trois quarts, ont leur devant
@@ -343,6 +381,39 @@ function poserCentre(o: THREE.Object3D, longueur: number, x: number, z: number, 
 }
 
 const melangeurs: THREE.AnimationMixer[] = [];
+/** Les gens de la ville : ils se tournent vers l'enfant quand il s'approche, puis reprennent leur pose. */
+const gens: Array<{ o: THREE.Object3D; face: number; repos: number }> = [];
+/** Pose un habitant devant chez lui, avec son animation d'attente. face : le quart de tour propre à
+ *  ce modèle. Rend l'objet, ou null si le modèle manque. */
+async function poserHabitant(id: string, hauteur: number, place: { x: number; z: number; cap: number }, face = 0): Promise<THREE.Object3D | null> {
+  const g = await modele(id);
+  if (!g) return null;
+  const o = g.scene;
+  poser(o, 'y', hauteur, place.x, place.z, place.cap + face);
+  ville.add(o);
+  if (qualite === 'haute') ombrer(o);
+  gens.push({ o, face: FACE_TRIPO + face, repos: o.rotation.y });
+  const attente = g.animations.find((a) => /idle/i.test(a.name)) ?? g.animations[0];
+  if (attente) {
+    const m = new THREE.AnimationMixer(o);
+    m.clipAction(attente).play();
+    // Chacun commence à un autre moment : ils ne respirent pas tous ensemble.
+    m.update((gens.length * 0.73) % attente.duration);
+    melangeurs.push(m);
+  }
+  return o;
+}
+/** Tourne de a vers b par le plus court chemin. */
+const versAngle = (a: number, b: number, part: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * part;
+function tournerLesGens(dt: number): void {
+  const h = heros.racine.position;
+  for (const g of gens) {
+    const dx = h.x - g.o.position.x;
+    const dz = h.z - g.o.position.z;
+    const voulu = Math.hypot(dx, dz) < 4.5 ? Math.atan2(dx, dz) + g.face : g.repos;
+    g.o.rotation.y = versAngle(g.o.rotation.y, voulu, 1 - Math.exp(-dt * 5));
+  }
+}
 
 // L'épicerie, au bord de la place, face au centre ; l'épicière devant ; le pommier de l'autre côté.
 const EPICERIE = LIEUX.epicerie;
@@ -373,18 +444,9 @@ async function peupler(): Promise<void> {
     ville.add(maison.scene);
     obstacles.push({ x: LIEUX.maison.x, z: LIEUX.maison.z, r: 3.6 });
   }
-  const forain = await modele('forain-chamboule');
-  if (forain) {
-    const o = forain.animations.length ? clonerAnime(forain.scene) : forain.scene;
-    poser(o, 'y', 2.2, FORAIN.x, FORAIN.z, FORAIN.cap);
-    ville.add(o);
+  const o = await poserHabitant('forain-chamboule', 2.2, FORAIN);
+  if (o) {
     obstacles.push({ x: FORAIN.x, z: FORAIN.z, r: 0.7 });
-    if (forain.animations.length) {
-      const m = new THREE.AnimationMixer(o);
-      const attente = forain.animations.find((a) => /idle/i.test(a.name)) ?? forain.animations[0];
-      if (attente) m.clipAction(attente).play();
-      melangeurs.push(m);
-    }
     const h: Habitant = { id: 'forain-chamboule', nom: 'Le forain', racine: o, dialogue: 'forain-accueil' };
     habitants.push(h);
     forainsDesStands.set('chamboule', { o, cap: FORAIN.cap, face: 0 });
@@ -407,17 +469,7 @@ async function peupler(): Promise<void> {
     poser(boutique.scene, 'x', 6.5, EPICERIE.x, EPICERIE.z, EPICERIE.cap);
     ville.add(boutique.scene);
   }
-  const epiciere = await modele('epiciere');
-  if (epiciere) {
-    const o = epiciere.animations.length ? clonerAnime(epiciere.scene) : epiciere.scene;
-    poser(o, 'y', 2, EPICIERE.x, EPICIERE.z, EPICIERE.cap);
-    ville.add(o);
-    if (epiciere.animations[0]) {
-      const m = new THREE.AnimationMixer(o);
-      m.clipAction(epiciere.animations[0]).play();
-      melangeurs.push(m);
-    }
-  }
+  await poserHabitant('epiciere', 2, EPICIERE);
   const arbre = await modele('pommier');
   if (arbre) {
     poser(arbre.scene, 'y', 4.2, POMMIER.x, POMMIER.z, 0.4);
@@ -439,6 +491,8 @@ async function peupler(): Promise<void> {
   }
   for (const id of etat.meubles) await poserMeuble(id);
   await poserPaysage();
+  const decor = await poserDecor({ ville, obstacles, hiver: HIVER, temps: monde.temps, lampes, poser });
+  animations.push((t, dt) => decor.animer(t, dt));
   await poserFete();
   await poserPotager();
   await poserVerger();
@@ -446,7 +500,57 @@ async function peupler(): Promise<void> {
   await poserRiviere();
   await poserPoste();
   if (qualite === 'haute') ombrer(ville);
+  // Une lampe devant chaque porte.
+  for (const [l, d] of [
+    [LIEUX.maison, 4.1],
+    [LIEUX.epicerie, 3.4],
+    [LIEUX.poste, 3],
+    [LIEUX.pepiniere, 3.2],
+    [DECOR.maisonBleue, 3.3],
+    [DECOR.maisonJaune, 3.2],
+  ] as const)
+    lampes.ajouter({ x: l.x + Math.sin(l.cap) * d, y: 2.3, z: l.z + Math.cos(l.cap) * d, sol: 3 });
+  await peuplerLaNature();
 }
+
+/** Les bêtes, le chat qu'on caresse, le panneau du carrefour (il ouvre la carte), le sapin des fêtes. */
+async function peuplerLaNature(): Promise<void> {
+  const ombre = (o: THREE.Object3D): void => {
+    if (qualite === 'haute') ombrer(o);
+  };
+  if (FETES)
+    animations.push(
+      (
+        (n) => (t: number) =>
+          n.animer(t, lumiereDuJeu().lampes)
+      )(
+        await installerNoel(ville, {
+          points,
+          obstacles,
+          etat: () => etat,
+          changer: (e) => lieuDeLaVille.changer(e),
+          occupe: (oui) => occuper(oui),
+          seanceFinie: seanceDuJourEstFinie,
+          poser,
+          ombres: ombre,
+          sapin: DECOR.sapin,
+          cadeaux: DECOR.cadeaux,
+          bonhomme: HIVER ? DECOR.bonhomme : null,
+        }),
+      ),
+    );
+  const betes = await creerAnimaux(obstacles, DECOR.chat, ombre);
+  ville.add(betes.racine);
+  animations.push((t, dt) => betes.animer(t, dt, heros.racine.position));
+  const minet = betes.chat;
+  if (minet) {
+    obstacles.push({ x: minet.x, z: minet.z, r: 0.35 });
+    points.push({ verbe: noelT.textes.caresser, nom: noelT.textes.chat, x: minet.x, z: minet.z, rayon: 2.8, action: () => minet.caresser() });
+  }
+  points.push({ verbe: vitrineT.textes.regarder, nom: carteT.titre, x: DECOR.panneau.x, z: DECOR.panneau.z, rayon: 2.8, action: () => void ouvrirLaCarte() });
+}
+/** Ce qui bouge tout seul dans la ville, à chaque image. */
+const animations: Array<(t: number, dt: number) => void> = [];
 
 // Le potager, à droite de la maison : quatre parcelles en carré. Chaque parcelle a sa caisse de
 // terre, et par-dessus ce qui pousse (pousse, puis légume mûr), échangé quand ça change.
@@ -470,7 +574,7 @@ async function dessinerParcelle(i: number, e: Etape, modeleMur: string | null): 
   plantes[i] = null;
   const place = PLACES_PARCELLES[i];
   if (!g || !place) return;
-  const o = g.scene.clone();
+  const o = g.scene;
   o.userData.id = id;
   poser(o, 'x', e === 'mure' ? 1.3 : 0.9, place.x, place.z, 0);
   o.position.y += 0.18;
@@ -555,7 +659,7 @@ async function dessinerArbre(i: number, e: EtapeArbre, a: ArbreVendu | null): Pr
   const place = PLACES_VERGER[i];
   if (!g || !m || !place) return;
   const groupe = new THREE.Group();
-  const arbre = g.scene.clone();
+  const arbre = g.scene;
   poser(arbre, 'y', m.hauteur, place.x, place.z, i * 1.3);
   groupe.add(arbre);
   if (e === 'fruits' && a) {
@@ -585,7 +689,17 @@ async function dessinerArbre(i: number, e: EtapeArbre, a: ArbreVendu | null): Pr
 }
 /** Les emplacements : un rond de terre retournée, qu'il y ait un arbre ou pas. */
 function poserVerger(): Promise<void> {
-  const terre = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), new THREE.MeshStandardMaterial({ color: 0x8a6243, roughness: 1 }));
+  const forme = new THREE.CircleGeometry(0.95, 28);
+  const bords = forme.getAttribute('position');
+  // Un bord un peu irrégulier : c'est de la terre retournée à la bêche.
+  for (let i = 1; i < bords.count; i++) {
+    const k = 1 + 0.07 * Math.sin(i * 2.1) + 0.05 * Math.sin(i * 0.9 + 1);
+    if (i < bords.count - 1) bords.setXY(i, bords.getX(i) * k, bords.getY(i) * k);
+    else bords.setXY(i, bords.getX(1), bords.getY(1));
+  }
+  const matTerre = new THREE.MeshStandardMaterial({ color: 0x8a6243, roughness: 1 });
+  if (HIVER) enneiger(matTerre, { seuil: 1.0, force: 0.85 });
+  const terre = new THREE.Mesh(forme, matTerre);
   terre.rotation.x = -Math.PI / 2;
   terre.receiveShadow = true;
   for (const p of PLACES_VERGER) {
@@ -606,18 +720,7 @@ async function poserPepiniere(): Promise<void> {
     ville.add(b.scene);
     if (qualite === 'haute') ombrer(b.scene);
   }
-  const p = await modele('pepinieriste');
-  if (p) {
-    const o = p.animations.length ? clonerAnime(p.scene) : p.scene;
-    poser(o, 'y', 2, PEPINIERISTE.x, PEPINIERISTE.z, PEPINIERISTE.cap);
-    ville.add(o);
-    const attente = p.animations.find((a) => /idle/i.test(a.name)) ?? p.animations[0];
-    if (attente) {
-      const m = new THREE.AnimationMixer(o);
-      m.clipAction(attente).play();
-      melangeurs.push(m);
-    }
-  }
+  await poserHabitant('pepinieriste', 2, PEPINIERISTE);
 }
 
 // La rivière et le bois : le ponton au bord du ruisseau, sous le pont ; trois buissons de mûres à
@@ -667,17 +770,7 @@ async function poserPoste(): Promise<void> {
     poser(batiment.scene, 'x', 6, POSTE.x, POSTE.z, POSTE.cap);
     ville.add(batiment.scene);
   }
-  const p = await modele('postiere');
-  if (!p) return;
-  const o = p.animations.length ? clonerAnime(p.scene) : p.scene;
-  poser(o, 'y', 2.1, POSTIERE.x, POSTIERE.z, POSTIERE.cap);
-  ville.add(o);
-  const attente = p.animations.find((a) => /idle/i.test(a.name)) ?? p.animations[0];
-  if (attente) {
-    const m = new THREE.AnimationMixer(o);
-    m.clipAction(attente).play();
-    melangeurs.push(m);
-  }
+  await poserHabitant('postiere', 2.1, POSTIERE);
 }
 
 // Les grands projets : chaque lieu a sa place ; on y voit le chantier, puis le bâtiment construit
@@ -706,19 +799,8 @@ async function montrerLieu(id: string): Promise<void> {
     ville.add(batiment.scene);
     if (qualite === 'haute') ombrer(batiment.scene);
   }
-  const h = await modele(p.habitant.modele);
-  if (!h) return;
-  const o = h.animations.length ? clonerAnime(h.scene) : h.scene;
-  poser(o, 'y', 2.1, lieu.x + 2.4, lieu.z + 3.6, -0.3);
-  ville.add(o);
-  obstacles.push({ x: lieu.x + 2.4, z: lieu.z + 3.6, r: 0.6 });
-  const attente = h.animations.find((a) => /idle/i.test(a.name)) ?? h.animations[0];
-  if (attente) {
-    const m = new THREE.AnimationMixer(o);
-    m.clipAction(attente).play();
-    melangeurs.push(m);
-  }
-  if (qualite === 'haute') ombrer(o);
+  const devant = { x: lieu.x + 2.4, z: lieu.z + 3.6, cap: -0.3 };
+  if (await poserHabitant(p.habitant.modele, 2.1, devant)) obstacles.push({ x: devant.x, z: devant.z, r: 0.6 });
 }
 function annoncerEnVille(texte: string): void {
   const b = Object.assign(document.createElement('p'), { className: 'bulle-ville', textContent: texte });
@@ -751,6 +833,11 @@ async function poserPaysage(): Promise<void> {
     profilPont = mesurerPont(pont.scene);
     ville.add(pont.scene);
   }
+  const tour = await modele('tour-des-lettres');
+  if (tour) {
+    poser(tour.scene, 'y', 7, LIEUX.tour.x, LIEUX.tour.z, LIEUX.tour.cap);
+    ville.add(tour.scene);
+  }
   const portail = await modele('portail-fete');
   if (portail) {
     poserCentre(portail.scene, 7.5, LIEUX.portailFete.x, LIEUX.portailFete.z, LIEUX.portailFete.cap);
@@ -768,19 +855,10 @@ async function poserFete(): Promise<void> {
     }
     obstacles.push({ x: s.x, z: s.z, r: 2.3 });
     if (id === 'chamboule') continue;
-    const f = await modele(`forain-${id}`);
-    if (!f) continue;
-    const o = f.animations.length ? clonerAnime(f.scene) : f.scene;
     const p = devantLeStand(s);
-    poser(o, 'y', 2.1, p.x, p.z, p.cap + (FACE_FORAINS[id] ?? 0));
-    ville.add(o);
-    forainsDesStands.set(id, { o, cap: p.cap, face: FACE_FORAINS[id] ?? 0 });
-    const attente = f.animations.find((a) => /idle/i.test(a.name)) ?? f.animations[0];
-    if (attente) {
-      const m = new THREE.AnimationMixer(o);
-      m.clipAction(attente).play();
-      melangeurs.push(m);
-    }
+    const face = FACE_FORAINS[id] ?? 0;
+    const o = await poserHabitant(`forain-${id}`, 2.1, p, face);
+    if (o) forainsDesStands.set(id, { o, cap: p.cap, face });
   }
   const tailles: Record<string, [string, number]> = { autos: ['autos-tamponneuses', 9], trampoline: ['trampoline', 6.5], glaces: ['palais-glaces', 7], chaises: ['chaises-volantes', 8.5] };
   for (const [id, m] of Object.entries(FETE.maneges)) {
@@ -792,15 +870,11 @@ async function poserFete(): Promise<void> {
     }
     obstacles.push({ x: m.x, z: m.z, r: longueur / 2.4 });
   }
-  // Le décor : chaque modèle n'est chargé qu'une fois, puis copié.
-  const charges = new Map<string, GLTF | null>();
   for (const d of FETE.deco) {
-    if (!charges.has(d.modele)) charges.set(d.modele, await modele(d.modele));
-    const g = charges.get(d.modele);
+    const g = await modele(d.modele);
     if (g) {
-      const o = g.scene.clone();
-      poserCentre(o, d.longueur, d.x, d.z, d.cap + FACE_DECOR);
-      ville.add(o);
+      poserCentre(g.scene, d.longueur, d.x, d.z, d.cap + FACE_DECOR);
+      ville.add(g.scene);
     }
     obstacles.push({ x: d.x, z: d.z, r: d.r });
   }
@@ -815,6 +889,7 @@ async function poserFete(): Promise<void> {
       ville.add(o);
     }
     obstacles.push({ x: l.x, z: l.z, r: 0.35 });
+    lampes.ajouter({ x: l.x, y: 4, z: l.z, sol: 4 });
   }
   const L = FETE.lampadaires.map((l) => new THREE.Vector3(l.x, HAUT, l.z));
   const fils: Array<[THREE.Vector3, THREE.Vector3]> = [];
@@ -840,18 +915,7 @@ async function poserFete(): Promise<void> {
     boiteRoue.copy(b);
   }
   obstacles.push({ x: FETE.roue.x, z: FETE.roue.z, r: 4 });
-  const forainRoue = await modele('forain-roue');
-  if (forainRoue) {
-    const o = forainRoue.animations.length ? clonerAnime(forainRoue.scene) : forainRoue.scene;
-    poser(o, 'y', 2.1, FORAIN_ROUE.x, FORAIN_ROUE.z, FORAIN_ROUE.cap + Math.PI / 2);
-    ville.add(o);
-    const attente = forainRoue.animations.find((a) => /idle/i.test(a.name)) ?? forainRoue.animations[0];
-    if (attente) {
-      const m = new THREE.AnimationMixer(o);
-      m.clipAction(attente).play();
-      melangeurs.push(m);
-    }
-  }
+  await poserHabitant('forain-roue', 2.1, FORAIN_ROUE, Math.PI / 2);
   obstacles.push({ x: FORAIN_ROUE.x, z: FORAIN_ROUE.z, r: 0.6 });
   majFete();
   if (qualite === 'haute') ombrer(ville);
@@ -880,6 +944,8 @@ function majFete(festif = false): void {
     o.position.x = p.x;
     o.position.z = p.z;
     o.rotation.y = (aide ? p.cap : cap) + FACE_TRIPO + face;
+    const quelquun = gens.find((g) => g.o === o);
+    if (quelquun) quelquun.repos = o.rotation.y;
     // Le bouton « Parler » du forain du chamboule le suit.
     if (id === 'chamboule') {
       const point = points.find((x) => x.nom === 'Le forain' && x.verbe === 'Parler');
@@ -913,7 +979,8 @@ function faireUnTour(): Promise<void> {
       ok();
     };
     descendre.addEventListener('click', fini);
-    tourDeRoue = { debut: horloge.elapsedTime, fini };
+    musique.demarrer('roue');
+    tourDeRoue = { debut: horloge.getElapsed(), fini };
   });
 }
 /** « Réduire les animations » (réglage de la tablette) : pas de tour qui fait tourner la caméra,
@@ -1007,7 +1074,7 @@ function herosTripo(g: GLTF): Heros {
   const habiller = (h: GLTF): void => {
     m.stopAllAction();
     racine.remove(corps);
-    corps = clonerAnime(h.scene);
+    corps = h.scene;
     poser(corps, 'y', 1.75, 0, 0, 0);
     if (qualite === 'haute') ombrer(corps);
     racine.add(corps);
@@ -1041,7 +1108,27 @@ function herosTripo(g: GLTF): Heros {
   };
 }
 
+// Tout ce que la ville montre au départ est demandé d'un coup, le personnage d'abord ; la barre de
+// l'écran d'attente avance avec les modèles reçus.
 let tenueDuHeros = modeleDeLaTenue();
+const barreAttente = document.querySelector<HTMLElement>('#attente .attente-barre span');
+void precharger(
+  [
+    tenueDuHeros,
+    ...['maison-du-personnage', 'epicerie', 'epiciere', 'poste', 'postiere', 'pepiniere', 'pepinieriste', 'pommier', 'pomme', 'parcelle', 'ponton', 'buisson', 'mures'],
+    ...['arbre-chene', 'arbre-sapin', 'arbre-cerisier', 'pont', 'maman-ourse', 'ourson'],
+    ...['portail-fete', 'grande-roue', 'forain-roue', 'lampadaire', 'autos-tamponneuses', 'trampoline', 'palais-glaces', 'chaises-volantes'],
+    ...Object.keys(FETE.stands).flatMap((id) => [`stand-${id}`, `forain-${id}`]),
+    ...FETE.deco.map((d) => d.modele),
+    ...['interieur-lit', 'interieur-armoire', 'interieur-table', 'tour-des-lettres'],
+    ...MODELES_DU_DECOR,
+    ...MODELES_ANIMAUX,
+    ...(FETES ? MODELES_NOEL : []),
+  ],
+  (fait, total) => {
+    if (barreAttente) barreAttente.style.scale = `${fait / total} 1`;
+  },
+);
 const glbEnfant = (await modele(tenueDuHeros)) ?? (await modele('enfant'));
 const heros: Heros = glbEnfant
   ? herosTripo(glbEnfant)
@@ -1080,8 +1167,8 @@ heros.racine.rotation.y = etat.position.cap;
 let animerHerbe: (t: number) => void = () => {};
 if (qualite === 'haute') {
   const libre = (x: number, z: number): boolean => !occupeMonde(x, z, ABORDS);
-  const herbe = semerGazon(libre, 20000, { x: 42, zMin: -45, zMax: 40 }, HIVER);
-  const loin = semerGazon((x, z) => (Math.abs(x) > 42 || z < -45 || z > 40) && libre(x, z), 9000, { x: BORDS.xMax, zMin: BORDS.zMin, zMax: BORDS.zMax }, HIVER);
+  const herbe = semerGazon(libre, HIVER ? 3500 : 20000, { x: 42, zMin: -45, zMax: 40 }, HIVER);
+  const loin = semerGazon((x, z) => (Math.abs(x) > 42 || z < -45 || z > 40) && libre(x, z), HIVER ? 1500 : 9000, { x: BORDS.xMax, zMin: BORDS.zMin, zMax: BORDS.zMax }, HIVER);
   herbe.racine.add(loin.racine);
   ville.add(herbe.racine);
   animerHerbe = (t) => {
@@ -1385,6 +1472,7 @@ const feteInstallee = installerFete({
   points,
   occupe: occuper,
   forainAttraction: FORAIN_ROUE,
+  portrait: () => `${import.meta.env.BASE_URL}icones/corps-${tenueDuHeros}.webp`,
   etat: () => etat.attraction,
   changer: (e) => {
     etat.attraction = e;
@@ -1671,6 +1759,8 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => {
   if (e.key === 'Shift') majEnfoncee = false;
 });
+/** Sa vitesse du moment : elle monte et retombe en un instant, sans à-coup. */
+const elan = { x: 0, z: 0 };
 /** Avance l'enfant ; rend son allure pour l'animation (0 : arrêté, moins de 0,75 : marche, plus : course). */
 function promenade(dt: number): number {
   const vite = course || majEnfoncee;
@@ -1679,16 +1769,23 @@ function promenade(dt: number): number {
   const avantX = h.position.x;
   const avantZ = h.position.z;
   const force = Math.min(1, Math.hypot(commandes.x, commandes.y));
+  let vx = 0;
+  let vz = 0;
   if (force > 0) {
     const { avant, droite } = suivi.axes();
     const n = Math.max(1, Math.hypot(commandes.x, commandes.y));
-    const mx = (droite.x * commandes.x + avant.x * commandes.y) / n;
-    const mz = (droite.z * commandes.x + avant.z * commandes.y) / n;
     const v = vite ? VITESSE_COURSE : VITESSE;
-    h.position.x += mx * v * dt;
-    h.position.z += mz * v * dt;
-    h.rotation.y = Math.atan2(mx, mz);
+    vx = ((droite.x * commandes.x + avant.x * commandes.y) / n) * v;
+    vz = ((droite.z * commandes.x + avant.z * commandes.y) / n) * v;
+    // Il se tourne vite, mais pas d'un coup : un demi-tour se voit.
+    h.rotation.y = versAngle(h.rotation.y, Math.atan2(vx, vz), 1 - Math.exp(-dt * 16));
   }
+  const reprise = 1 - Math.exp(-dt * 14);
+  elan.x += (vx - elan.x) * reprise;
+  elan.z += (vz - elan.z) * reprise;
+  if (force === 0 && Math.hypot(elan.x, elan.z) < 0.15) elan.x = elan.z = 0;
+  h.position.x += elan.x * dt;
+  h.position.z += elan.z * dt;
   // On ne traverse ni la fontaine, ni la maison, ni les habitants ; et on reste en ville.
   for (const o of obstacles) {
     const dx = h.position.x - o.x;
@@ -1704,8 +1801,13 @@ function promenade(dt: number): number {
   if (dansLaMaison) resterDansLaPiece(h.position);
   // Pas dans l'eau (sauf sur le pont), et pas au-delà des bords du monde.
   else if (dansLEau(h.position.x, h.position.z)) {
-    h.position.x = avantX;
-    h.position.z = avantZ;
+    // Il longe la berge au lieu de rester bloqué : on garde ce qui, du pas, ne va pas dans l'eau.
+    if (!dansLEau(h.position.x, avantZ)) h.position.z = avantZ;
+    else if (!dansLEau(avantX, h.position.z)) h.position.x = avantX;
+    else {
+      h.position.x = avantX;
+      h.position.z = avantZ;
+    }
   }
   if (!dansLaMaison) {
     h.position.x = Math.max(BORDS.xMin, Math.min(BORDS.xMax, h.position.x));
@@ -1737,13 +1839,15 @@ function promenade(dt: number): number {
     else ui.interagir.hidden = true;
   }
   // En marchant, l'animation de marche même joystick à fond ; la course seulement avec le bouton.
-  return vite ? force : Math.min(force, 0.7);
+  const allure = Math.min(1, Math.hypot(elan.x, elan.z) / (vite ? VITESSE_COURSE : VITESSE));
+  return vite ? allure : Math.min(allure, 0.7);
 }
 
 // La musique suit l'endroit : la ville, ou la fête dès qu'on approche du portail. On ne la change
 // pas pendant un exercice (le stand a la sienne). À la fête, de temps en temps, un bruit lointain.
 let prochainControle = 0;
 let prochainBruit = 0;
+let prochainChant = 0;
 const BRUITS_FETE = ['fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue'] as const;
 /** L'eau près de la rivière, les oiseaux près du verger et dans le bois des mûres : plus fort
  *  quand on approche ; rien dans la maison ni derrière un écran. */
@@ -1755,18 +1859,47 @@ function ambiancesDeLEndroit(): void {
   const verger = Math.hypot(p.x - LIEUX.verger.x, p.z - LIEUX.verger.z);
   const bois = Math.min(...BUISSONS_MURES.map((b) => Math.hypot(p.x - b.x, p.z - b.z)));
   // L'hiver, les oiseaux se font plus discrets.
-  musique.endroit('ambiance-oiseaux', proche(Math.min(verger, bois), 6, 26) * (HIVER ? 0.5 : 1));
+  musique.endroit('ambiance-oiseaux', proche(verger, 6, 26) * (HIVER ? 0.5 : 1));
+  musique.endroit('ambiance-bois', proche(bois, 8, 28));
+  musique.endroit('ambiance-fontaine', proche(Math.hypot(p.x, p.z), 3, 14));
+  musique.endroit('ambiance-moulin', proche(Math.hypot(p.x - DECOR.moulin.x, p.z - DECOR.moulin.z), 4, 16));
+  musique.endroit('ambiance-etang', proche(Math.hypot(p.x - ETANG.x, (p.z - ETANG.z) * 1.4), 14, 28));
+  // L'hiver, dans la maison, un feu crépite.
+  musique.endroit('ambiance-feu', HIVER && dansLaMaison && !occupe && !ecranParDessus ? 0.8 : 0);
 }
+/** Le morceau de l'endroit : la maison, la fête, l'étang, le bois, la place pendant les fêtes ; et
+ *  ailleurs en ville, selon l'heure et la saison. */
+function morceauDIci(): Piste {
+  if (dansLaMaison) return 'maison';
+  const p = heros.racine.position;
+  const soir = lumiereDuJeu().lampes > 0.5;
+  if (dansLaFete(p.x, p.z, 9)) return soir ? 'fete-soir' : 'promenade';
+  if (Math.hypot(p.x - ETANG.x, p.z - ETANG.z) < 24) return 'etang';
+  if (p.x < -32 && Math.abs(p.z + 6) < 26) return 'bois';
+  if (FETES && Math.hypot(p.x, p.z) < 16) return 'noel';
+  return soir ? 'ville-soir' : HIVER ? 'ville-hiver' : 'ville';
+}
+let morceauAttendu: Piste | null = null;
 function sonDeLEndroit(maintenant: number): void {
   if (maintenant < prochainControle) return;
   prochainControle = maintenant + 1500;
   ambiancesDeLEndroit();
   if (occupe || tourDeRoue) return;
   const p = heros.racine.position;
-  const aLaFete = dansLaFete(p.x, p.z, 9);
-  const voulue: Piste = aLaFete ? 'promenade' : 'ville';
-  if (musique.actuelle() !== voulue) musique.demarrer(voulue);
-  if (!aLaFete) return;
+  const aLaFete = !dansLaMaison && dansLaFete(p.x, p.z, 9);
+  // Le morceau change seulement s'il reste le bon à deux contrôles de suite : longer une limite ne
+  // le fait pas aller et venir. (Au début, ou après un exercice, il démarre tout de suite.)
+  const voulue = morceauDIci();
+  if (musique.actuelle() !== voulue && (!musique.actuelle() || morceauAttendu === voulue || dansLaMaison)) musique.demarrer(voulue);
+  morceauAttendu = voulue;
+  if (!aLaFete) {
+    // En ville, l'hiver, un rouge-gorge chante de temps en temps, ou un peu de neige tombe d'une branche.
+    if (HIVER && !dansLaMaison && maintenant > prochainChant) {
+      if (prochainChant) bruitage.son(Math.random() < 0.65 ? 'rouge-gorge' : 'saut-neige', 0.22);
+      prochainChant = maintenant + 25000 + Math.random() * 30000;
+    }
+    return;
+  }
   if (!prochainBruit) prochainBruit = maintenant + 6000;
   if (maintenant > prochainBruit) {
     prochainBruit = maintenant + 14000 + Math.random() * 20000;
@@ -1794,23 +1927,30 @@ async function reglerHiver(): Promise<void> {
   location.reload();
 }
 
-// L'hiver, les pas crissent dans la neige : un pas tous les 80 cm parcourus (pas dans la maison).
+// Le bruit des pas : un tous les 80 cm parcourus, selon le sol (herbe, neige qui crisse, pavés,
+// planches). L'hiver, chaque pas laisse sa trace.
+const traces = HIVER ? creerTraces() : null;
+if (traces) ville.add(traces.racine);
 let dernierPas: { x: number; z: number } | null = null;
 let parcouru = 0;
 function bruitDesPas(): void {
   const p = heros.racine.position;
   if (dernierPas) parcouru += Math.hypot(p.x - dernierPas.x, p.z - dernierPas.z);
   dernierPas = { x: p.x, z: p.z };
-  if (!HIVER || dansLaMaison || occupe) {
+  if (occupe) {
     parcouru = 0;
     return;
   }
   // Un saut (téléportation, entrée dans la maison) ne fait pas de pas.
   if (parcouru > 3) parcouru = 0;
-  if (parcouru >= 0.8) {
-    parcouru = 0;
-    bruitage.pasDansLaNeige(0.22 + Math.random() * 0.08);
-  }
+  if (parcouru < 0.8) return;
+  parcouru = 0;
+  const surLesPlanches = dansLaMaison || surLePont(p.x, p.z);
+  if (surLesPlanches) bruitage.pas('bois', 0.2);
+  else if (Math.hypot(p.x, p.z) < RAYON_PLACE) bruitage.pas('pierre', 0.16);
+  else if (HIVER) bruitage.pasDansLaNeige(0.22 + Math.random() * 0.08);
+  else bruitage.pas('herbe', 0.14);
+  if (traces && !surLesPlanches && Math.hypot(p.x, p.z) > RAYON_PLACE) traces.marquer(p.x, 0.045, p.z, heros.racine.rotation.y);
 }
 
 // La position est gardée de temps en temps, et quand l'enfant quitte l'écran.
@@ -1831,7 +1971,7 @@ const boiteFps = adresse.has('fps') ? document.body.appendChild(Object.assign(do
 let images = 0;
 let debutFps = performance.now();
 
-const horloge = new THREE.Clock();
+const horloge = new THREE.Timer();
 /** Les petits « ! » des quêtes : branchés une fois la ville prête (voir animerMarques). */
 let animerLesMarques: ((t: number, maintenant: number) => void) | null = null;
 /** Les écrans qui couvrent la ville (exercices, stands, carte, Gazette, espace parent, manèges…) :
@@ -1839,16 +1979,26 @@ let animerLesMarques: ((t: number, maintenant: number) => void) | null = null;
  *  le stylet répond mieux). L'image d'avant reste affichée. */
 const ECRANS_PAR_DESSUS = '.exercice-fond, .carte-fond, .gazette-fond, .parent-fond, .photo-fond, .vitrine-fond, .pause-fond, .stand-ville:not([hidden])';
 let ecranParDessus = false;
+let villePrete = false;
 let imagesDepuisVerification = 0;
 let imageNumero = 0;
 renderer.setAnimationLoop(() => {
+  horloge.update();
   const dt = Math.min(0.05, horloge.getDelta());
-  const t = horloge.elapsedTime;
+  const t = horloge.getElapsed();
   // Quelques fois par seconde suffisent pour savoir si un écran couvre la ville.
   if (++imagesDepuisVerification >= 10) {
     imagesDepuisVerification = 0;
     ecranParDessus = document.querySelector(ECRANS_PAR_DESSUS) !== null;
   }
+  if (aRelancer && !occupe && !ecranParDessus) {
+    aRelancer = false;
+    retenirPosition(performance.now(), true);
+    location.reload();
+    return;
+  }
+  // Pendant le chargement, l'écran d'attente cache la ville : inutile de la dessiner.
+  if (!villePrete) return;
   if (ecranParDessus) {
     sonDeLEndroit(performance.now());
     // La mesure de la fluidité reprendra au retour dans la ville.
@@ -1866,10 +2016,12 @@ renderer.setAnimationLoop(() => {
   }
   bruitDesPas();
   suivreOurson(dt);
+  tournerLesGens(dt);
   for (const m of melangeurs) m.update(dt);
   monde.animer(t);
   animerHerbe(t);
   animerRoue(dt);
+  if (!dansLaMaison) for (const a of animations) a(t, dt);
   const pose = suivi.pose(heros.racine, dt);
   camera.position.copy(pose.position);
   camera.lookAt(pose.cible);
@@ -1899,6 +2051,9 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   if (pas > 0) retenirPosition(performance.now());
   sonDeLEndroit(performance.now());
+  // Le jour qui baisse : la lumière est revue toutes les vingt secondes.
+  if (Math.floor(t / 20) !== Math.floor((t - dt) / 20)) eclairerLeMoment(dansLaMaison);
+  lampes.suivre(heros.racine.position.x, heros.racine.position.z, dt);
   if (Math.floor(t * 3) !== Math.floor((t - dt) * 3)) verifierLeSac();
   animerLesMarques?.(t, performance.now());
   if (boiteFps) {
@@ -1933,7 +2088,6 @@ addEventListener(
   },
   { capture: true },
 );
-document.body.dataset.pret = '1';
 
 // --- La maison : on y entre par la porte, en fondu ; on ressort par le paillasson ---------------
 /** La porte de la maison, côté ville. */
@@ -1953,8 +2107,11 @@ function fondu(pendant: () => void): Promise<void> {
   });
 }
 function allerA(x: number, z: number, cap: number, maison: boolean): void {
+  if (!bruitage.son('porte-maison', 0.5)) bruitage.touche();
   void fondu(() => {
     dansLaMaison = maison;
+    elan.x = elan.z = 0;
+    eclairerLeMoment(maison);
     heros.racine.position.set(x, 0.06, z);
     heros.racine.rotation.y = cap;
     // La caméra arrive d'un coup, sans glisser depuis l'ancien endroit.
@@ -2383,8 +2540,24 @@ async function choisirPrenom(): Promise<void> {
   pastillePrenom.textContent = prenom;
   void sauverEtat(etat);
 }
-// La photo de la carte, pendant le chargement (voir preparerLePlan).
+// La photo de la carte, pendant le chargement (voir preparerLePlan). Elle dessine toute la ville :
+// les shaders et les textures sont prêts pour la première image.
+eclairerLeMoment(true);
+// La carte des ombres d'abord : sans elle, les shaders qui la lisent refusent de dessiner.
+soleilSur(heros.racine.position.x, heros.racine.position.z);
+renderer.shadowMap.needsUpdate = true;
 preparerLePlan();
+villePrete = true;
+eclairerLeMoment(dansLaMaison);
+debutMesure = performance.now() + 5000;
+document.body.dataset.pret = '1';
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    const attente = document.getElementById('attente');
+    attente?.classList.add('fini');
+    setTimeout(() => attente?.remove(), 600);
+  }),
+);
 if (!etat.prenom && !adresse.has('essai')) void choisirPrenom();
 
 // L'appli MiniVille s'ouvre ici : plein écran au premier toucher, et mise à jour proposée
@@ -2400,6 +2573,9 @@ if (adresse.has('essai')) {
   Object.assign(window, {
     essai: {
       placer(x: number, z: number): void {
+        // Sans ça, un personnage parti de sa maison restait entre ses murs, où qu'on le pose.
+        dansLaMaison = dedans(x, z);
+        eclairerLeMoment(dansLaMaison);
         heros.racine.position.set(x, 0.06, z);
       },
       /** Plan rapproché sur le héros, vu sous cet angle (0 : de face), ou null pour revenir. */
@@ -2415,6 +2591,10 @@ if (adresse.has('essai')) {
       gazette: () => void ouvrirLaGazette(),
       liste: () => dictee.ouvrirLaListe(),
       stand: (id: IdStand) => ouvrirStand(id),
+      /** L'état de la ville (celui de l'essai, jamais enregistré avec la vraie partie). */
+      etat,
+      /** Le moteur et la scène, pour mesurer la fluidité et la mémoire. */
+      moteur: { renderer, scene, camera },
       donner: (produit: string, n: number) => {
         etat.panier = { ...etat.panier, [produit]: (etat.panier[produit] ?? 0) + n };
       },

@@ -148,7 +148,7 @@ export const chaises: Manege = {
   id: 'chaises',
   ...T.chaises,
   duree: 45,
-  creer(hasard): Jeu {
+  creer(hasard, portrait): Jeu {
     const X = 300;
     let y = 380;
     let vy = 0;
@@ -170,7 +170,8 @@ export const chaises: Manege = {
         prochain -= dt;
         if (prochain <= 0) {
           prochain = 0.7 + hasard() * 0.6;
-          ballons.push({ x: L + 40, y: 150 + hasard() * 360, phase: hasard() * 6, couleur: COULEURS[Math.floor(hasard() * COULEURS.length)]! });
+          // Ils arrivent de loin : dans la ville, la toile est plus large que le cadre.
+          ballons.push({ x: L + 360, y: 150 + hasard() * 360, phase: hasard() * 6, couleur: COULEURS[Math.floor(hasard() * COULEURS.length)]! });
         }
         const cy = y + 10 * Math.sin(t * 3);
         ballons = ballons.filter((b) => {
@@ -179,19 +180,19 @@ export const chaises: Manege = {
           if (Math.hypot(b.x - X, by - cy) < 60) {
             points++;
             etincelles.jaillir(b.x, by, b.couleur);
-            bruitage.reussite();
+            if (!bruitage.son('ballon', 0.8)) bruitage.reussite();
             return false;
           }
-          return b.x > -50;
+          return b.x > -400;
         });
         etincelles.maj(dt);
       },
       dessiner(c, t) {
         ciel(c, '#8fd0f5', '#e8f7ff');
-        for (let i = 0; i < 5; i++) nuage(c, ((((i * 260 - t * 40) % 1300) + 1300) % 1300) - 150, 90 + (i % 3) * 140, 0.9 + (i % 2) * 0.4);
+        for (let i = 0; i < 7; i++) nuage(c, ((((i * 280 - t * 40) % 1960) + 1960) % 1960) - 480, 90 + (i % 3) * 140, 0.9 + (i % 2) * 0.4);
         c.fillStyle = '#9fd36b';
         c.beginPath();
-        c.ellipse(L / 2, H + 120, 800, 200, 0, 0, 7);
+        c.ellipse(L / 2, H + 120, 1250, 200, 0, 0, 7);
         c.fill();
         for (const b of ballons) {
           const by = b.y + 14 * Math.sin(t * 2 + b.phase);
@@ -224,21 +225,38 @@ export const chaises: Manege = {
         c.beginPath();
         c.roundRect(X - 34, cy - 10, 68, 40, 10);
         c.fill();
-        c.fillStyle = '#6aa8ef';
-        c.beginPath();
-        c.roundRect(X - 18, cy - 50, 36, 46, 12);
-        c.fill();
-        c.fillStyle = '#f5cfa8';
-        c.beginPath();
-        c.arc(X, cy - 66, 20, 0, 7);
-        c.fill();
-        c.strokeStyle = '#f5cfa8';
-        c.lineWidth = 10;
-        c.lineCap = 'round';
-        c.beginPath();
-        c.moveTo(X + 6, cy + 24);
-        c.lineTo(X + 40, cy + 44);
-        c.stroke();
+        if (portrait?.complete && portrait.naturalWidth) {
+          // L'enfant, dans sa tenue, debout sur sa nacelle : il penche avec l'élan.
+          c.save();
+          c.translate(X, cy + 24);
+          c.rotate(-vy / 2600);
+          c.drawImage(portrait, -66, -128, 132, 132);
+          c.restore();
+          c.fillStyle = '#e0607a';
+          c.beginPath();
+          c.roundRect(X - 38, cy + 4, 76, 30, 12);
+          c.fill();
+          c.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          c.beginPath();
+          c.roundRect(X - 32, cy + 8, 64, 6, 3);
+          c.fill();
+        } else {
+          c.fillStyle = '#6aa8ef';
+          c.beginPath();
+          c.roundRect(X - 18, cy - 50, 36, 46, 12);
+          c.fill();
+          c.fillStyle = '#f5cfa8';
+          c.beginPath();
+          c.arc(X, cy - 66, 20, 0, 7);
+          c.fill();
+          c.strokeStyle = '#f5cfa8';
+          c.lineWidth = 10;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(X + 6, cy + 24);
+          c.lineTo(X + 40, cy + 44);
+          c.stroke();
+        }
         etincelles.dessiner(c);
       },
     };

@@ -42,6 +42,70 @@ export const LIEUX = {
   fete: { x: 85, z: -32, cap: 0 },
 } satisfies Record<string, Lieu>;
 
+/** La fontaine, au milieu de la place. */
+export const FONTAINE = { diametre: 4.8 };
+
+/** Le décor (decor-ville.ts), le sapin des fêtes et le chat : on ne joue pas avec tout, mais la ville
+ *  a l'air vivante. cap d'une clôture : 0, elle suit l'axe z ; un quart de tour, l'axe x. */
+export const DECOR = {
+  maisonBleue: { x: 17, z: 21.5, cap: -0.18 },
+  maisonJaune: { x: 3.4, z: 19.6, cap: 0.2 },
+  moulin: { x: -36.5, z: 17, cap: 0.3 },
+  barque: { x: -32.2, z: 37.4, cap: 2.0 },
+  panneau: { x: 10.8, z: -3.6, cap: -0.2 },
+  chat: { x: 11.2, z: -25.4 },
+  sapin: { x: -6.1, z: 5.4, cap: 0.35 },
+  cadeaux: { x: -4.6, z: 6.7, cap: 0.4 },
+  bonhomme: { x: 6.6, z: -6.6, cap: -0.35 },
+  rochers: [
+    { x: -21.6, z: 38.5, cap: 0.4, taille: 1.1 },
+    { x: -45, z: 30.6, cap: 2.1, taille: 0.8 },
+    { x: -54.5, z: 41, cap: 1.2, taille: 1.3 },
+    { x: 41.8, z: 8.5, cap: 0.9, taille: 1 },
+    { x: 52.4, z: -6, cap: 2.6, taille: 1.2 },
+    { x: 41.4, z: -14, cap: 4.1, taille: 0.8 },
+    { x: 54, z: 15, cap: 5.2, taille: 0.9 },
+    { x: 52.5, z: -45, cap: 3.3, taille: 1.4 },
+    { x: -34, z: -6.4, cap: 1.7, taille: 0.7 },
+    { x: -52, z: 3.4, cap: 0.2, taille: 1.1 },
+    { x: 12.6, z: -40, cap: 2.9, taille: 1 },
+    { x: 24.6, z: 31.4, cap: 0.8, taille: 0.8 },
+    { x: 60.5, z: 5.4, cap: 4.8, taille: 0.7 },
+  ],
+  souches: [
+    { x: -37.5, z: 1.6, cap: 0.6, taille: 1 },
+    { x: -47.5, z: -8.4, cap: 2.4, taille: 0.8 },
+    { x: -12.8, z: -28.5, cap: 4.4, taille: 0.8 },
+    { x: 7.2, z: 31, cap: 1.1, taille: 0.9 },
+    { x: 22, z: -9.5, cap: 3, taille: 0.8 },
+  ],
+  clotures: [
+    { x: -0.6, z: 22.6, cap: 1.75, taille: 1 },
+    { x: 11, z: 24.9, cap: 1.38, taille: 1 },
+    { x: 12.9, z: 24.8, cap: 1.72, taille: 1 },
+    { x: 21.8, z: 24, cap: 1.9, taille: 1 },
+    { x: 15.10, z: -30.7, cap: 1.571, taille: 1 },
+    { x: 16.88, z: -30.7, cap: 1.571, taille: 1 },
+    { x: 18.66, z: -30.7, cap: 1.571, taille: 1 },
+    { x: 20.44, z: -30.7, cap: 1.571, taille: 1 },
+    { x: 22.22, z: -30.7, cap: 1.571, taille: 1 },
+    { x: 23.15, z: -29.8, cap: 0, taille: 1 },
+    { x: 23.15, z: -28.02, cap: 0, taille: 1 },
+  ],
+  lanternes: [
+    { x: -9.8, z: -3.6, cap: 0, taille: 1 },
+    { x: 7.6, z: 7, cap: 0, taille: 1 },
+    { x: 5.2, z: -8.2, cap: 0, taille: 1 },
+    { x: 2.6, z: 23.6, cap: 0, taille: 1 },
+    { x: 24.6, z: 24.2, cap: 0, taille: 1 },
+    { x: -20.4, z: 22, cap: 0, taille: 1 },
+    { x: 8.2, z: -20.6, cap: 0, taille: 1 },
+    { x: 37, z: 0.2, cap: 0, taille: 1 },
+    { x: 57, z: -1.6, cap: 0, taille: 1 },
+    { x: -13.4, z: 5.4, cap: 0, taille: 1 },
+  ],
+} as const;
+
 /** La fête foraine, après le portail (au sud) : une allée monte vers la grande roue, tout au fond ;
  *  stands et manèges sont semés de part et d'autre, pas alignés, tous tournés vers le sud (on les
  *  voit de face en avançant) et un peu vers l'allée. Chaque forain se tient devant son stand. */
@@ -131,6 +195,10 @@ export const CHEMINS: Point[][] = [
   [{ x: -4, z: 8.4 }, { x: -9, z: 17 }, { x: -18, z: 24 }, { x: -25, z: 30.5 }],
   // Vers le bois, à l'ouest.
   [{ x: -9, z: -1.5 }, { x: -20, z: -3.5 }, { x: -31, z: -1 }, { x: -39, z: -2 }],
+  // Le hameau, au sud de la place : il part du chemin de l'étang et rejoint la grande route.
+  [{ x: -9, z: 17 }, { x: -4, z: 22.5 }, { x: 4, z: 26.4 }, { x: 13, z: 28.4 }, { x: 22, z: 27.2 }, { x: 29, z: 22 }, { x: 30.6, z: 13 }, { x: 30, z: 5 }, { x: 28, z: -1 }],
+  // Vers le moulin, au-dessus de l'étang.
+  [{ x: -18, z: 24 }, { x: -26, z: 23.6 }, { x: -34, z: 21.4 }],
   // Vers la tour des lettres doubles.
   [{ x: -20, z: -3.5 }, { x: -25, z: -8 }, { x: -29.5, z: -10.5 }],
 ];

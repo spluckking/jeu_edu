@@ -9,6 +9,17 @@
   </head>
   <body class="ville">
     <canvas id="scene" aria-label="La ville"></canvas>
+    <!-- L'écran d'attente, tant que la ville se charge (son style est ici pour s'afficher tout de suite). -->
+    <style>
+      .attente { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 26px; background: linear-gradient(#bfe4ff, #e9f6ff 62%, #fff8ea); transition: opacity 0.5s; }
+      .attente.fini { opacity: 0; pointer-events: none; }
+      .attente img { width: min(26vmin, 190px); height: auto; animation: attente 1.6s ease-in-out infinite; }
+      .attente-barre { width: min(56vw, 340px); height: 14px; border-radius: 99px; overflow: hidden; background: #ffffffb0; box-shadow: 0 2px 10px #3b6b8a26; }
+      .attente-barre span { display: block; height: 100%; border-radius: 99px; background: #ffb84d; transform-origin: left; scale: 0.04 1; transition: scale 0.25s; }
+      @keyframes attente { 50% { translate: 0 -10px; } }
+      @media (prefers-reduced-motion: reduce) { .attente img { animation: none; } }
+    </style>
+    <div id="attente" class="attente" role="progressbar" aria-label="MiniVille"><img src="/icone.svg" alt="" width="190" height="190" /><div class="attente-barre"><span></span></div></div>
 
     <div id="zone-regard" class="zone-regard"></div>
     <div id="zone-joystick" class="zone-joystick">

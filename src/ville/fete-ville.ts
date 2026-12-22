@@ -11,7 +11,7 @@
 
 import { chargerContenus, lireContenu, type Contenu, type Element, type TypeContenu } from '../contenus/contenus.ts';
 import { jouerDetente, type SuiviDetente } from '../detente/jeux.ts';
-import { compter, objectif, type IdManege } from '../detente/objectifs.ts';
+import { compter, objectif, type IdManege, uniteDe } from '../detente/objectifs.ts';
 import { apresReponse, palierAJouer } from '../memoire/maitrise.ts';
 import { maitriseDe, paliersDe } from './maitrise-fete.ts';
 import { METIERS, PROPOSITIONS } from '../histoire/lecture.ts';
@@ -60,6 +60,8 @@ export interface ContexteFete {
   maneges: Record<IdManege, { x: number; z: number }>;
   /** Où se tient le forain de l'attraction. */
   forainAttraction: { x: number; z: number };
+  /** L'image du personnage en pied, dans sa tenue du moment. */
+  portrait(): string;
   /** L'état de l'attraction, gardé avec la ville. */
   etat(): EtatAttraction;
   changer(e: EtatAttraction): void;
@@ -604,7 +606,7 @@ function valider(): void {
     confettis(22, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
     manche = avancer(manche, true);
     majProgres();
-    window.setTimeout(suite, 1500);
+    minuteurSuite = window.setTimeout(suite, 1500);
     return;
   }
   bruitage.erreur();
@@ -618,6 +620,8 @@ function valider(): void {
   manche = avancer(manche, false);
 }
 
+/** La question suivante, un instant après une bonne réponse. */
+let minuteurSuite = 0;
 function suite(): void {
   if (!manche) return;
   if (!mancheFinie(manche)) return poserQuestion();
@@ -653,7 +657,7 @@ function validerEpreuve(reussi: boolean): void {
     confettis(22, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
     manche = avancer(manche, true);
     majProgres();
-    window.setTimeout(suite, 1500);
+    minuteurSuite = window.setTimeout(suite, 1500);
     return;
   }
   const e = elementCourant();
@@ -682,6 +686,7 @@ function finirEpreuve(): void {
   const reussi = apres.construites.length > e.construites.length;
   if (reussi) {
     bruitage.finDeManche();
+    bruitage.son('applaudir', 0.6);
     confettis(80);
     ctx.majFete(true);
     void direAttraction(fete.attraction.reussite, ['D’accord'], e);
@@ -788,12 +793,19 @@ export function ouvrirStand(id: IdStand): void {
 }
 
 function fermerStand(): void {
+  clearTimeout(minuteurSuite);
   brouillonDisponible(false);
   musique.arreter();
   ouvert = false;
   manche = null;
   ui.stand.hidden = true;
   ctx.occupe(false);
+  // Parti juste après sa dernière bonne réponse, sans attendre le merci : le travail du jour est
+  // fini quand même, et la journée compte pour le chantier.
+  if (typeManche !== 'epreuve' && standFini(jeu.id)) {
+    verifierLaJournee();
+    ctx.majFete();
+  }
 }
 
 // --- Les manèges -------------------------------------------------------------------------------
@@ -801,7 +813,8 @@ const NOMS_MANEGES: Record<IdManege, string> = { autos: 'Les autos tamponneuses'
 
 function suiviDetente(id: IdManege): SuiviDetente {
   return {
-    objectif: () => ({ ...objectif(sauvegarde.maneges, id), cadeau: null }),
+    // Dans la ville, pas de cadeau à ce manège : seulement le compte, bien accordé.
+    objectif: () => ({ ...objectif(sauvegarde.maneges, id), unite: uniteDe(id, sauvegarde.maneges.compte[id]), cadeau: null }),
     avancer() {
       sauvegarde.maneges = compter(sauvegarde.maneges, id).suivi;
       sauver();
@@ -818,9 +831,8 @@ async function monterSurLeManege(id: IdManege): Promise<void> {
     await carte(f, NOMS_MANEGES[id], fete.manegesFermes, ['D’accord']);
     f.remove();
   } else {
-    // Les chaises volantes n'ont pas encore leur morceau : celui des autos.
-    musique.demarrer(id === 'chaises' ? 'autos' : id);
-    await jouerDetente(id, suiviDetente(id));
+    musique.demarrer(id);
+    await jouerDetente(id, suiviDetente(id), ctx.portrait());
     musique.arreter();
   }
   ctx.occupe(false);

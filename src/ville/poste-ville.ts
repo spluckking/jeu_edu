@@ -84,7 +84,7 @@ function trier(f: HTMLElement, courrier: string[], lettres: string[]): Promise<v
           remarque.replaceChildren(texteALire(remplir(T.casierFaux, { famille: choisie.nom.split(' ').slice(-1)[0] ?? choisie.nom, initiale: initiale(choisie.nom) }), 'texte-a-lire'));
           return;
         }
-        bruitage.reussite();
+        if (!bruitage.son('lettre', 0.9)) bruitage.reussite();
         remarque.replaceChildren();
         choisie.b.remove();
         choisie = null;

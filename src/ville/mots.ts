@@ -10,9 +10,12 @@ export interface Morceau {
 /** Un mot : des lettres ou chiffres, avec apostrophes et traits d'union à l'intérieur (« aujourd'hui », « grand-père »). */
 const MORCEAUX = /([\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*)|([^\p{L}\p{N}]+)/gu;
 
+/** Un « ? » ou un « ! » ne passe jamais seul à la ligne : l'espace d'avant devient insécable. */
+const collerLaPonctuation = (texte: string): string => texte.replace(/ (?=[?!:;»€])/g, '\u00a0').replace(/« /g, '«\u00a0');
+
 export function decouper(texte: string): Morceau[] {
   const morceaux: Morceau[] = [];
-  for (const m of texte.matchAll(MORCEAUX)) {
+  for (const m of collerLaPonctuation(texte).matchAll(MORCEAUX)) {
     if (m[1]) morceaux.push({ texte: m[1], mot: true });
     else if (m[2]) morceaux.push({ texte: m[2], mot: false });
   }

@@ -1,11 +1,12 @@
-// Le dessin du plan (monde.ts) : chemins de terre battue, rivière, étang et sa plage, bosquets
-// d'arbres. Les arbres sont des modèles Tripo répétés en instances (un appel de dessin par
-// modèle, quel que soit leur nombre).
+// Le dessin du plan (monde.ts) : rivière, étang, bosquets d'arbres, guirlandes de la fête. Les
+// arbres sont des modèles Tripo répétés en instances (un appel de dessin par modèle, quel que soit
+// leur nombre).
 
 import * as THREE from 'three';
 import { enParcelles } from '../scene/parcelles.ts';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { BORDS, ETANG, FETE, hasardStable, LIEUX, LARGEUR_CHEMIN, LARGEUR_RIVIERE, lignes, occupe, surUnChemin, type Point } from './monde.ts';
+import { materiauEau } from './eau.ts';
+import { BORDS, ETANG, hasardStable, LARGEUR_RIVIERE, lignes, occupe, surUnChemin, type Point } from './monde.ts';
 
 /** Un ruban posé au sol le long d'une ligne (chemin, rivière). */
 function ruban(ligne: readonly Point[], largeur: number, hauteur: number, bords = 0): THREE.BufferGeometry {
@@ -40,86 +41,24 @@ function ruban(ligne: readonly Point[], largeur: number, hauteur: number, bords 
   return g;
 }
 
-/** Une texture de terre battue : un brun clair avec des taches douces, faite au pinceau. */
-function textureTerre(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const x = c.getContext('2d') as CanvasRenderingContext2D;
-  x.fillStyle = '#d8c39a';
-  x.fillRect(0, 0, 128, 128);
-  const h = hasardStable(7);
-  for (let i = 0; i < 90; i++) {
-    x.fillStyle = h() < 0.5 ? 'rgba(190,165,120,0.35)' : 'rgba(236,222,190,0.4)';
-    x.beginPath();
-    x.ellipse(h() * 128, h() * 128, 3 + h() * 9, 2 + h() * 6, h() * 3, 0, Math.PI * 2);
-    x.fill();
-  }
-  // Les bords du chemin s'estompent dans l'herbe.
-  const fondu = x.createLinearGradient(0, 0, 128, 0);
-  fondu.addColorStop(0, 'rgba(150,190,110,0.55)');
-  fondu.addColorStop(0.16, 'rgba(150,190,110,0)');
-  fondu.addColorStop(0.84, 'rgba(150,190,110,0)');
-  fondu.addColorStop(1, 'rgba(150,190,110,0.55)');
-  x.fillStyle = fondu;
-  x.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/** L'eau : bleu clair, un peu brillante, qui ondule doucement. */
-function materiauEau(temps: { value: number }): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color: 0x7ccbe8, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.92 });
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uTemps = temps;
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vEau;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvEau = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTemps;\nvarying vec2 vEau;')
-      .replace(
-        'vec4 diffuseColor = vec4( diffuse, opacity );',
-        // Des reflets clairs qui glissent, sans texture.
-        'float reflet = smoothstep(0.82, 1.0, sin(vEau.x * 0.9 + uTemps * 1.1) * sin(vEau.y * 0.7 - uTemps * 0.8));\nvec4 diffuseColor = vec4( mix(diffuse, vec3(0.92, 0.98, 1.0), reflet * 0.6), opacity );',
-      );
-  };
-  m.customProgramCacheKey = () => 'ville-eau';
-  return m;
-}
-
 export interface Monde {
   racine: THREE.Group;
+  /** L'heure du shader de l'eau, pour les autres eaux (la fontaine). */
+  temps: { value: number };
   animer(temps: number): void;
 }
 
-/** Chemins, rivière, étang et plage. */
-export function dessinerMonde(): Monde {
+/** La rivière et l'étang (les chemins, les berges et la plage sont peints dans le sol : terrain.ts). */
+export function dessinerMonde(hiver: boolean): Monde {
   const racine = new THREE.Group();
   const temps = { value: 0 };
-  const terre = new THREE.MeshStandardMaterial({ map: textureTerre(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
-  for (const l of lignes.chemins) racine.add(new THREE.Mesh(ruban(l, LARGEUR_CHEMIN, 0.03, 0.18), terre));
-  // La rivière : une berge de sable, puis l'eau.
-  const sable = new THREE.MeshStandardMaterial({ color: 0xead9a8, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
-  const eau = materiauEau(temps);
-  racine.add(new THREE.Mesh(ruban(lignes.riviere, LARGEUR_RIVIERE + 2.6, 0.02, 0.6), sable));
-  const riviere = new THREE.Mesh(ruban(lignes.riviere, LARGEUR_RIVIERE, 0.06, 0.5), eau);
-  racine.add(riviere);
-  // L'étang, et sa plage au sud-est.
-  const plage = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), sable);
-  plage.scale.set(ETANG.rx + 5, 1, ETANG.rz + 4);
-  plage.position.set(ETANG.x + 2.5, 0.025, ETANG.z + 2);
-  const etang = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), eau);
+  racine.add(new THREE.Mesh(ruban(lignes.riviere, LARGEUR_RIVIERE, 0.06, 0.5), materiauEau(temps, 'riviere', hiver)));
+  const etang = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), materiauEau(temps, 'etang', hiver));
   etang.scale.set(ETANG.rx, 1, ETANG.rz);
   etang.position.set(ETANG.x, 0.07, ETANG.z);
-  racine.add(plage, etang);
-  // Le sol de la fête : une grande place de terre battue.
-  const place = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), terre);
-  place.scale.set(FETE.rx, 1, FETE.rz);
-  place.position.set(LIEUX.fete.x, 0.028, LIEUX.fete.z);
-  racine.add(place);
+  racine.add(etang);
   for (const o of racine.children) o.receiveShadow = true;
-  return { racine, animer: (t) => (temps.value = t) };
+  return { racine, temps, animer: (t) => (temps.value = t) };
 }
 
 /** Des guirlandes de fanions tendues d'un point à un autre (en mètres, hauteur comprise), qui

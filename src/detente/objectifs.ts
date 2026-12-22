@@ -149,6 +149,9 @@ export function installer(suivi: SuiviManeges, id: IdManege, r: Recompense): Sui
   return { ...suivi, decorations: { ...suivi.decorations, [id]: [...suivi.decorations[id], { modele: r.modele, teinte: r.teinte }] } };
 }
 
+/** « étoile » ou « étoiles », selon le nombre. */
+export const uniteDe = (id: IdManege, n: number): string => UNITES[id][n > 1 ? 1 : 0];
+
 /** Où en est l'enfant vers le prochain cadeau (depuis : le total au palier d'avant). */
 export function objectif(suivi: SuiviManeges, id: IdManege): { fait: number; depuis: number; but: number; unite: string } {
   const rang = suivi.paliers[id];

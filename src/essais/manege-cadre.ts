@@ -35,7 +35,8 @@ export interface Manege {
   bilan: string;
   /** Durée d'une partie, en secondes. */
   duree: number;
-  creer(hasard: () => number): Jeu;
+  /** portrait : l'image du personnage de l'enfant, si on l'a. */
+  creer(hasard: () => number, portrait?: HTMLImageElement | null): Jeu;
 }
 
 /** Une partie dans la toile ; se résout avec le score. */
