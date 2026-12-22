@@ -2,6 +2,8 @@
 // mis en cache hors ligne) ; tant qu'un fichier manque ou n'est pas encore chargé, le son est
 // fabriqué dans le code avec Web Audio. Le son d'erreur est doux et neutre, jamais une sanction.
 
+import NIVEAUX from './niveaux.json';
+
 let contexte: AudioContext | null = null;
 let volume: GainNode | null = null;
 const CLE_MUET = 'jeu-edu:muet';
@@ -15,6 +17,14 @@ function lireMuet(): boolean {
     return false;
   }
 }
+
+// Le jeu passe à l'arrière-plan (écran éteint, autre appli) : tout le son se tait, musique et
+// ambiances comprises, et reprend au retour. Avant, la musique continuait dans la poche.
+globalThis.document?.addEventListener('visibilitychange', () => {
+  if (!contexte) return;
+  if (document.visibilityState === 'hidden') void contexte.suspend();
+  else void contexte.resume();
+});
 
 /** À appeler au premier toucher : les navigateurs n'autorisent le son qu'après un geste. */
 export function demarrerSon(): void {
@@ -50,9 +60,62 @@ export type Bruit =
   | 'fete-cloche'
   | 'fete-rires'
   | 'fete-popcorn'
-  | 'fete-orgue';
-const BRUITS: Bruit[] = ['pas', 'pas-neige', 'arrosoir', 'plantation', 'cueillette', 'porte', 'habiller', 'indice', 'construction', 'page', 'tamponneuse', 'etoile', 'boing', 'boing-rate', 'mur', 'fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue'];
+  | 'fete-orgue'
+  | 'ronron'
+  | 'miaou'
+  | 'canard'
+  | 'envol'
+  | 'rouge-gorge'
+  | 'pas-pierre'
+  | 'pas-bois'
+  | 'boule'
+  | 'pieces'
+  | 'caisse'
+  | 'plouf'
+  | 'poisson'
+  | 'lettre'
+  | 'porte-maison'
+  | 'ballon'
+  | 'applaudir'
+  | 'saut-neige';
+const BRUITS: Bruit[] = ['pas', 'pas-neige', 'arrosoir', 'plantation', 'cueillette', 'porte', 'habiller', 'indice', 'construction', 'page', 'tamponneuse', 'etoile', 'boing', 'boing-rate', 'mur', 'fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue', 'ronron', 'miaou', 'canard', 'envol', 'rouge-gorge', 'pas-pierre', 'pas-bois', 'boule', 'pieces', 'caisse', 'plouf', 'poisson', 'lettre', 'porte-maison', 'ballon', 'applaudir', 'saut-neige'];
 const STANDS_REUSSITE = ['chamboule', 'peche', 'confiserie', 'horloge', 'chantier'];
+/** Les sons qu'on entend souvent existent en plusieurs versions (bruitage-pas, bruitage-pas-2…) : le
+ *  jeu en change à chaque fois. */
+const VARIANTES: Record<string, number> = {
+  'bruitage-pas': 4,
+  'bruitage-pas-neige': 4,
+  'bruitage-pas-pierre': 4,
+  'bruitage-pas-bois': 4,
+  'bruitage-reussite': 3,
+  'bruitage-reussite-chamboule': 2,
+  'bruitage-reussite-peche': 2,
+  'bruitage-reussite-confiserie': 2,
+  'bruitage-reussite-horloge': 2,
+  'bruitage-reussite-chantier': 2,
+  'bruitage-tamponneuse': 3,
+  'bruitage-boing': 3,
+  'bruitage-miaou': 3,
+  'bruitage-canard': 3,
+  'bruitage-rouge-gorge': 3,
+  'bruitage-fete-rires': 2,
+  'bruitage-fete-cloche': 2,
+  'bruitage-cueillette': 2,
+  'bruitage-arrosoir': 2,
+  'bruitage-plouf': 2,
+};
+const nomDeVariante = (id: string, v: number): string => (v === 0 ? id : `${id}-${v + 1}`);
+/** La dernière version jouée de chaque son. */
+const derniere = new Map<string, number>();
+/** Une version prête de ce son, jamais la même deux fois de suite ; et son nom. */
+function choisirVariante(id: string): [AudioBuffer | undefined, string] {
+  const n = VARIANTES[id] ?? 1;
+  const avant = derniere.get(id) ?? 0;
+  const v = n > 1 ? (avant + 1 + Math.floor(Math.random() * (n - 1))) % n : 0;
+  derniere.set(id, v);
+  const nom = nomDeVariante(id, v);
+  return prets.has(nom) ? [prets.get(nom), nom] : [prets.get(id), id];
+}
 const SONS = [
   'bruitage-touche',
   'bruitage-ouverture',
@@ -62,9 +125,13 @@ const SONS = [
   'bruitage-ticket',
   ...BRUITS.map((b) => `bruitage-${b}`),
   ...STANDS_REUSSITE.map((id) => `bruitage-reussite-${id}`),
-];
+].flatMap((id) => Array.from({ length: VARIANTES[id] ?? 1 }, (_, v) => nomDeVariante(id, v)));
 const prets = new Map<string, AudioBuffer>();
 const enCharge = new Map<string, Promise<AudioBuffer | null>>();
+
+/** De combien monter ou baisser ce son pour que tous s'entendent pareil (mesuré à l'avance par
+ *  scripts/niveaux-sons.mjs). */
+export const niveauDe = (id: string): number => (NIVEAUX as Record<string, number>)[id] ?? 1;
 
 /** Charge et décode un son de public/sons/ (null s'il n'existe pas). */
 export function charger(id: string): Promise<AudioBuffer | null> {
@@ -84,15 +151,23 @@ export function charger(id: string): Promise<AudioBuffer | null> {
   return promesse;
 }
 
+/** Oublie un son décodé (une musique d'une minute occupe 20 Mo de mémoire) : il sera rechargé au
+ *  besoin, depuis le cache de l'appli. */
+export function oublier(id: string): void {
+  prets.delete(id);
+  enCharge.delete(id);
+}
+
 /** Joue un son enregistré s'il est prêt ; faux sinon (on fabrique alors le son). */
-function jouer(id: string, force = 0.9): boolean {
-  const tampon = prets.get(id);
+function jouer(id: string, force = 0.9, hauteur = 1): boolean {
+  const [tampon, nom] = choisirVariante(id);
   if (!contexte || !volume || !tampon) return false;
   if (volumes.bruitages <= 0) return true;
   const source = contexte.createBufferSource();
   source.buffer = tampon;
+  source.playbackRate.value = hauteur;
   const g = contexte.createGain();
-  g.gain.value = force * volumes.bruitages;
+  g.gain.value = force * niveauDe(nom) * volumes.bruitages;
   source.connect(g).connect(volume);
   source.start();
   return true;
@@ -193,9 +268,27 @@ export const bruitage = {
   son(id: Bruit, force = 0.7): boolean {
     return jouer(`bruitage-${id}`, force);
   },
+  /** Un pas, jamais tout à fait le même : dans l'herbe sur les pavés ou sur des
+   *  planches (sans enregistrement : de petits chocs sourds, fabriqués). */
+  pas(sol: 'herbe' | 'pierre' | 'bois', force = 0.15): void {
+    const h = 0.88 + Math.random() * 0.24;
+    if (sol === 'herbe') {
+      if (!jouer('bruitage-pas', force, h)) souffle(0, 0.08, 900 * h, force * 0.4, 0.7);
+      return;
+    }
+    if (jouer(`bruitage-pas-${sol}`, force * 1.6, h)) return;
+    if (sol === 'pierre') {
+      souffle(0, 0.05, 1500 * h, force * 0.9, 0.6);
+      note(210 * h, 0, 0.05, force * 0.35, 'triangle');
+      return;
+    }
+    note(118 * h, 0, 0.09, force * 0.9, 'sine');
+    note(236 * h, 0, 0.05, force * 0.3, 'triangle');
+    souffle(0, 0.04, 700 * h, force * 0.5, 0.6);
+  },
   /** Un pas dans la neige : le son enregistré, sinon un petit crissement de bruit filtré. */
   pasDansLaNeige(force = 0.25): void {
-    if (jouer('bruitage-pas-neige', force)) return;
+    if (jouer('bruitage-pas-neige', force, 0.88 + Math.random() * 0.24)) return;
     souffle(0, 0.09, 2600 + Math.random() * 900, force * 0.45, 0.7);
     souffle(0.05, 0.1, 1800 + Math.random() * 600, force * 0.35, 0.8);
   },

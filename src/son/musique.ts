@@ -4,7 +4,7 @@
 // Repli, tant qu'un fichier manque : la musique calme fabriquée ici (sinus et triangle, une
 // petite mélodie pentatonique), seulement pour les exercices et la détente, comme avant.
 
-import { charger, sortieSon, volumes } from './bruitages.ts';
+import { charger, niveauDe, oublier, sortieSon, volumes } from './bruitages.ts';
 
 const TEMPO = 76;
 const NOIRE = 60 / TEMPO;
@@ -80,30 +80,94 @@ function arreterFabriquee(): void {
 
 // --- Les morceaux enregistrés ------------------------------------------------------------------
 /** Le lieu : la promenade, un stand de révision, un jeu d'adresse ou la pause. */
-export type Piste = 'ville' | 'promenade' | 'pause' | 'chamboule' | 'confiserie' | 'chantier' | 'horloge' | 'peche' | 'autos' | 'trampoline' | 'glaces';
-const ADRESSE: readonly Piste[] = ['autos', 'trampoline', 'glaces'];
+export type Piste = 'ville' | 'ville-hiver' | 'ville-soir' | 'noel' | 'maison' | 'etang' | 'bois' | 'fete-soir' | 'roue' | 'promenade' | 'pause' | 'chamboule' | 'confiserie' | 'chantier' | 'horloge' | 'peche' | 'autos' | 'trampoline' | 'glaces' | 'chaises';
+/** Les morceaux de la promenade en ville : ils changent avec la saison, l'heure et le quartier. */
+const DEHORS: readonly Piste[] = ['ville', 'ville-hiver', 'ville-soir', 'noel', 'etang', 'bois'];
+const ADRESSE: readonly Piste[] = ['autos', 'trampoline', 'glaces', 'chaises'];
 /** Volume de chaque morceau : discret pendant les révisions, plus présent dans les jeux d'adresse. */
 function niveau(piste: Piste): number {
-  if (piste === 'promenade') return 0.4;
-  if (piste === 'ville') return 0.3;
+  if (piste === 'promenade' || piste === 'fete-soir') return 0.4;
+  if (DEHORS.includes(piste)) return 0.3;
+  if (piste === 'maison') return 0.26;
+  if (piste === 'roue') return 0.42;
   if (piste === 'pause') return 0.35;
   return ADRESSE.includes(piste) ? 0.45 : 0.28;
 }
 const FONDU = 2.5;
+
+/** Les lieux où l'on reste longtemps ont plusieurs morceaux (musique-ville, musique-ville-2…) :
+ *  chacun joue TOURS fois, puis fond dans le suivant. */
+const VERSIONS: Partial<Record<Piste, number>> = {
+  ville: 3,
+  'ville-hiver': 3,
+  'ville-soir': 2,
+  noel: 2,
+  promenade: 3,
+  'fete-soir': 2,
+  maison: 2,
+  etang: 2,
+  bois: 2,
+  chamboule: 2,
+  confiserie: 2,
+  chantier: 2,
+  horloge: 2,
+  peche: 2,
+  autos: 2,
+};
+const TOURS = 2;
+/** Le prochain morceau de chaque lieu : le premier du jour change avec la date. */
+const versions = new Map<Piste, number>();
+function morceauSuivant(piste: Piste): string {
+  const v = versions.get(piste) ?? new Date().getDate() % (VERSIONS[piste] ?? 1);
+  versions.set(piste, (v + 1) % (VERSIONS[piste] ?? 1));
+  return v === 0 ? `musique-${piste}` : `musique-${piste}-${v + 1}`;
+}
+interface Morceau {
+  tampon: AudioBuffer;
+  /** De combien le monter ou le baisser pour qu'il s'entende comme les autres. */
+  niveau: number;
+}
+/** Le morceau, prêt à jouer ; s'il manque, le premier du lieu. */
+async function chargerMorceau(piste: Piste): Promise<Morceau | null> {
+  const id = morceauSuivant(piste);
+  garderEnMemoire(id);
+  const tampon = await charger(id);
+  if (tampon) return { tampon, niveau: niveauDe(id) };
+  const premier = `musique-${piste}`;
+  if (id === premier) return null;
+  garderEnMemoire(premier);
+  const secours = await charger(premier);
+  return secours && { tampon: secours, niveau: niveauDe(premier) };
+}
 
 interface Lecture {
   piste: Piste;
   gain: GainNode;
   sources: AudioBufferSourceNode[];
   minuterie: number;
+  /** Combien de fois le morceau en cours a commencé, et celui d'après quand il est prêt. */
+  tours: number;
+  suivant: Morceau | null;
 }
 let lecture: Lecture | null = null;
 let voulue: Piste | null = null;
 /** Le morceau vraiment lancé : seulement une fois le son prêt (après le premier toucher). */
 let lancee: Piste | null = null;
 
-/** Joue une boucle : chaque tour commence FONDU secondes avant la fin du précédent, en fondu. */
-function boucler(l: Lecture, tampon: AudioBuffer, debut: number): void {
+/** Les morceaux décodés gardés en mémoire : les trois derniers seulement. Avant, chaque morceau
+ *  entendu y restait (20 Mo chacun) jusqu'à la fermeture du jeu. */
+const enMemoire: string[] = [];
+function garderEnMemoire(id: string): void {
+  const i = enMemoire.indexOf(id);
+  if (i >= 0) enMemoire.splice(i, 1);
+  enMemoire.push(id);
+  while (enMemoire.length > 3) oublier(enMemoire.shift()!);
+}
+
+/** Joue une boucle : chaque tour commence FONDU secondes avant la fin du précédent, en fondu. Au
+ *  dernier tour d'un morceau, le suivant se prépare. */
+function boucler(l: Lecture, morceau: Morceau, debut: number): void {
+  const { tampon, niveau: force } = morceau;
   const son = sortieSon();
   if (!son || lecture !== l) return;
   const c = son.contexte;
@@ -112,8 +176,8 @@ function boucler(l: Lecture, tampon: AudioBuffer, debut: number): void {
   const g = c.createGain();
   const duree = tampon.duration;
   g.gain.setValueAtTime(0.0001, debut);
-  g.gain.linearRampToValueAtTime(1, debut + FONDU);
-  g.gain.setValueAtTime(1, debut + duree - FONDU);
+  g.gain.linearRampToValueAtTime(force, debut + FONDU);
+  g.gain.setValueAtTime(force, debut + duree - FONDU);
   g.gain.linearRampToValueAtTime(0.0001, debut + duree);
   source.connect(g).connect(l.gain);
   source.start(debut);
@@ -121,7 +185,19 @@ function boucler(l: Lecture, tampon: AudioBuffer, debut: number): void {
   l.sources.push(source);
   if (l.sources.length > 3) l.sources.shift();
   const suivant = debut + duree - FONDU;
-  l.minuterie = window.setTimeout(() => boucler(l, tampon, suivant), Math.max(0, (suivant - c.currentTime - 1) * 1000));
+  if (++l.tours >= TOURS && (VERSIONS[l.piste] ?? 1) > 1) {
+    void chargerMorceau(l.piste).then((t) => {
+      if (t && lecture === l) l.suivant = t;
+    });
+  }
+  l.minuterie = window.setTimeout(() => {
+    const change = l.suivant;
+    if (change) {
+      l.suivant = null;
+      l.tours = 0;
+    }
+    boucler(l, change ?? morceau, suivant);
+  }, Math.max(0, (suivant - c.currentTime - 1) * 1000));
 }
 
 function couper(l: Lecture): void {
@@ -140,7 +216,14 @@ function couper(l: Lecture): void {
 // --- L'ambiance sous la musique, très bas : à la fête (foule lointaine, orgue de manège), en ville
 // (oiseaux, petit vent). Une seule à la fois, en fondu.
 let fond: { id: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
-const AMBIANCES: Partial<Record<Piste, string>> = { promenade: 'ambiance-fete', ville: 'ambiance-ville' };
+const AMBIANCES: Partial<Record<Piste, string>> = {
+  promenade: 'ambiance-fete',
+  'fete-soir': 'ambiance-fete',
+  ville: 'ambiance-ville',
+  'ville-hiver': 'ambiance-hiver',
+  noel: 'ambiance-hiver',
+  'ville-soir': 'ambiance-soir',
+};
 function ambiance(piste: Piste | null): void {
   const son = sortieSon();
   if (!son) return;
@@ -160,7 +243,7 @@ function ambiance(piste: Piste | null): void {
     source.loop = true;
     const gain = c.createGain();
     gain.gain.setValueAtTime(0.0001, c.currentTime);
-    gain.gain.linearRampToValueAtTime(0.16 * volumes.musique, c.currentTime + 2);
+    gain.gain.linearRampToValueAtTime(0.16 * niveauDe(id) * volumes.musique, c.currentTime + 2);
     source.connect(gain).connect(son.volume);
     source.start();
     fond = { id, source, gain };
@@ -169,12 +252,13 @@ function ambiance(piste: Piste | null): void {
 
 // --- Les ambiances d'un endroit (l'eau de la rivière, les oiseaux du verger et du bois), en plus
 // de celle du quartier : elles montent doucement quand on approche, et se taisent quand on s'éloigne.
+export type AmbianceLocale = 'ambiance-riviere' | 'ambiance-oiseaux' | 'ambiance-fontaine' | 'ambiance-bois' | 'ambiance-moulin' | 'ambiance-etang' | 'ambiance-feu';
 const locales = new Map<string, { source: AudioBufferSourceNode; gain: GainNode } | 'charge'>();
 function ambianceLocale(id: string, force: number): void {
   const son = sortieSon();
   if (!son) return;
   const c = son.contexte;
-  const cible = Math.max(0, Math.min(1, force)) * 0.2 * volumes.musique;
+  const cible = Math.max(0, Math.min(1, force)) * 0.2 * niveauDe(id) * volumes.musique;
   const l = locales.get(id);
   if (l === 'charge') return;
   if (!l) {
@@ -199,7 +283,7 @@ function ambianceLocale(id: string, force: number): void {
 
 export const musique = {
   /** Règle le volume d'une ambiance d'endroit (0 : on ne l'entend plus, 1 : on y est). */
-  endroit(id: 'ambiance-riviere' | 'ambiance-oiseaux', force: number): void {
+  endroit(id: AmbianceLocale, force: number): void {
     ambianceLocale(id, force);
   },
   /** Lance le morceau de ce lieu, en fondu depuis le précédent. */
@@ -210,13 +294,13 @@ export const musique = {
     lancee = piste;
     ambiance(piste);
     if (lecture?.piste === piste) return;
-    void charger(`musique-${piste}`).then((tampon) => {
+    void chargerMorceau(piste).then((morceau) => {
       if (voulue !== piste || lecture?.piste === piste) return;
-      if (!tampon) {
+      if (!morceau) {
         // Pas de fichier : la musique fabriquée, seulement là où elle existait avant.
         if (lecture) couper(lecture);
         lecture = null;
-        if (piste !== 'promenade' && piste !== 'pause' && piste !== 'ville') demarrerFabriquee();
+        if (!DEHORS.includes(piste) && !['promenade', 'pause', 'fete-soir', 'maison', 'roue'].includes(piste)) demarrerFabriquee();
         else arreterFabriquee();
         return;
       }
@@ -226,9 +310,9 @@ export const musique = {
       const gain = c.createGain();
       gain.gain.value = niveau(piste) * volumes.musique;
       gain.connect(son.volume);
-      const l: Lecture = { piste, gain, sources: [], minuterie: 0 };
+      const l: Lecture = { piste, gain, sources: [], minuterie: 0, tours: 0, suivant: null };
       lecture = l;
-      boucler(l, tampon, c.currentTime + 0.05);
+      boucler(l, morceau, c.currentTime + 0.05);
     });
   },
   /** Le morceau qui joue (ou qui se charge), s'il y en a un. */
