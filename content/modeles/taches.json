@@ -60,5 +60,74 @@
   },
   "tomates-mures": {
     "modele": "c6886d7c-c28c-4cda-ba39-7dc18a723ade"
+  },
+  "fontaine": {
+    "modele": "c03ebc4e-8d67-4b6a-ad5f-ac2c5892b696"
+  },
+  "sapin-noel": {
+    "modele": "ba2e092f-055a-48b6-bdfd-aeb1a0ea3264"
+  },
+  "moulin": {
+    "modele": "8b671bff-57a2-4c0a-8b18-1f235accfab7"
+  },
+  "bonhomme-de-neige": {
+    "modele": "06c5ad83-91d7-4155-9a78-5c8448b3a8db"
+  },
+  "tour-des-lettres": {
+    "modele": "22e67ce4-2c9a-4acc-956d-52d3d86c7957"
+  },
+  "maison-jaune": {
+    "modele": "11988250-4322-4353-9f4b-8cdb376416e5"
+  },
+  "cadeaux": {
+    "modele": "58a406d9-b255-4c88-8202-81519cca541a"
+  },
+  "maison-bleue": {
+    "modele": "fcaa0ed6-d535-4a95-972f-999924631d7e"
+  },
+  "barque": {
+    "modele": "7dd18f2d-bd3e-4cb9-8f2f-248a7ba61e6a"
+  },
+  "souche": {
+    "modele": "a610bf32-6019-43a7-be11-9dadadc433d9"
+  },
+  "panneau-directions": {
+    "modele": "d4b0b94e-a123-4d50-9629-74e07ff415dc"
+  },
+  "rocher": {
+    "modele": "c243eaa0-2862-48e1-8616-679a4b5de1d0"
+  },
+  "canard": {
+    "modele": "09ceefeb-715d-409f-8aff-62f80953f215"
+  },
+  "chat": {
+    "modele": "79ea8a26-2852-4ec2-bc29-eeca59ba0424"
+  },
+  "cloture": {
+    "modele": "33fafd8a-4bc0-44bf-ae64-4b51ed1e6b3e"
+  },
+  "ecureuil": {
+    "modele": "cecea968-d915-43d9-a90c-1d6793c2b170"
+  },
+  "lapin": {
+    "modele": "aa20a12d-0bc9-469d-a3d9-1c8f5fa64bef"
+  },
+  "rouge-gorge": {
+    "modele": "346a31ff-b6bd-41cb-a6bd-aeb27ebc0d18"
+  },
+  "enfant-magicien": {
+    "modele": "73f27dc2-2d78-4cb3-b3d2-3d54461d4165",
+    "squelette": "b0e42e7b-842b-49e6-8987-bbdbd70a4bb3",
+    "animations": "f481adb3-5243-491e-ba4b-2fa5fd45e0ba"
+  },
+  "enfant-paille": {
+    "modele": "758052a0-c066-4823-ac7d-d47beabf6bed",
+    "squelette": "a306ad11-5219-47d1-83fe-2873d05d85cb",
+    "animations": "21fb34b7-cbe2-4bf6-bd78-29dacfd4ef9d"
+  },
+  "enfant-pilote": {
+    "modele": "7106d2c1-af54-400f-bb08-9a3b970f2a15",
+    "squelette": "c40fcae6-a09f-4a28-a65c-a51f30654d63",
+    "animations": "b61e5cda-4979-4745-9d03-741e41d55a90"
   }
 }

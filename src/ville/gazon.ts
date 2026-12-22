@@ -1,15 +1,20 @@
-// L'herbe de la ville, dans un style peint et doux qui va avec les modèles « jouet » : un sol aux
-// grandes taches de verts fondus (pas de petit détail qui scintille), des touffes rondes et
-// basses dont la couleur suit les taches du sol, quelques grappes de fleurs. Les touffes
-// ondulent au vent dans le shader. Un appel de dessin pour le sol, un pour les touffes, un pour
-// les fleurs.
+// L'herbe de la ville, dans un style peint et doux qui va avec les modèles « jouet » : des touffes
+// rondes et basses dont la couleur suit les grandes taches de verts du sol (terrain.ts), quelques
+// grappes de fleurs. Les touffes ondulent au vent dans le shader.
 
 import * as THREE from 'three';
 import { enParcelles } from '../scene/parcelles.ts';
 
 /** Bruit de valeur et sa somme sur plusieurs échelles, partagés par le sol et les touffes. */
-const BRUIT_GLSL = /* glsl */ `
-float hachage(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+export const BRUIT_GLSL = /* glsl */ `
+// En nombres entiers : la même case donne toujours le même nombre. (La version habituelle, avec un
+// sinus, arrondit autrement d'un pixel à l'autre sur les puces mobiles : des coutures droites.)
+float hachage(vec2 p) {
+  uvec2 q = uvec2(ivec2(floor(p + 0.5))) * uvec2(1597334673u, 3812015801u);
+  uint n = (q.x ^ q.y) * 1597334673u;
+  n ^= n >> 15u;
+  return float(n) * (1.0 / 4294967295.0);
+}
 float bruit(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
@@ -23,33 +28,14 @@ vec3 vertDuSol(vec2 p) {
   vec3 clair = vec3(0.62, 0.78, 0.36);
   vec3 c = t < 0.5 ? mix(fonce, moyen, smoothstep(0.25, 0.5, t)) : mix(moyen, clair, smoothstep(0.5, 0.78, t));
 #ifdef HIVER
-  // L'hiver : la neige couvre l'herbe, blanche avec des ombres bleutées ; un peu de vert perce.
+  // L'hiver : la neige couvre l'herbe, blanche, un peu bleutée dans les creux.
   float n = taches(p * 1.7 + 11.0);
-  vec3 neige = mix(vec3(0.84, 0.89, 0.97), vec3(0.97, 0.98, 1.0), smoothstep(0.3, 0.7, n));
-  c = mix(c, neige, 0.9);
+  c = mix(vec3(0.90, 0.94, 1.0), vec3(1.0), smoothstep(0.3, 0.7, n));
 #endif
   // Les teintes sont pensées en sRGB ; le rendu travaille en linéaire.
   return pow(c, vec3(2.2));
 }
 `;
-
-/** Le sol : un grand plan dont la couleur vient des taches de verts. */
-export function creerSol(taille: number, hiver = false): THREE.Mesh {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-  if (hiver) mat.defines = { HIVER: '' };
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vSol;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSol = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vSol;\n${BRUIT_GLSL}`)
-      .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse * vertDuSol(vSol), opacity );');
-  };
-  mat.customProgramCacheKey = () => 'ville-sol';
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(taille, taille).rotateX(-Math.PI / 2), mat);
-  sol.receiveShadow = true;
-  return sol;
-}
 
 /** Une touffe ronde : sept feuilles courtes, larges et courbées vers l'extérieur. Hauteur 1. */
 function touffe(): THREE.BufferGeometry {
@@ -122,7 +108,8 @@ export function semerGazon(libre: (x: number, z: number) => boolean, nombre: num
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
         // Le pied de la touffe a la couleur du sol en dessous ; la pointe est plus claire et plus jaune.
-        'vec3 base = vertDuSol(vPied) * 0.92;\nvec3 couleurTouffe = mix(base, base * vec3(1.18, 1.14, 0.9) + vec3(0.04, 0.05, 0.0), vClair);\nvec4 diffuseColor = vec4( diffuse * couleurTouffe, opacity );',
+        // L'hiver : quelques touffes givrées, un peu de paille qui dépasse de la neige.
+        '#ifdef HIVER\nvec3 base = vertDuSol(vPied);\nvec3 couleurTouffe = mix(base * vec3(0.93, 0.96, 1.0), vec3(0.62, 0.64, 0.50), vClair * 0.55);\n#else\nvec3 base = vertDuSol(vPied) * 0.92;\nvec3 couleurTouffe = mix(base, base * vec3(1.18, 1.14, 0.9) + vec3(0.04, 0.05, 0.0), vClair);\n#endif\nvec4 diffuseColor = vec4( diffuse * couleurTouffe, opacity );',
       );
   };
   mat.customProgramCacheKey = () => 'ville-gazon';

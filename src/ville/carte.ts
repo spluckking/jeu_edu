@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import T from '../../content/ville/carte.json';
 import { LIEUX as PIEGES } from '../dictee/pieges.ts';
 import { bruitage } from '../son/bruitages.ts';
-import { BORDS, BUISSONS_MURES, ETANG, LIEUX } from './monde.ts';
+import { BORDS, BUISSONS_MURES, DECOR, ETANG, LIEUX } from './monde.ts';
 
 export interface LieuCarte {
   nom: string;
@@ -41,6 +41,9 @@ export function lieuxDeLaCarte(boulangerieConstruite: boolean): LieuCarte[] {
     { nom: n.bois, x: -64, z: -24, r: 0 },
     { nom: n.mures, ...mures, r: 6 },
     { nom: n.fete, ...LIEUX.fete, r: 31 },
+    { nom: n.moulin, ...DECOR.moulin, r: 4 },
+    { nom: n.maisonJaune, ...DECOR.maisonJaune, r: 3.5 },
+    { nom: n.maisonBleue, ...DECOR.maisonBleue, r: 3.5 },
   ].map(({ nom, x, z, r }) => ({ nom, x, z, r }));
 }
 
@@ -210,7 +213,6 @@ const FLECHES = [
   { cote: 'droite', nom: 'à droite', dx: 1, dy: 0, d: 'M9 6l6 6-6 6' },
 ] as const;
 
-/** ici.portrait : le personnage en miniature (image), posé à sa place sur la carte. */
 /** Une quête sur la carte : longue (la semaine, le chantier) ou du jour. */
 export interface QueteCarte {
   x: number;
@@ -224,6 +226,7 @@ export interface QueteCarte {
 
 /** quetes : les quêtes en cours, chacune marquée d'un repère ; un toucher sur le repère ouvre sa
  *  fiche, qui reste affichée (dans un coin de la carte) jusqu'à ce qu'on la ferme.
+ *  ici.portrait : le personnage en miniature (image), posé à sa place.
  *  deLoin : ouvrir sur toute la ville (depuis la Gazette). */
 export function ouvrirCarte(
   plan: Plan,
@@ -309,7 +312,7 @@ export function ouvrirCarte(
       calque.style.transform = `translate(${-ox}px, ${-oy}px)`;
       for (const f of fleches) {
         f.b.hidden = deLoin;
-        f.b.disabled =(f.dx < 0 && ox <= 0) || (f.dx > 0 && ox >= W - r.width - 1) || (f.dy < 0 && oy <= 0) || (f.dy > 0 && oy >= H - r.height - 1);
+        f.b.disabled = (f.dx < 0 && ox <= 0) || (f.dx > 0 && ox >= W - r.width - 1) || (f.dy < 0 && oy <= 0) || (f.dy > 0 && oy >= H - r.height - 1);
       }
     };
     for (const f of FLECHES) {

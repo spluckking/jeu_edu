@@ -84,7 +84,7 @@ export function lancers(f: HTMLElement, hasard: () => number = Math.random): Pro
       if (attrape) {
         poissons.push(attrape);
         panier.append(imagePoisson(attrape));
-        bruitage.reussite();
+        if (!bruitage.son('poisson', 0.9)) bruitage.reussite();
       } else bruitage.erreur();
       dire(texte);
       await attendre(1800);
@@ -103,7 +103,7 @@ export function lancers(f: HTMLElement, hasard: () => number = Math.random): Pro
       bouchon.className = 'bouchon plonge';
       jauge.hidden = false;
       dire(T.vite);
-      bruitage.touche();
+      if (!bruitage.son('plouf', 0.8)) bruitage.touche();
       debut = performance.now();
       const periode = PERIODE[mordu.espece.id] ?? 1.1;
       const bouger = (): void => {
@@ -131,7 +131,7 @@ export function lancers(f: HTMLElement, hasard: () => number = Math.random): Pro
       phase = 'attente';
       ferrer.hidden = false;
       dire(T.attends);
-      bruitage.touche();
+      if (!bruitage.son('plouf', 0.5)) bruitage.touche();
       // Le bouchon tremble une ou deux fois (fausses touches), puis plonge.
       const tremblements = 1 + Math.floor(hasard() * 2);
       let k = 0;

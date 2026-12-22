@@ -5,7 +5,8 @@ describe('mots touchables', () => {
   it('sépare les mots de la ponctuation et des espaces', () => {
     const m = decouper('Bonjour ! Tu viens, ce matin ?');
     expect(m.filter((x) => x.mot).map((x) => x.texte)).toEqual(['Bonjour', 'Tu', 'viens', 'ce', 'matin']);
-    expect(m.map((x) => x.texte).join('')).toBe('Bonjour ! Tu viens, ce matin ?');
+    expect(m.map((x) => x.texte).join('')).toBe('Bonjour\u00a0! Tu viens, ce matin\u00a0?');
+    // Un « ? » ne passe pas seul à la ligne : son espace est insécable.
   });
 
   it('garde ensemble les apostrophes, les traits d’union et les accents', () => {

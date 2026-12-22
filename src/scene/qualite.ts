@@ -117,8 +117,10 @@ export function materiauDetaille(params: THREE.MeshStandardMaterialParameters, d
 // --- Lumière ------------------------------------------------------------------------------------
 /** Ombres portées douces, lumière d'environnement, tonalité cinéma, brume atmosphérique. */
 export function eclairer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, soleil: THREE.DirectionalLight, ciel: THREE.HemisphereLight): void {
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // « Neutre » : les couleurs peintes des modèles restent franches et les blancs restent blancs
+  // (l'ancien rendu « cinéma » grisait la neige et ternissait les toits).
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // Recalculée à la demande (voir la boucle de rendu) : le décor ne bouge pas.

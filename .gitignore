@@ -12,3 +12,5 @@ content/inbox/*
 !.env.example
 # Modèles d'essai du prototype (Kenney, Meshy et Tripo gratuits) : lourds, et parfois « non commercial »
 prototypes/ville/modeles/
+# Musiques d'avance pour les futurs lieux : elles entreront dans public/sons/ quand un lieu en aura besoin
+reserve-sons/

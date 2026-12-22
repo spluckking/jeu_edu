@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { courbe, dansLEau, dansLEtang, distanceA, ETANG, LIEUX, occupe, surLePont, surUnChemin } from './monde.ts';
+import { courbe, dansLEau, DECOR, dansLEtang, distanceA, ETANG, LIEUX, occupe, surLePont, surUnChemin } from './monde.ts';
 
 describe('le plan de la ville', () => {
   it('la courbe passe par tous les points', () => {
@@ -33,5 +33,15 @@ describe('le plan de la ville', () => {
 
   it('les lieux ne sont pas dans l’eau', () => {
     for (const l of Object.values(LIEUX)) if (l !== LIEUX.pont && l !== LIEUX.ponton) expect(dansLEau(l.x, l.z)).toBe(false);
+  });
+
+  it('le décor laisse passer : ni sur un chemin, ni dans l’eau, ni contre un lieu où l’on parle', () => {
+    const { barque, chat, rochers, souches, clotures, lanternes, ...seuls } = DECOR;
+    expect(dansLEau(barque.x, barque.z)).toBe(true);
+    for (const l of [chat, ...Object.values(seuls), ...rochers, ...souches, ...clotures, ...lanternes]) {
+      expect(dansLEau(l.x, l.z), `${l.x}, ${l.z}`).toBe(false);
+      expect(surUnChemin(l.x, l.z), `${l.x}, ${l.z}`).toBe(false);
+      for (const [nom, p] of Object.entries(LIEUX)) if (nom !== 'place' && nom !== 'fete') expect(Math.hypot(l.x - p.x, l.z - p.z), `${nom} ${l.x}, ${l.z}`).toBeGreaterThan(2);
+    }
   });
 });

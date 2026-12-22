@@ -548,6 +548,153 @@
       "image": "content/modeles/images/ourson.png",
       "triangles": 5996,
       "prompt": "Full-body 3D game character concept for a cozy farming life-sim game, cute chibi style: soft rounded shapes, warm pastel colours, gentle hand-painted texture. A small fluffy brown bear cub, big round head, round ears, large shiny friendly eyes, light tan muzzle and belly, sitting on the ground with its legs in front, a tiny smile, a little bit of honey on its nose. Front three-quarter view, whole body visible, plain light grey background, no shadow on the floor. No clothes, no text, no logo."
+    },
+    {
+      "id": "sapin-noel",
+      "genre": "objet",
+      "budget": 9000,
+      "prompt": "Full 3D game asset of a big bushy fir tree with full layered dark green branches down to the bottom, a little fresh white snow on the tips of the branches, planted in a round wooden barrel tub with a red ribbon bow, no baubles, no lights, no star, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "fontaine",
+      "genre": "objet",
+      "budget": 8000,
+      "prompt": "Full 3D game asset of a round village square fountain made of pale cream stone: a wide low round basin with a thick rounded rim, a carved central column and one smaller round bowl on top, completely empty and dry, no water, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people, water"
+    },
+    {
+      "id": "tour-des-lettres",
+      "genre": "batiment",
+      "budget": 10000,
+      "prompt": "Full 3D game asset of a small round stone tower of a village: pale cream stones, a pointed conical roof of red tiles with a little golden ball on top, one arched wooden door, and everything by two: two identical arched windows side by side above the door and two identical small red pennant flags, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "maison-bleue",
+      "genre": "batiment",
+      "budget": 10000,
+      "prompt": "Full 3D game asset of a cosy two-storey village cottage with cream plaster walls and honey-coloured timber beams, a steep slate-blue tiled roof, a stone chimney, round attic window, flower boxes, an arched blue wooden door, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "maison-jaune",
+      "genre": "batiment",
+      "budget": 10000,
+      "prompt": "Full 3D game asset of a small round-cornered village cottage with pale yellow plaster walls, a big soft golden thatched roof, a little brick chimney, a round wooden door with a tiny porch, two round windows and climbing pink flowers, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "moulin",
+      "genre": "batiment",
+      "budget": 9000,
+      "prompt": "Full 3D game asset of the tower of a small country windmill WITHOUT any sails or blades: a round tapered white plaster tower with a stone base, an arched wooden door, two little windows, and a rounded cap roof of brown wooden shingles with a short bare wooden axle sticking out in front, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people, sails, blades, propeller"
+    },
+    {
+      "id": "bonhomme-de-neige",
+      "genre": "objet",
+      "budget": 4000,
+      "prompt": "Full 3D game asset of a cheerful snowman made of three big soft snowballs, with a carrot nose, coal eyes and buttons, two twig arms, a knitted red and white striped scarf and a small green felt hat, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "cadeaux",
+      "genre": "objet",
+      "budget": 4000,
+      "prompt": "Full 3D game asset of a small pile of five wrapped gift boxes of different sizes stacked together, pastel red, green, blue and yellow wrapping paper with big satin ribbon bows, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "rocher",
+      "genre": "objet",
+      "budget": 1500,
+      "prompt": "Full 3D game asset of a group of three smooth rounded grey-beige boulders of different sizes sitting together, with a few soft patches of green moss, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "souche",
+      "genre": "objet",
+      "budget": 3000,
+      "prompt": "Full 3D game asset of an old tree stump with visible rings on top, two small roots, some moss and a little cluster of three brown-capped mushrooms growing on its side, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "panneau-directions",
+      "genre": "objet",
+      "budget": 2500,
+      "prompt": "Full 3D game asset of a wooden signpost with three blank arrow-shaped wooden boards pointing in different directions on one sturdy post, a small tuft of flowers at its foot, nothing written on the boards, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "barque",
+      "genre": "objet",
+      "budget": 3000,
+      "prompt": "Full 3D game asset of a small wooden rowing boat painted soft teal and white, with one bench and two wooden oars resting inside, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "cloture",
+      "genre": "objet",
+      "budget": 1500,
+      "prompt": "Full 3D game asset of one straight section of a low rustic wooden garden fence, three rounded vertical posts joined by two horizontal rails, warm brown wood, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture. Whole object visible, straight front view, isolated on a plain light grey background, no ground, no shadow. --no text, letters, logo, watermark, people"
+    },
+    {
+      "id": "canard",
+      "genre": "objet",
+      "budget": 2500,
+      "prompt": "Full-body 3D game asset of a plump cute little duck floating as if sitting on water, white feathers, orange beak, small folded wings, short tail, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, large shiny friendly eyes. Whole animal visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no clothes, text, letters, logo, watermark, people"
+    },
+    {
+      "id": "chat",
+      "genre": "objet",
+      "budget": 4000,
+      "prompt": "Full-body 3D game asset of a cute small ginger tabby cat sitting upright with its tail curled around its paws, white chest, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, large shiny friendly eyes. Whole animal visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no clothes, text, letters, logo, watermark, people"
+    },
+    {
+      "id": "ecureuil",
+      "genre": "objet",
+      "budget": 4000,
+      "prompt": "Full-body 3D game asset of a cute small red squirrel sitting upright holding an acorn in its front paws, with a very big fluffy tail behind its back, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, large shiny friendly eyes. Whole animal visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no clothes, text, letters, logo, watermark, people"
+    },
+    {
+      "id": "lapin",
+      "genre": "objet",
+      "budget": 4000,
+      "prompt": "Full-body 3D game asset of a cute small beige rabbit sitting on all four paws, long upright ears, round fluffy white tail, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, large shiny friendly eyes. Whole animal visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no clothes, text, letters, logo, watermark, people"
+    },
+    {
+      "id": "rouge-gorge",
+      "genre": "objet",
+      "budget": 2000,
+      "prompt": "Full-body 3D game asset of a tiny round robin bird standing, brown back, bright orange-red breast, white belly, small beak, thin short legs, cute chibi anime style for a cozy farming life-sim game, soft rounded shapes, warm pastel colours, gentle hand-painted texture, large shiny friendly eyes. Whole animal visible, three-quarter front view, isolated on a plain light grey background, no ground, no shadow. --no clothes, text, letters, logo, watermark, people"
+    },
+    {
+      "id": "enfant-magicien",
+      "genre": "personnage",
+      "tenue": { "chapeau": "chapeau-magicien" },
+      "icone": true,
+      "depuis": "enfant-casquette",
+      "animations": [
+        "preset:idle",
+        "preset:walk",
+        "preset:run"
+      ],
+      "prompt": "Same character as the reference image: identical face, hair colour, body proportions, A-pose, front view, art style and plain light grey background. Only change the outfit: replace the red baseball cap with a tall pointed midnight-blue wizard hat with a wide brim and golden stars, worn properly on the head with brown hair showing on the sides; remove the backpack; add a short midnight-blue cape with a golden clasp over the coral t-shirt. Nothing in his hands. Standing straight in A-pose, arms slightly away from the body, whole body visible from head to feet, no shadow on the floor. No text, no logo."
+    },
+    {
+      "id": "enfant-paille",
+      "genre": "personnage",
+      "tenue": { "chapeau": "chapeau-paille" },
+      "icone": true,
+      "depuis": "enfant-casquette",
+      "animations": [
+        "preset:idle",
+        "preset:walk",
+        "preset:run"
+      ],
+      "prompt": "Same character as the reference image: identical face, hair colour, body proportions, A-pose, front view, art style and plain light grey background. Only change the outfit: replace the red baseball cap with a round golden straw hat with a wide brim and a green ribbon, worn properly on the head with brown hair showing on the sides; remove the backpack; add light denim-blue dungarees over the coral t-shirt. Nothing in his hands. Standing straight in A-pose, arms slightly away from the body, whole body visible from head to feet, no shadow on the floor. No text, no logo."
+    },
+    {
+      "id": "enfant-pilote",
+      "genre": "personnage",
+      "tenue": { "chapeau": "chapeau-pilote" },
+      "icone": true,
+      "depuis": "enfant-casquette",
+      "animations": [
+        "preset:idle",
+        "preset:walk",
+        "preset:run"
+      ],
+      "prompt": "Same character as the reference image: identical face, hair colour, body proportions, A-pose, front view, art style and plain light grey background. Only change the outfit: replace the red baseball cap with a rounded brown leather vintage pilot helmet with big round goggles pushed up on the forehead, worn properly on the head with a little brown hair showing on the forehead; replace the t-shirt with a short brown leather pilot jacket with a cream fur collar; keep the green backpack. Nothing in his hands. Standing straight in A-pose, arms slightly away from the body, whole body visible from head to feet, no shadow on the floor. No text, no logo."
     }
   ]
 }

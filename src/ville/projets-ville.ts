@@ -175,6 +175,7 @@ async function auChantier(c: ContexteProjets): Promise<void> {
     if (complet(p, c.etat().projets)) {
       c.changer({ ...c.etat(), projets: terminer(c.etat().projets, jour) });
       bruitage.finDeManche();
+      bruitage.son('applaudir', 0.6);
       confettis(80);
       await carte(f, p.nom, T.complet, ['Super !']);
       break;

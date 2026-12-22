@@ -1,0 +1,24 @@
+{
+  "_lisez-moi": "Le sapin de la place, du 1er décembre au 6 janvier (src/ville/noel.ts) : après sa séance du jour, l'enfant choisit une boule et l'accroche ; et le chat de la ville, qu'on peut caresser. couleurs : les boules proposées (nom lu par l'enfant). Textes validés par le parent (A_VALIDER.md, point 52).",
+  "valide": true,
+  "couleurs": [
+    { "id": "rouge", "nom": "rouge", "couleur": "#d8332f" },
+    { "id": "or", "nom": "dorée", "couleur": "#f2b632" },
+    { "id": "bleu", "nom": "bleue", "couleur": "#2f7fd8" },
+    { "id": "argent", "nom": "argentée", "couleur": "#d5dce6" },
+    { "id": "violet", "nom": "violette", "couleur": "#8a4fd0" },
+    { "id": "rose", "nom": "rose", "couleur": "#f07fb0" }
+  ],
+  "textes": {
+    "nom": "Le sapin de la place",
+    "regarder": "Regarder",
+    "decorer": "Décorer",
+    "choisir": "Bravo, ta séance du jour est finie ! Quelle boule veux-tu accrocher au sapin ?",
+    "premiere": "Ta première boule brille sur le sapin !",
+    "accrochee": "Ta boule brille sur le sapin ! Il y en a {nombre} maintenant.",
+    "seance": "Finis ta séance du jour, puis reviens : tu pourras accrocher une boule au sapin.",
+    "deja": "Tu as déjà accroché ta boule aujourd’hui. Reviens après ta prochaine séance !",
+    "caresser": "Caresser",
+    "chat": "Le chat"
+  }
+}

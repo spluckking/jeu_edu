@@ -243,3 +243,9 @@ Questions qui peuvent attendre. Elles ne bloquent pas le jeu.
    - pour l'enfant, à la fin de la séance : « J’envoie ton travail… » puis « C’est envoyé ! » (sous le titre « Séance du jour ») ;
    - pour le parent, sur le téléphone : « Dernier envoi de la tablette : aujourd’hui à 18 h 42. » (ou « hier à … », ou la date) et « Aucun envoi de la tablette pour l’instant. ».
 
+52. **Le sapin de la place, le chat, trois tenues et trois lieux de la carte** (`content/ville/noel.json`, `content/ville/vitrine.json`, `content/ville/carte.json`) : proposés par Claude le 22 décembre 2026, pendant la revue complète du jeu demandée par le parent. Du 1er décembre au 6 janvier, un sapin est sur la place : après sa séance du jour, l’enfant choisit une boule et l’accroche (une par jour, sans rien perdre s’il ne vient pas). Un chat vit près de la maison : on peut le caresser. Trois tenues de plus entrent dans la vitrine des lots. **Validés par le parent le 22 décembre 2026**, les nouveaux textes :
+   - **le sapin** : « Le sapin de la place » ; les boutons « Regarder » et « Décorer » ; « Bravo, ta séance du jour est finie ! Quelle boule veux-tu accrocher au sapin ? » ; les boules « rouge », « dorée », « bleue », « argentée », « violette », « rose » ; « Ta première boule brille sur le sapin ! » ; « Ta boule brille sur le sapin ! Il y en a {nombre} maintenant. » ; « Finis ta séance du jour, puis reviens : tu pourras accrocher une boule au sapin. » ; « Tu as déjà accroché ta boule aujourd’hui. Reviens après ta prochaine séance ! » ;
+   - **le chat** : « Le chat », avec le bouton « Caresser » ;
+   - **la vitrine et l’armoire** : « le chapeau de paille », « le chapeau de magicien », « le casque de pilote » ;
+   - **la carte** : « Le moulin », « La maison jaune », « La maison bleue ».
+   **Validés aussi par le parent le 22 décembre 2026** : les nouvelles musiques et les nouveaux bruits (`public/sons/`).

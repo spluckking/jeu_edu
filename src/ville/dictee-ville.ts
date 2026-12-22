@@ -58,8 +58,6 @@ const bouton = (classe: string, texte: string): HTMLButtonElement => {
 
 // --- Le décor : tableau, tour, pont, mur -------------------------------------------------------
 
-const hex = (c: string): number => Number.parseInt(c.slice(1), 16);
-
 function decor(c: Contexte, x: number, z: number, cap: number, dessiner: (f: (t: Vec3, p: Vec3, peinture: Peinture, opt?: object) => void) => void): void {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
@@ -79,14 +77,7 @@ function construireDecor(c: Contexte): void {
     f([0.26, 0.26, 0.26], [1.15, 2.6, 0.12], 'rouge', { forme: 'boule' });
   });
   c.obstacles.push({ x: LIEUX.tableau.x, z: LIEUX.tableau.z, r: 1.3 });
-  // La tour des lettres doubles : une tour ronde, toit pointu rouge.
-  decor(c, LIEUX.tour.x, LIEUX.tour.z, LIEUX.tour.cap, (f) => {
-    f([3, 4.5, 3], [0, 2.25, 0], 0xe9dcc6, { forme: 'tube' });
-    f([3.4, 0.4, 3.4], [0, 4.6, 0], 0xd8c9b0, { forme: 'tube' });
-    f([3.6, 2.6, 3.6], [0, 6.1, 0], hex(PIEGES.double.couleur), { forme: 'cone' });
-    f([1, 1.6, 0.2], [0, 0.8, 1.5], 'bois');
-    for (const a of [0.7, -0.7]) f([0.5, 0.7, 0.2], [Math.sin(a) * 1.5, 3, Math.cos(a) * 1.5], 0x7cc4e8);
-  });
+  // La tour des lettres doubles est un modèle Tripo, posé avec le paysage (main.ts).
   c.obstacles.push({ x: LIEUX.tour.x, z: LIEUX.tour.z, r: 2 });
   // Le pont du m, c'est le pont sur la rivière, sur la route de la fête (monde.ts).
   // Le mur des mots : un muret de pierres claires avec des plaques.
@@ -199,6 +190,7 @@ async function revisionOuConcours(c: Contexte): Promise<void> {
     c.changer(noterConcours(c.dictee(), jour, resultats));
     const justes = resultats.filter((x) => x.juste).length;
     bruitage.finDeManche();
+    bruitage.son('applaudir', 0.6);
     confettis(60);
     await message(f, 'Bravo pour le concours !', `${justes} mot${justes > 1 ? 's' : ''} sur ${resultats.length} du premier coup.${justes < resultats.length ? ' On reprend les autres ensemble.' : ' Tout est juste !'}`, 'Continuer');
     e = c.dictee();

@@ -233,12 +233,13 @@ async function agir(c: ContexteVerger, i: number, point: PointInteret): Promise<
     case 'fruits': {
       const r = cueillir(place, esp, jour, i);
       if (!r || !a) break;
-      c.changer({ ...e, verger: avecArbre(r.arbre) });
       bruitage.son('cueillette');
       brouillonDisponible(true);
       const juste = await partager(f, a, r.nombre, r.paniers, r.parPanier);
+      // L'arbre cueilli et les fruits s'enregistrent ensemble, à la fin du partage : si le jeu se
+      // ferme au milieu, l'arbre porte encore ses fruits et rien n'est perdu.
       const e2 = c.etat();
-      c.changer({ ...e2, panier: mettre(e2.panier, r.fruit, r.nombre) });
+      c.changer({ ...e2, verger: e2.verger.map((x, k) => (k === i ? r.arbre : x)), panier: mettre(e2.panier, r.fruit, r.nombre) });
       bruitage.finDeManche();
       confettis();
       const valeurs = { nombre: r.nombre, fruits: nomDe(r.fruit).pluriel, paniers: r.paniers, parPanier: r.parPanier };

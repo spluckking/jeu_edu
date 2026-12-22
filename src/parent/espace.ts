@@ -535,7 +535,7 @@ export async function ouvrirEspaceParent(o: OptionsEspace): Promise<void> {
   });
 }
 
-/** Un appui long (2 s) sur ce bouton ouvre la porte ; un appui court ne fait rien. */
+/** Un appui long (1,5 s) sur ce bouton ouvre la porte ; un appui court ne fait rien. */
 export function porteParent(bouton: HTMLElement, ouvrir: () => void): void {
   let minuterie = 0;
   let doigt: number | null = null;

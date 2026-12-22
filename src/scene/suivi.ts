@@ -31,6 +31,9 @@ export class CameraHaute {
   /** 0 : vue haute ; 1 : zoom sur le stand. */
   zoom = 0;
   private stand: Cadrage | null = null;
+  /** Le point suivi : il rattrape le personnage en douceur (départs et arrêts sans secousse). */
+  private readonly suivi = new THREE.Vector3();
+  private pret = false;
   private readonly position = new THREE.Vector3();
   private readonly cible = new THREE.Vector3();
   private readonly zoomPos = new THREE.Vector3();
@@ -48,7 +51,11 @@ export class CameraHaute {
 
   /** Pose voulue pour ce personnage. Avec dt = 0, la pose est prise d'un coup. */
   pose(heros: THREE.Object3D, dt: number): { position: THREE.Vector3; cible: THREE.Vector3; champ: number } {
-    const p = heros.position;
+    // Un grand saut (une porte, la carte) : la caméra arrive d'un coup.
+    if (dt <= 0 || !this.pret || this.suivi.distanceTo(heros.position) > 6) this.suivi.copy(heros.position);
+    else this.suivi.lerp(heros.position, 1 - Math.exp(-dt * 9));
+    this.pret = true;
+    const p = this.suivi;
     const voulu = this.stand ? 1 : 0;
     this.zoom = dt <= 0 ? voulu : this.zoom + (voulu - this.zoom) * Math.min(1, dt * 2.5);
     this.position.set(p.x, 0.8 + Math.sin(TANGAGE) * DISTANCE, p.z + Math.cos(TANGAGE) * DISTANCE);

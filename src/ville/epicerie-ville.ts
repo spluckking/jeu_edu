@@ -171,7 +171,7 @@ function poserLesPieces(f: HTMLElement, v: Vendeur, p: Article): Promise<number[
       for (const x of pieces(retirer(v.etat().porteMonnaie, donne) ?? {})) {
         const b = piece(x);
         b.addEventListener('click', () => {
-          bruitage.touche();
+          if (!bruitage.son('pieces', 0.5)) bruitage.touche();
           donne.push(x);
           remarque.textContent = '';
           dessiner();
@@ -226,7 +226,7 @@ function rendreLaMonnaie(f: HTMLElement, v: Vendeur, p: Article, donne: number[]
     for (const v of PIECES_RONDES.filter((x) => x < somme(donne))) {
       const b = piece(v);
       b.addEventListener('click', () => {
-        bruitage.touche();
+        if (!bruitage.son('pieces', 0.5)) bruitage.touche();
         pris.push(v);
         dessiner();
       });
@@ -293,6 +293,7 @@ export async function acheterUnProduit(v: Vendeur, f: HTMLElement, p: Article): 
   if (!r) return false;
   v.changer({ ...v.etat(), ...r });
   rafraichirHud();
+  bruitage.son('caisse');
   confettis();
   await carte(f, T.nom, T.merci, ['D’accord !'], [icone(p.id)]);
   return true;
@@ -320,7 +321,7 @@ async function vendreSesRecoltes(c: ContexteEpicerie, f: HTMLElement): Promise<v
   }
   c.changer(e);
   majHud(c);
-  bruitage.reussite();
+  if (!bruitage.son('caisse')) bruitage.reussite();
   const rangee = creer('div', 'rangee-argent');
   for (const x of decomposer(somme(paye))) rangee.append(piece(x));
   // Toutes les récoltes sont rachetées au même prix (1 €) pour l'instant.
