@@ -1,6 +1,6 @@
 {
-  "_lisez-moi": "Le sapin de la place, du 1er décembre au 6 janvier (src/ville/noel.ts) : après sa séance du jour, l'enfant choisit une boule et l'accroche ; et le chat de la ville, qu'on peut caresser. couleurs : les boules proposées (nom lu par l'enfant). valide=false : textes à relire (A_VALIDER.md).",
-  "valide": false,
+  "_lisez-moi": "Le sapin de la place, du 1er décembre au 6 janvier (src/ville/noel.ts) : après sa séance du jour, l'enfant choisit une boule et l'accroche ; et le chat de la ville, qu'on peut caresser. couleurs : les boules proposées (nom lu par l'enfant). Textes validés par le parent (A_VALIDER.md, point 52).",
+  "valide": true,
   "couleurs": [
     { "id": "rouge", "nom": "rouge", "couleur": "#d8332f" },
     { "id": "or", "nom": "dorée", "couleur": "#f2b632" },
