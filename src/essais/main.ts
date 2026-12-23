@@ -7,7 +7,7 @@ import '@fontsource/andika/latin-700.css';
 import '../ville/ville.css';
 import './essais.css';
 import T from '../../content/fete/essais.json';
-import { bruitage } from '../son/bruitages.ts';
+import { bruitage, demarrerSon } from '../son/bruitages.ts';
 import { bouton, creer } from '../ville/interface.ts';
 import G from '../../content/fete/golem-express.json';
 import { jouerGolem, voirResultats } from './golem-express-vue.ts';
@@ -17,6 +17,8 @@ import { jouerStand } from './stand-vue.ts';
 import { STANDS_ESSAI } from './stands-essai.ts';
 
 const menu = document.getElementById('essais')!;
+// Le son ne démarre qu'après un geste (cette page restait muette).
+addEventListener('pointerdown', demarrerSon, { capture: true });
 
 /** Ouvre un jeu par-dessus le menu, et le referme à la sortie. */
 async function ouvrir(jouer: (f: HTMLElement) => Promise<void>): Promise<void> {

@@ -293,6 +293,13 @@ export const bruitage = {
     souffle(0.05, 0.1, 1800 + Math.random() * 600, force * 0.35, 0.8);
   },
   /** Des tickets gagnés : petit scintillement. */
+  /** Un cercle de lumière du Golem Express : une note douce, plus haute à chaque cercle d'une série. */
+  cercle(serie: number): void {
+    const gamme = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+    const f = gamme[serie < gamme.length ? serie : 5 + (serie % 3)]!;
+    note(f, 0, 0.3, 0.11, 'triangle');
+    note(f * 2, 0.03, 0.22, 0.035);
+  },
   ticket(): void {
     if (jouer('bruitage-ticket', 0.7)) return;
     note(1568, 0, 0.18, 0.1, 'triangle');

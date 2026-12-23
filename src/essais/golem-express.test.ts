@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   affiner,
   ajuster,
+  allureApres,
+  avancePoursuite,
   avecRappel,
   cout,
+  creerParcours,
   creerRiviere,
   DEMI_RIVIERE_MAX,
   DEMI_RIVIERE_MIN,
@@ -11,8 +14,10 @@ import {
   DERIVE_MAX,
   dPrime,
   ecartType,
+  elanApres,
   estLaCible,
   FACTEUR_MAX,
+  FREIN_BERGE,
   lieuOuvertPar,
   lieuxOuverts,
   manchesDuJour,
@@ -22,8 +27,8 @@ import {
   penche,
   piege,
   piegesPossibles,
-  prochaineEpreuve,
   prochainObjet,
+  rattrape,
   reglageCaisses,
   reglagePilotage,
   reussiteCaisses,
@@ -83,8 +88,9 @@ describe('le Golem Express', () => {
     const facile = reglagePilotage(1);
     const dur = reglagePilotage(NIVEAU_MAX);
     expect(dur.vitesse).toBeGreaterThan(facile.vitesse);
-    expect(dur.espacement).toBeLessThan(facile.espacement);
-    expect(dur.largeurPorte).toBeLessThan(facile.largeurPorte);
+    // Moins de temps d'une épreuve à la suivante.
+    expect(dur.espacement / dur.vitesse).toBeLessThan(facile.espacement / facile.vitesse);
+    expect(dur.largeurCercle).toBeLessThan(facile.largeurCercle);
     expect(dur.ecartMax).toBeGreaterThan(facile.ecartMax);
     expect(facile.partRochers).toBe(0);
     expect(reglageCaisses(NIVEAU_MAX).fenetre).toBeLessThan(reglageCaisses(1).fenetre);
@@ -92,19 +98,46 @@ describe('le Golem Express', () => {
     expect(reglageCaisses(NIVEAU_MAX).ressemblance).toBe(3);
   });
 
-  it('les portes restent dans la galerie et toujours atteignables', () => {
+  it('les cercles restent sur l’eau, toujours atteignables, et vont d’une berge à l’autre', () => {
     for (let n = 1; n <= NIVEAU_MAX; n++) {
       const r = reglagePilotage(n);
-      // Le temps entre deux épreuves suffit pour aller d'une porte à la suivante, même la plus loin,
-      // et même contre le courant d'un virage.
-      expect(r.ecartMax / (VITESSE_COTE - DERIVE_MAX)).toBeLessThan(r.espacement / r.vitesse);
+      const parcours = creerParcours(n, Math.random);
       let x = 0;
-      for (let i = 0; i < 300; i++) {
-        const e = prochaineEpreuve(n, x, Math.random);
-        expect(Math.abs(e.x) + (e.sorte === 'porte' ? e.largeur : 0)).toBeLessThanOrEqual(0.96);
-        if (e.sorte === 'porte') x = e.x;
+      let distance = 0;
+      let gauche = 0;
+      let droite = 0;
+      for (let i = 0; i < 400; i++) {
+        const { epreuve: e, ecart } = parcours.suivante();
+        expect(ecart).toBeGreaterThanOrEqual(r.espacement * 0.9 - 1e-9);
+        distance += ecart;
+        expect(Math.abs(e.x) + (e.sorte === 'cercle' ? e.largeur : 0)).toBeLessThanOrEqual(0.96);
+        if (e.sorte !== 'cercle') continue;
+        // Le temps depuis le cercle d'avant suffit pour arriver sur celui-ci, même contre le courant.
+        expect((Math.abs(e.x - x) - e.largeur) / (VITESSE_COTE - DERIVE_MAX)).toBeLessThan(distance / r.vitesse);
+        x = e.x;
+        distance = 0;
+        if (x < -0.15) gauche++;
+        if (x > 0.15) droite++;
       }
+      expect(gauche).toBeGreaterThan(20);
+      expect(droite).toBeGreaterThan(20);
     }
+  });
+
+  it('les cercles se suivent de près : plusieurs sont visibles à la fois', () => {
+    for (let n = 1; n <= NIVEAU_MAX; n++) {
+      const r = reglagePilotage(n);
+      expect(r.espacement / r.vitesse).toBeLessThanOrEqual(1.7);
+      expect(130 / r.espacement).toBeGreaterThan(3);
+    }
+  });
+
+  it('frotter la berge ralentit un peu, puis la barque repart', () => {
+    let a = 1;
+    for (let i = 0; i < 60; i++) a = allureApres(a, true, 1 / 60);
+    expect(a).toBe(FREIN_BERGE);
+    for (let i = 0; i < 60; i++) a = allureApres(a, false, 1 / 60);
+    expect(a).toBe(1);
   });
 
   it('la rivière tourne et change de largeur, sans à-coups', () => {
@@ -125,10 +158,12 @@ describe('le Golem Express', () => {
     expect(r.derive(0, 14)).toBeCloseTo(0, 6);
   });
 
-  it('passer dans une porte, passer à côté d’un rocher', () => {
-    const porte = { sorte: 'porte', x: 0.3, largeur: 0.2 } as const;
-    expect(reussitEpreuve(porte, 0.35)).toBe(true);
-    expect(reussitEpreuve(porte, 0.6)).toBe(false);
+  it('passer sur un cercle, passer à côté d’un rocher', () => {
+    const cercle = { sorte: 'cercle', x: 0.3, largeur: 0.2 } as const;
+    expect(reussitEpreuve(cercle, 0.35)).toBe(true);
+    // Le bord de la coque suffit.
+    expect(reussitEpreuve(cercle, 0.3 + 0.2 + DEMI_WAGONNET / 2 - 0.01)).toBe(true);
+    expect(reussitEpreuve(cercle, 0.6)).toBe(false);
     const rocher = { sorte: 'rocher', x: 0, largeur: 0.26 } as const;
     expect(reussitEpreuve(rocher, 0.1)).toBe(false);
     expect(reussitEpreuve(rocher, 0.26 + DEMI_WAGONNET + 0.01)).toBe(true);
@@ -192,6 +227,28 @@ describe('le Golem Express', () => {
     const b = ajuster(a.niveaux, manche(50, 10, 5), a.difficiles);
     expect(b.niveaux).toEqual({ pilotage: 3, caisses: 3 });
     expect(ajuster({ pilotage: 1, caisses: 1 }, manche(10, 0, 10), 3).niveaux).toEqual({ pilotage: 1, caisses: 1 });
+  });
+
+  it('l’élan monte à chaque réussite, retombe un peu à chaque raté, et reste entre 0 et 1', () => {
+    let e = 0;
+    for (let i = 0; i < 20; i++) e = elanApres(e, true);
+    expect(e).toBe(1);
+    e = elanApres(e, false);
+    expect(e).toBeGreaterThan(0.5);
+    for (let i = 0; i < 20; i++) e = elanApres(e, false);
+    expect(e).toBe(0);
+  });
+
+  it('la poursuite : au bout de la manche, le petit golem est rattrapé si et seulement s’il y a une étoile', () => {
+    for (const m of [manche(90, 19, 1), manche(80, 16, 2), manche(79, 20, 0), manche(100, 10, 0), manche(100, 20, 10), mesuresVides()]) {
+      const etoile = ajuster({ pilotage: 5, caisses: 5 }, m, 0).etoile;
+      expect(rattrape(m)).toBe(etoile);
+      expect(avancePoursuite(1, m) >= 1).toBe(etoile);
+    }
+    // En route : il se rapproche avec le temps, et plus vite quand on réussit mieux.
+    expect(avancePoursuite(0, manche(90, 19, 1))).toBe(0);
+    expect(avancePoursuite(0.5, manche(90, 19, 1))).toBeCloseTo(0.5, 6);
+    expect(avancePoursuite(0.5, manche(40, 19, 1))).toBeLessThan(avancePoursuite(0.5, manche(60, 19, 1)));
   });
 
   it('la régularité des réactions', () => {
