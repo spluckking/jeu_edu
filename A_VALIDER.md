@@ -4,11 +4,11 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
 
 **Comment s'en servir**
 
-- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 54**), l'endroit où il s'affiche et la phrase exacte.
+- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 55**), l'endroit où il s'affiche et la phrase exacte.
 - Une fois validé, le point passe tel quel dans `docs/archives/textes-valides.md`, et `"valide"` passe à `true` dans le JSON.
 - Les numéros ne changent jamais : `DECISIONS.md` et le code les citent.
 
-**En attente** : les points 30, 31, 33, 41 et 53 ci-dessous. Les textes des quatre premiers sont déjà dans le jeu ; le 53 n'est pas publié.
+**En attente** : les points 30, 31, 33, 41, 53 et 54 ci-dessous. Les textes des quatre premiers sont déjà dans le jeu ; le 53 et le 54 ne sont pas publiés.
 
 **Anciens points sans validation écrite**, gardés dans l'archive : 9 (noms des cadeaux des manèges) et 11 (noms des lieux de piège, phrases du concours d'écriture). Ces textes sont encore dans le jeu.
 
@@ -46,3 +46,9 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
    - le bilan : « La barque : 92 %. Les minerais : 81 %. », « Une étoile ! Tu as rattrapé le petit golem : il monte dans ta barque. », « Bien joué ! Le petit golem est encore devant. Pour le rattraper, il faut 8 sur 10 pour la barque et pour les minerais. » ;
    - la fin : « Bravo, pilote ! 3 petits golems voyagent avec toi maintenant. » (« Un petit golem voyage avec toi maintenant. » ; à 0 : « Encore un effort pour rattraper ton premier petit golem. ») ;
    - pour le parent, l’aide des résultats : « Pilotage : part des cercles passés et des rochers évités. » (au lieu des portes).
+
+54. **Fête : le Golem Express arrive en ville** (`content/ville/quai.json`, `src/ville/quai.ts`, `src/ville/quai-ville.ts`) : demandé par le parent, **fait dans le programme, pas encore publié**. Au bord de la rivière, à la fête foraine : un ponton, une enseigne et le golem dans sa barque. La première fois, rien ne se voit avant la fin de la séance du jour ; la barque arrive alors, avec l’annonce ci-dessous. Ensuite elle reste au quai, et on embarque chaque jour après la séance du jour (3 manches de 3 minutes par jour, réglable dans l’espace parent, « Le Golem Express : résultats »). **À valider**, les textes :
+   - l’annonce : « Surprise ! », « Bravo, ta séance du jour est finie ! Une barque vient d’arriver à la fête foraine, au bord de la rivière. Un golem t’attend pour naviguer. Va voir ! », « J’y vais ! » ;
+   - au quai : l’enseigne « Le Golem Express » et le bouton « Embarquer » ;
+   - avant la fin de la séance : « Le golem prépare sa barque. Finis d’abord ta séance du jour, puis reviens naviguer avec lui ! », « D’accord » ;
+   - sur la carte : « Le Golem Express », « Le golem t’attend dans sa barque, à la fête foraine, au bord de la rivière. ».

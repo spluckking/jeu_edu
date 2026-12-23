@@ -12,6 +12,7 @@ import { chargerModeles, COULEURS, creerScene, PORTEE_VUE, SYMBOLES, type Modele
 // Les styles des ateliers, des manèges et du Golem : chargés par l'écran lui-même, pour qu'ils
 // s'appliquent aussi dans la ville (avant, seule la page des essais les chargeait).
 import './essais.css';
+import { choisirMemoire, ecrire, lire, manchesRestantes, neuve, type Orientation, type Pilotage, type Sauvegarde } from './golem-sauvegarde.ts';
 import {
   affiner,
   ajuster,
@@ -26,7 +27,6 @@ import {
   dureeVol,
   DEMI_WAGONNET,
   DUREE_ECHAUFFEMENT,
-  DUREE_MANCHE,
   DUREES_MANCHE,
   ecartAuRythme,
   elanApres,
@@ -35,7 +35,6 @@ import {
   lieuxOuverts,
   manchesDuJour,
   mesuresVides,
-  MINUTES_PAR_JOUR,
   penche,
   piegesPossibles,
   prochainObjet,
@@ -60,60 +59,6 @@ import {
   type Objet,
   type Resultat,
 } from './golem-express.ts';
-
-const CLE = 'golem-express';
-
-// --- La sauvegarde (sur la tablette seulement) -------------------------------------------------
-
-type Orientation = 'paysage' | 'portrait';
-type Pilotage = 'inclinaison' | 'doigt';
-
-interface Sauvegarde {
-  niveaux: Niveaux;
-  wagons: number;
-  /** Le temps de jeu par jour choisi par le parent (minutes), et la durée d'une manche (s). */
-  minutes: number;
-  duree: number;
-  difficiles: number;
-  echauffement: string;
-  resultats: Resultat[];
-  /** Le jour en cours et ses manches jouées. */
-  jour: string;
-  manchesJour: number;
-  pilotage: Pilotage;
-  /** Le sens de l'inclinaison, appris au réglage, pour chaque orientation de l'écran. */
-  sens: Partial<Record<Orientation, 1 | -1>>;
-}
-
-const neuve = (): Sauvegarde => ({
-  niveaux: { pilotage: 1, caisses: 1 },
-  wagons: 0,
-  minutes: MINUTES_PAR_JOUR,
-  duree: DUREE_MANCHE,
-  difficiles: 0,
-  echauffement: '',
-  resultats: [],
-  jour: '',
-  manchesJour: 0,
-  pilotage: 'inclinaison',
-  sens: {},
-});
-
-export function lire(): Sauvegarde {
-  try {
-    const s = localStorage.getItem(CLE);
-    return s ? { ...neuve(), ...(JSON.parse(s) as Partial<Sauvegarde>) } : neuve();
-  } catch {
-    return neuve();
-  }
-}
-function ecrire(s: Sauvegarde): void {
-  try {
-    localStorage.setItem(CLE, JSON.stringify(s));
-  } catch {
-    // Pas de stockage (navigation privée) : le jeu marche quand même, sans mémoire.
-  }
-}
 
 // --- Le capteur d'inclinaison ------------------------------------------------------------------
 
@@ -779,11 +724,18 @@ function reglerInclinaison(f: HTMLElement): Promise<1 | -1 | null> {
 
 // --- Le déroulé d'une partie -------------------------------------------------------------------
 
-/** Une partie, avec sa musique, qui s'arrête quand on sort. */
-export async function jouerGolem(f: HTMLElement): Promise<void> {
+/** Une partie, avec sa musique, qui s'arrête quand on sort. essai : la page des essais, qui a sa
+ *  propre mémoire et où les manches ne sont pas comptées. */
+export async function jouerGolem(f: HTMLElement, essai = false): Promise<void> {
+  choisirMemoire(essai);
   try {
+    if (essai) {
+      const s = lire();
+      if (!manchesRestantes(s, aujourdhui())) ecrire({ ...s, manchesJour: 0 });
+    }
     await partie(f);
   } finally {
+    choisirMemoire(false);
     musique.arreter();
     musique.endroit('ambiance-riviere', 0);
     musique.endroit('ambiance-feu', 0);
@@ -985,7 +937,7 @@ export function voirResultats(f: HTMLElement): Promise<void> {
         return;
       }
       const x = lire();
-      ecrire({ ...neuve(), minutes: x.minutes, duree: x.duree, pilotage: x.pilotage, sens: x.sens });
+      ecrire({ ...neuve(), minutes: x.minutes, duree: x.duree, pilotage: x.pilotage, sens: x.sens, ouvertLe: x.ouvertLe });
       fini();
     });
     const fermer = bouton('bouton-principal', T.parent.fermer);

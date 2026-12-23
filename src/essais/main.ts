@@ -1,5 +1,5 @@
 // La page d'essais pour la fête (essais-fete.html) : le parent essaie les nouveaux stands et
-// manèges avant de choisir ceux qu'on met en place. Rien n'est enregistré.
+// manèges avant de choisir ceux qu'on met en place. Rien n'est enregistré dans la partie de l'enfant.
 
 import '../style.css';
 import '@fontsource/andika/latin-400.css';
@@ -49,9 +49,10 @@ menu.append(
   retour,
   creer('h1', '', T.page.titre),
   creer('p', 'essais-aide', T.page.aide),
-  // Le Golem Express d'abord : c'est l'essai en cours, visible sans faire défiler.
+  // Le Golem Express d'abord, visible sans faire défiler (en ville, c'est l'attraction de la rivière).
   rangee(T.page.attention, [
-    { titre: G.titre, jouer: jouerGolem },
+    // Sa propre mémoire : les manches de l'enfant, en ville, ne bougent pas.
+    { titre: G.titre, jouer: (f) => jouerGolem(f, true) },
     { titre: G.parent.titre, jouer: voirResultats },
   ]),
   rangee(T.page.stands, STANDS_ESSAI.map((s) => ({ titre: s.titre, jouer: (f) => jouerStand(f, s) }))),

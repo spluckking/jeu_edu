@@ -101,6 +101,9 @@ import { MODELES_DU_DECOR, poserDecor } from './decor-ville.ts';
 import { creerAnimaux, MODELES_ANIMAUX } from './animaux.ts';
 import { installerNoel, MODELES_NOEL } from './noel-ville.ts';
 import { periodeDesFetes } from './noel.ts';
+import { installerQuai, resultatsDuGolem, type Quai } from './quai-ville.ts';
+import golemT from '../../content/fete/golem-express.json';
+import quaiT from '../../content/ville/quai.json';
 import noelT from '../../content/ville/noel.json';
 import vitrineT from '../../content/ville/vitrine.json';
 import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, DECOR, devantLeStand, distanceALaRiviere, ETANG, FETE, FONTAINE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
@@ -546,6 +549,19 @@ async function peuplerLaNature(): Promise<void> {
         }),
       ),
     );
+  const q = await installerQuai(ville, {
+    points,
+    obstacles,
+    lampes,
+    occupe: (oui) => occuper(oui),
+    seanceFinie: seanceDuJourEstFinie,
+    libre: () => villePrete && !occupe && !enDialogue && !ecranParDessus && !tourDeRoue && !dansLaMaison && !document.querySelector(ECRANS_PAR_DESSUS),
+    enCourse: (oui) => void (sonDuGolem = oui),
+    poser,
+    ombres: ombre,
+  });
+  quai = q;
+  animations.push((t) => q.animer(t, heros.racine.position));
   const betes = await creerAnimaux(obstacles, DECOR.chat, ombre);
   ville.add(betes.racine);
   animations.push((t, dt) => betes.animer(t, dt, heros.racine.position));
@@ -556,6 +572,9 @@ async function peuplerLaNature(): Promise<void> {
   }
   points.push({ verbe: vitrineT.textes.regarder, nom: carteT.titre, x: DECOR.panneau.x, z: DECOR.panneau.z, rayon: 2.8, action: () => void ouvrirLaCarte() });
 }
+/** Le quai du Golem Express (quai-ville.ts), une fois posé ; et pendant la course, ses sons à lui. */
+let quai: Quai | null = null;
+let sonDuGolem = false;
 /** Ce qui bouge tout seul dans la ville, à chaque image. */
 const animations: Array<(t: number, dt: number) => void> = [];
 
@@ -1598,6 +1617,8 @@ void feteInstallee.then(() => {
       { titre: 'Le sujet de la prochaine grande quête', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
       { titre: 'La photo de l’enfant', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },
       { titre: 'La photo de famille', ouvrir: () => void choisirPhoto('famille').then((b) => b && mettreDansLeCadre('famille', b)) },
+      // Les résultats de l'enfant au Golem Express, le temps de jeu par jour et le sens du pilotage.
+      { titre: golemT.parent.titre, ouvrir: () => resultatsDuGolem() },
       // Les jeux en essai (stands, manèges, Golem Express) : une page à part, qui ramène à la ville.
       { titre: 'Les essais de la fête (Golem Express…)', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
     ],
@@ -1874,6 +1895,8 @@ const BRUITS_FETE = ['fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue'] 
 /** L'eau près de la rivière, les oiseaux près du verger et dans le bois des mûres : plus fort
  *  quand on approche ; rien dans la maison ni derrière un écran. */
 function ambiancesDeLEndroit(): void {
+  // Pendant la course du Golem Express, c'est elle qui fait couler la rivière.
+  if (sonDuGolem) return;
   const p = heros.racine.position;
   const ici = !occupe && !tourDeRoue && !dansLaMaison && !ecranParDessus;
   const proche = (d: number, pres: number, loin: number): number => (ici ? 1 - Math.min(1, Math.max(0, (d - pres) / (loin - pres))) : 0);
@@ -2464,6 +2487,7 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
     if (pourLaCarte) duJour(LIEUX.fete, Q.stands);
     else for (const id of Object.keys(FETE.stands) as IdStand[]) if (!standFini(id)) duJour(devantLeStand(FETE.stands[id]), Q.stands);
   }
+  if (quai?.ouvert()) duJour(FETE.quai.embarquer, quaiT.carte, 3.1);
   return liste;
 }
 

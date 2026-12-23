@@ -32,6 +32,10 @@ _À éviter_ : matière, module
 Un stand sans contenu scolaire : logique ou dextérité.
 _À éviter_ : jeu bonus, récréation
 
+**Golem Express** :
+Le stand de détente de la rivière, à l'ouest de la fête foraine : au **quai**, l'enfant embarque dans la barque du golem, une fois sa séance du jour finie. La barque y est arrivée par surprise.
+_À éviter_ : port, bateau, train
+
 **Verger** :
 Les quatre emplacements à côté de la maison où l'enfant plante ses jeunes arbres fruitiers. Un arbre grandit avec un arrosage par jour (jeune arbre, arbuste, fleurs), puis porte ses fruits ; devenu grand, il n'a plus besoin d'eau et redonne des fruits quelques jours après chaque cueillette. La cueillette se range en paniers égaux (le partage).
 _À éviter_ : jardin, plantation, potager (le potager, ce sont les légumes)

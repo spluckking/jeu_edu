@@ -2246,3 +2246,11 @@ a.lien-gardien {
 .grille-boules {
   grid-template-columns: repeat(3, 1fr);
 }
+
+/* La surprise du Golem Express : son image, dans la carte. */
+.image-surprise {
+  display: block;
+  width: min(46vh, 60vw, 380px);
+  margin: 4px auto 10px;
+  border-radius: 24px;
+}
