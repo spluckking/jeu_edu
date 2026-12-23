@@ -1,5 +1,5 @@
 // La page d'essais pour la fête (essais-fete.html) : le parent essaie les nouveaux stands et
-// manèges avant de choisir ceux qu'on met en place. Rien n'est enregistré.
+// manèges avant de choisir ceux qu'on met en place. Rien n'est enregistré dans la partie de l'enfant.
 
 import '../style.css';
 import '@fontsource/andika/latin-400.css';
@@ -7,7 +7,7 @@ import '@fontsource/andika/latin-700.css';
 import '../ville/ville.css';
 import './essais.css';
 import T from '../../content/fete/essais.json';
-import { bruitage } from '../son/bruitages.ts';
+import { bruitage, demarrerSon } from '../son/bruitages.ts';
 import { bouton, creer } from '../ville/interface.ts';
 import G from '../../content/fete/golem-express.json';
 import { jouerGolem, voirResultats } from './golem-express-vue.ts';
@@ -17,6 +17,8 @@ import { jouerStand } from './stand-vue.ts';
 import { STANDS_ESSAI } from './stands-essai.ts';
 
 const menu = document.getElementById('essais')!;
+// Le son ne démarre qu'après un geste (cette page restait muette).
+addEventListener('pointerdown', demarrerSon, { capture: true });
 
 /** Ouvre un jeu par-dessus le menu, et le referme à la sortie. */
 async function ouvrir(jouer: (f: HTMLElement) => Promise<void>): Promise<void> {
@@ -47,9 +49,10 @@ menu.append(
   retour,
   creer('h1', '', T.page.titre),
   creer('p', 'essais-aide', T.page.aide),
-  // Le Golem Express d'abord : c'est l'essai en cours, visible sans faire défiler.
+  // Le Golem Express d'abord, visible sans faire défiler (en ville, c'est l'attraction de la rivière).
   rangee(T.page.attention, [
-    { titre: G.titre, jouer: jouerGolem },
+    // Sa propre mémoire : les manches de l'enfant, en ville, ne bougent pas.
+    { titre: G.titre, jouer: (f) => jouerGolem(f, true) },
     { titre: G.parent.titre, jouer: voirResultats },
   ]),
   rangee(T.page.stands, STANDS_ESSAI.map((s) => ({ titre: s.titre, jouer: (f) => jouerStand(f, s) }))),

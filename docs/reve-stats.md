@@ -1,8 +1,8 @@
 # Le rêve, les statistiques et les stands du lendemain
 
 Ce que la tablette dépose pour les statistiques, et ce que le rêve renvoie pour choisir les
-exercices des stands du lendemain. Le texte à ajouter à la consigne du rêve (`CONSIGNE.md` du dépôt
-privé) est à la fin.
+exercices des stands de la séance suivante. La consigne correspondante est l'étape 4 quater de
+`CONSIGNE.md`, dans le dépôt privé.
 
 ## L'ordre des priorités
 
@@ -72,18 +72,3 @@ préparation (`jour`) :
 
 Chaque atelier pose le même nombre de questions par jour (`questionsParStand` du programme, 6
 pour l'instant).
-
-## Texte à ajouter à la consigne
-
-```markdown
-4 quater. **Les statistiques et les stands du lendemain** — voir `docs/reve-stats.md` :
-   1. Lis `stats.json` (les points faibles, et chaque compétence sur 7 jours et avant).
-   2. `preparation.json`, champ `competences` : au plus 12 compétences sur lesquelles insister
-      demain, d'abord les points faibles qui touchent les devoirs de la semaine, puis les autres
-      points faibles, puis ce qui n'a pas été travaillé depuis longtemps (`dernier`).
-   3. Champ `ateliers` : seulement pour les stands que le programme de la semaine laisse libres,
-      et seulement si un point faible le justifie (au plus 2 stands) ; sinon, n'en mets pas : les
-      stands gardent leur travail habituel. Change d'un jour à l'autre pour varier.
-   4. Dans le résumé pour le parent, une ligne au plus sur les statistiques : ce qui progresse
-      (`recents` meilleur qu'`avant`), ce qui résiste. Rien de décourageant, rien pour l'enfant.
-```

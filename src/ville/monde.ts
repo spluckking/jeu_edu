@@ -129,6 +129,14 @@ export const FETE = {
   /** Le forain de la roue, à gauche devant elle ; les forains qui ont fini viennent aider à droite. */
   forainRoue: { x: 79.5, z: -47.5, cap: 0.3 },
   aidesRoue: [0, 1, 2, 3, 4].map((i) => ({ x: 91 + i * 1.5, z: -46.5 - Math.sin((i / 4) * Math.PI) * 1.2, cap: Math.PI - 0.3 + i * 0.12 })),
+  /** Le quai du Golem Express, à l'ouest, là où la rivière longe la fête : où l'on embarque, le
+   *  ponton, la barque (son avant vers le quai) et son enseigne. */
+  quai: {
+    embarquer: { x: 57.4, z: -31 },
+    ponton: { x: 55.3, z: -31.6, cap: Math.PI / 2 },
+    barque: { x: 51.4, z: -31.4, cap: -2.2 },
+    enseigne: { x: 57.6, z: -35, cap: 0.35 },
+  },
   /** Le sol de la fête : une grande place de terre battue, un peu ovale. */
   rx: 30,
   rz: 29,

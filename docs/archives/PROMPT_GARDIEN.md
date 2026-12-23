@@ -1,10 +1,12 @@
+> **Archive.** Prompt de départ de l'appli gardienne (9 décembre 2026), réalisé. La notice à jour est `gardien/LISEZ-MOI.md`.
+
 # Prompt à lancer sur le PC portable (tablette branchée en USB)
 
 Ouvrir Claude Code dans le dossier `jeu_edu` du PC, brancher la tablette, puis coller tout ce qui suit la ligne.
 
 ---
 
-Je veux une appli Android « gardienne » pour la tablette de mon fils (8 ans, CE2), qui complète Family Link. Family Link reste installé et actif. Tu travailles dans ce dépôt `jeu_edu`, sur la branche `claude/family-link-parental-controls-no52ft` (crée-la depuis `main` si elle n'existe pas), et tu ouvres une pull request en brouillon à la fin. Réponds-moi toujours en français.
+Je veux une appli Android « gardienne » pour la tablette de l'enfant, qui complète Family Link. Family Link reste installé et actif. Tu travailles dans ce dépôt `jeu_edu`, sur la branche `claude/family-link-parental-controls-no52ft` (crée-la depuis `main` si elle n'existe pas), et tu ouvres une pull request en brouillon à la fin. Réponds-moi toujours en français.
 
 ## Avant de coder
 

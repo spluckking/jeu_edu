@@ -1,38 +1,47 @@
 // Le Golem Express à l'écran : la scène 3D (golem-express-3d.ts), le capteur d'inclinaison, les
 // cartes (consigne, bilan) et les résultats pour le parent. On pilote en penchant la tablette (ou
-// au doigt, dans la moitié gauche) ; on tire en touchant n'importe où dans la moitié droite.
+// au doigt, dans la moitié gauche) ; on attrape en touchant n'importe où dans la moitié droite.
 
 import T from '../../content/fete/golem-express.json';
 import { aujourdhui } from '../dictee/leitner.ts';
 import { bruitage } from '../son/bruitages.ts';
+import { musique, type Piste } from '../son/musique.ts';
 import { confettis } from '../ui/confettis.ts';
 import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
-import { COULEURS, creerScene, PORTEE_VUE, SYMBOLES, type Symbole } from './golem-express-3d.ts';
+import { chargerModeles, COULEURS, creerScene, PORTEE_VUE, SYMBOLES, type Modeles, type Symbole } from './golem-express-3d.ts';
 // Les styles des ateliers, des manèges et du Golem : chargés par l'écran lui-même, pour qu'ils
 // s'appliquent aussi dans la ville (avant, seule la page des essais les chargeait).
 import './essais.css';
+import { choisirMemoire, ecrire, lire, manchesRestantes, neuve, type Orientation, type Pilotage, type Sauvegarde } from './golem-sauvegarde.ts';
 import {
   affiner,
   ajuster,
+  allureApres,
+  avancePoursuite,
   avecRappel,
   CHOIX_MINUTES,
   cout,
+  creerParcours,
   creerRiviere,
+  departVol,
+  dureeVol,
   DEMI_WAGONNET,
   DUREE_ECHAUFFEMENT,
-  DUREE_MANCHE,
   DUREES_MANCHE,
+  ecartAuRythme,
+  elanApres,
   estLaCible,
   lieuOuvertPar,
   lieuxOuverts,
   manchesDuJour,
   mesuresVides,
-  MINUTES_PAR_JOUR,
   penche,
   piegesPossibles,
-  prochaineEpreuve,
   prochainObjet,
+  rattrape,
   reglageCaisses,
+  rythme,
+  SORTIE_MAX,
   reglagePilotage,
   resultat,
   reussiteCaisses,
@@ -50,60 +59,6 @@ import {
   type Objet,
   type Resultat,
 } from './golem-express.ts';
-
-const CLE = 'golem-express';
-
-// --- La sauvegarde (sur la tablette seulement) -------------------------------------------------
-
-type Orientation = 'paysage' | 'portrait';
-type Pilotage = 'inclinaison' | 'doigt';
-
-interface Sauvegarde {
-  niveaux: Niveaux;
-  wagons: number;
-  /** Le temps de jeu par jour choisi par le parent (minutes), et la durée d'une manche (s). */
-  minutes: number;
-  duree: number;
-  difficiles: number;
-  echauffement: string;
-  resultats: Resultat[];
-  /** Le jour en cours et ses manches jouées. */
-  jour: string;
-  manchesJour: number;
-  pilotage: Pilotage;
-  /** Le sens de l'inclinaison, appris au réglage, pour chaque orientation de l'écran. */
-  sens: Partial<Record<Orientation, 1 | -1>>;
-}
-
-const neuve = (): Sauvegarde => ({
-  niveaux: { pilotage: 1, caisses: 1 },
-  wagons: 0,
-  minutes: MINUTES_PAR_JOUR,
-  duree: DUREE_MANCHE,
-  difficiles: 0,
-  echauffement: '',
-  resultats: [],
-  jour: '',
-  manchesJour: 0,
-  pilotage: 'inclinaison',
-  sens: {},
-});
-
-export function lire(): Sauvegarde {
-  try {
-    const s = localStorage.getItem(CLE);
-    return s ? { ...neuve(), ...(JSON.parse(s) as Partial<Sauvegarde>) } : neuve();
-  } catch {
-    return neuve();
-  }
-}
-function ecrire(s: Sauvegarde): void {
-  try {
-    localStorage.setItem(CLE, JSON.stringify(s));
-  } catch {
-    // Pas de stockage (navigation privée) : le jeu marche quand même, sans mémoire.
-  }
-}
 
 // --- Le capteur d'inclinaison ------------------------------------------------------------------
 
@@ -292,39 +247,44 @@ interface Posee {
 interface EpreuvePosee extends Posee {
   epreuve: Epreuve;
 }
-/** D'où partent les minerais lancés (m devant la barque) : assez loin pour les voir arriver. */
-const DEPART_VOL = 60;
-/** La vitesse (m/s, par rapport à la barque) d'un minerai qui la dépasse : il ne s'arrête jamais. */
-const VITESSE_PASSAGE = 14;
-/** Après avoir dépassé la barque, il reste encore visible (et visable) ce temps-là (s). */
-const APRES_PASSAGE = 0.5;
-
-interface ObjetPose extends Posee {
+interface ObjetPose {
+  id: number;
+  fini: boolean;
   cible: boolean;
-  /** Le moment du lancer, et la durée du vol jusqu'à la barque (s). */
-  entree: number;
+  /** La part de son vol déjà faite (1 : il passe le golem), et la durée de ce vol (s). */
+  part: number;
   vol: number;
+  /** Le moment où il est apparu (s). */
+  entree: number;
 }
-
-/** Où est le minerai (m devant la barque, négatif derrière), à « age » secondes de son lancer :
- *  il part très vite, freine un peu en approchant, et passe le golem sans jamais s'arrêter. */
-function ecartEnVol(age: number, vol: number): number {
-  const reste = vol - age;
-  if (reste <= 0) return VITESSE_PASSAGE * reste;
-  const b = Math.max(0, (DEPART_VOL - VITESSE_PASSAGE * vol) / (vol * vol));
-  return VITESSE_PASSAGE * reste + b * reste * reste;
-}
+/** Au moins ce temps (s) entre la fin d'un minerai et l'arrivée du suivant : on voit si c'est réussi. */
+const SOUFFLE = 0.3;
 
 interface OptionsManche {
   mode: Mode;
   niveaux: Niveaux;
   cible: Cible;
   duree: number;
+  /** Le numéro de la manche dans la journée : chacune part un peu plus vite que la précédente. */
+  manche?: number;
   wagons: number;
   entete: string;
   lieu: IdLieu;
   controle: Controle;
+  modeles: Modeles;
 }
+
+/** Le départ (s) : la caméra passe derrière la barque, qui prend sa vitesse ; rien ne compte encore. */
+const DEPART = 2.4;
+/** La fin d'une manche (s) : le petit golem est ramené, ou file encore devant. */
+const FIN_RATTRAPE = 4;
+const FIN_AUTRE = 2.4;
+const FIN_ECHAUFFEMENT = 1;
+/** Sous ce niveau de pilotage, l'échauffement montre les cercles d'un repère qui flotte. */
+const NIVEAU_REPERES = 3;
+
+/** Le morceau de chaque lieu. */
+const MUSIQUES: Record<IdLieu, Piste> = { mine: 'chantier', riviere: 'trampoline', foret: 'bois', montagne: 'glaces', volcan: 'autos' };
 
 /** Une manche ; se résout avec les mesures, ou null si l'enfant l'a arrêtée. */
 function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
@@ -332,76 +292,113 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
     const { mode } = o;
     const cadre = creer('section', 'golem3d');
     const toile = creer('canvas', 'golem-toile');
+    // En haut : la poursuite (le golem à gauche, le petit golem à droite, l'écart entre eux) ; à
+    // l'échauffement, une simple barre qui se remplit. Jamais de temps qui reste.
     const haut = creer('div', 'golem-haut');
-    const barre = creer('div', 'golem-barre');
-    const reste = creer('div', 'golem-reste');
-    barre.append(reste);
+    const barre = creer('div', mode === 'double' ? 'golem-poursuite' : 'golem-barre');
+    const avance = creer('div', mode === 'double' ? 'golem-tete' : 'golem-reste');
+    barre.append(avance);
+    if (mode === 'double') barre.append(creer('div', 'golem-tete petite'));
     haut.append(creer('span', 'golem-entete', o.entete), barre);
     const pause = bouton('golem-pause', T.pause);
-    cadre.append(toile, haut, pause);
+    const bords = { '-1': creer('div', 'golem-bord gauche'), '1': creer('div', 'golem-bord droite') };
+    cadre.append(toile, bords['-1'], bords['1'], haut, pause);
+    const attrape = creer('div', 'golem-zone-droite', T.toucheIci);
     if (mode !== 'pilotage') {
       if (avecRappel(o.niveaux.caisses)) {
         const rappel = creer('div', 'golem-rappel');
         rappel.append(imageObjet({ sorte: 'minerai', ...o.cible }, 80, 'golem-rappel-image'));
         cadre.append(rappel);
       }
-      cadre.append(creer('div', 'golem-zone-droite', T.toucheIci));
+      cadre.append(attrape);
     }
     if (mode !== 'caisses' && o.controle.sorte === 'doigt') cadre.append(creer('div', 'golem-zone-gauche'));
+    // Pendant l'échauffement du pilotage : une petite tablette montre de quel côté pencher.
+    const apprend = mode === 'pilotage' && o.niveaux.pilotage <= NIVEAU_REPERES;
+    const tablette = creer('div', 'golem-penche');
+    if (apprend && o.controle.sorte === 'inclinaison') {
+      tablette.append(creer('div', 'golem-penche-tablette'));
+      cadre.append(tablette);
+    }
     f.replaceChildren(cadre);
     const riviere = creerRiviere(Math.random);
-    const scene = creerScene(toile, o.lieu, o.wagons, riviere);
+    const scene = creerScene(toile, { lieu: o.lieu, wagons: o.wagons, riviere, modeles: o.modeles, poursuite: mode === 'double', reperes: apprend });
     bloquerEcran(true);
 
     const pil = reglagePilotage(mode === 'caisses' ? 3 : o.niveaux.pilotage);
     const cai = reglageCaisses(o.niveaux.caisses);
     const m = mesuresVides();
-    let t = 0;
+    // Le temps de la manche (s) : négatif pendant le départ.
+    let t = -DEPART;
     let d = 0;
     let x = 0;
     let virage = 0;
-    let contreMur = false;
+    let berge: -1 | 0 | 1 = 0;
+    let allure = 1;
+    let elan = 0;
+    let serie = 0;
+    /** La fin de la manche, une fois commencée : le temps passé (s) et sa durée. */
+    let final: { age: number; duree: number } | null = null;
     // Le réglage fin (pilotage : vitesse ; minerais : temps pour attraper), et ses fenêtres de 10 s.
     let fp = 1;
     let fc = 1;
     const fenP = { ok: 0, n: 0 };
     const fenC = { ok: 0, n: 0 };
     let prochainReglage = 10;
-    let prochaineEpreuveA = 35;
-    let xPorte = 0;
-    let prochainObjetDans = 2.2;
+    const parcours = creerParcours(o.niveaux.pilotage, Math.random);
+    // Le premier cercle arrive un peu moins de deux secondes après le départ.
+    let prochaineEpreuveA = pil.vitesse * (DEPART * 0.7 + 1.8);
+    let prochainObjetDans = 1.6;
     const epreuves: EpreuvePosee[] = [];
     let objets: ObjetPose[] = [];
-    const neutre = capteur.angle() ?? 0;
+    // La position de repos de la tablette : relevée pendant le départ, quand elle est bien en main.
+    let neutre = capteur.angle() ?? 0;
     let doigtX: number | null = null;
     let clavierDir = 0;
     let enPause = false;
     let arrete = false;
     let forcage: number | null = null;
 
-    const vitesse = (): number => pil.vitesse * fp;
-    const fenetre = (): number => cai.fenetre / fc;
-    // Les minerais sont lancés vers le golem, très vite : on peut tirer dessus pendant tout leur vol,
-    // et encore un peu après qu'ils l'ont dépassé, tant qu'on les voit. Le vol dure le temps pour
-    // tirer du niveau (réglage fin compris).
-    const aPortee = (p: ObjetPose): boolean => !p.fini && t - p.entree <= p.vol + APRES_PASSAGE;
+    // La vitesse monte tout au long de la manche ; le réglage fin s'y ajoute en douceur.
+    let fpDoux = 1;
+    const auRythme = (): number => rythme(t / o.duree, fpDoux, o.manche);
+    const vitesse = (): number => pil.vitesse * auRythme() * allure * (t < 0 ? 0.4 + 0.6 * (1 + t / DEPART) : 1);
+    // Réussi ou raté : une marque, juste au-dessus du minerai (jamais tout au bord, ni sur le
+    // bouton, ni sur la rivière devant la barque).
+    const marque = creer('div', 'golem-marque');
+    cadre.append(marque);
+    const montrer = (id: number, bon: boolean): void => {
+      const { x: mx, y: my } = scene.surEcran(id);
+      marque.className = `golem-marque ${bon ? 'bien' : 'rate'}`;
+      marque.style.left = `${Math.max(16, Math.min(84, mx * 100))}%`;
+      marque.style.top = `${Math.max(22, Math.min(54, my * 100 - 13))}%`;
+      marque.getAnimations().forEach((a) => a.cancel());
+      marque.animate([{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1.15, offset: 0.2 }, { opacity: 1, scale: 1, offset: 0.65 }, { opacity: 0, scale: 1 }], { duration: 750, easing: 'ease-out' });
+    };
+    // Un seul minerai à la fois : on peut l'attraper dès qu'il apparaît, et jusqu'à ce qu'il sorte
+    // de l'écran, juste après la barque.
+    const enVol = (): ObjetPose | undefined => objets.find((p) => !p.fini);
 
     const toucher = (): void => {
-      if (mode === 'pilotage' || enPause) return;
-      const p = objets.filter(aPortee).sort((a, b) => a.distance - b.distance)[0];
+      if (mode === 'pilotage' || enPause || final || t < 0) return;
+      attrape.animate([{ scale: 1 }, { scale: 0.86 }, { scale: 1 }], 180);
+      const p = enVol();
       if (!p) {
         m.dansLeVide++;
         return;
       }
       p.fini = true;
+      montrer(p.id, p.cible);
       scene.attraper(p.id, p.cible);
+      prochainObjetDans = Math.max(prochainObjetDans, SOUFFLE);
+      elan = elanApres(elan, p.cible);
       fenC.n++;
       if (p.cible) {
         m.cibles++;
         m.attrapees++;
         m.reactions.push(Math.round((t - p.entree) * 1000));
         fenC.ok++;
-        bruitage.reussite();
+        if (!bruitage.son('etoile', 0.6)) bruitage.ticket();
       } else {
         m.pieges++;
         m.piegesAttrapes++;
@@ -409,7 +406,7 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
       }
     };
 
-    // Les gestes : la moitié droite tire ; la moitié gauche pilote (au doigt).
+    // Les gestes : la moitié droite attrape ; la moitié gauche pilote (au doigt).
     const moitieDroite = (e: PointerEvent): boolean => {
       const r = cadre.getBoundingClientRect();
       return e.clientX > r.left + r.width / 2;
@@ -487,10 +484,14 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
     // Pour les essais sur ordinateur : l'état du jeu, lisible et pilotable par un robot de test.
     if (new URLSearchParams(location.search).has('essai')) {
       (window as unknown as Record<string, unknown>).golem = {
-        etat: () => ({ t, d, x, fp, fc, mesures: { ...m }, prochaine: epreuves.find((p) => !p.fini)?.epreuve ?? null, aPortee: objets.filter(aPortee).map((p) => p.cible), ecarts: objets.filter(aPortee).map((p) => Math.round(p.distance - d)) }),
+        etat: () => ({ t, d, x, fp, fc, elan, allure, berge, final: final !== null, rendu: scene.infos(), mesures: { ...m }, prochaine: epreuves.find((p) => !p.fini)?.epreuve ?? null, rythme: auRythme(), aPortee: objets.filter((p) => !p.fini).map((p) => p.cible), vols: objets.filter((p) => !p.fini).map((p) => ({ part: p.part, vol: p.vol })), v: vitesse(), ecran: objets.filter((p) => !p.fini).map((p) => scene.surEcran(p.id)) }),
         toucher,
         piloter: (v: number | null) => (forcage = v),
         finir: () => (t = o.duree),
+        niveau: () => ({ ...o.niveaux }),
+        // Pour voir la fin sans jouer trois minutes : tout réussi, ou tout raté.
+        noter: (reussi: boolean) => Object.assign(m, reussi ? { epreuves: 10, reussies: 10, cibles: 10, attrapees: 10, pieges: 2, piegesAttrapes: 0 } : { epreuves: 10, reussies: 2, cibles: 10, attrapees: 2, pieges: 2, piegesAttrapes: 2 }),
+        pause: (oui: boolean) => mettrePause(oui),
       };
     }
 
@@ -513,37 +514,57 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
         return;
       }
       t += dt;
-      d += vitesse() * dt;
+      if (!final && t >= o.duree) {
+        const gagne = mode === 'double' && rattrape(m);
+        final = { age: 0, duree: mode !== 'double' ? FIN_ECHAUFFEMENT : gagne ? FIN_RATTRAPE : FIN_AUTRE };
+        scene.finale(gagne);
+        cadre.classList.add('fini');
+        if (gagne) window.setTimeout(() => bruitage.son('envol', 0.7), 500);
+      }
+      if (final) final.age += dt;
+      const joue = t >= 0 && !final;
+      // À la fin, la barque ralentit doucement ; contre une berge aussi.
+      allure = final ? Math.max(0.45, allure - dt * 0.5) : allureApres(allure, berge !== 0, dt);
+      fpDoux += (fp - fpDoux) * Math.min(1, dt * 0.6);
+      const v = vitesse();
+      d += v * dt;
 
       // Le pilotage.
       let vx = 0;
-      if (mode === 'caisses') vx = Math.max(-VITESSE_COTE, Math.min(VITESSE_COTE, -x * 3));
+      if (mode === 'caisses' || !joue) vx = Math.max(-VITESSE_COTE, Math.min(VITESSE_COTE, -x * 3));
       else if (forcage !== null) vx = forcage;
       else if (clavierDir) vx = clavierDir * VITESSE_COTE;
       else if (o.controle.sorte === 'inclinaison') {
         const a = capteur.angle();
         vx = a === null ? 0 : vitesseDeCote(o.controle.sens * (a - neutre));
       } else if (doigtX !== null) vx = Math.max(-VITESSE_COTE, Math.min(VITESSE_COTE, (doigtX - x) * 6));
+      if (t < 0) neutre += ((capteur.angle() ?? neutre) - neutre) * Math.min(1, dt * 4);
       // Dans un virage, le courant pousse la barque vers l'extérieur (pas pendant les minerais seuls).
-      x += (vx + (mode === 'caisses' ? 0 : riviere.derive(d, vitesse()))) * dt;
+      x += (vx + (mode === 'caisses' || !joue ? 0 : riviere.derive(d, vitesse()))) * dt;
       const limite = 1 - DEMI_WAGONNET;
+      const avantBerge = berge;
+      berge = 0;
       if (Math.abs(x) > limite) {
         x = Math.sign(x) * limite;
-        if (!contreMur && mode !== 'caisses') {
-          m.murs++;
-          scene.secouer();
+        if (joue && mode !== 'caisses') {
+          berge = x > 0 ? 1 : -1;
+          if (berge !== avantBerge) {
+            m.murs++;
+            scene.frotter(berge);
+            bruitage.son('mur', 0.35);
+            navigator.vibrate?.(35);
+          }
         }
-        contreMur = true;
-      } else contreMur = false;
+      }
+      if (berge !== avantBerge) for (const c of [-1, 1] as const) bords[c].classList.toggle('contact', berge === c);
       virage += (vx / VITESSE_COTE - virage) * Math.min(1, dt * 6);
 
-      // Les portes et les rochers.
-      if (mode !== 'caisses') {
+      // Les cercles et les rochers.
+      if (mode !== 'caisses' && !final) {
         while (prochaineEpreuveA <= d + PORTEE_VUE) {
-          const e = prochaineEpreuve(o.niveaux.pilotage, xPorte, Math.random);
-          epreuves.push({ id: scene.poserEpreuve(e, prochaineEpreuveA), distance: prochaineEpreuveA, fini: false, epreuve: e });
-          if (e.sorte === 'porte') xPorte = e.x;
-          prochaineEpreuveA += pil.espacement * (0.85 + 0.3 * Math.random());
+          const { epreuve, ecart } = parcours.suivante();
+          epreuves.push({ id: scene.poserEpreuve(epreuve, prochaineEpreuveA), distance: prochaineEpreuveA, fini: false, epreuve });
+          prochaineEpreuveA += ecartAuRythme(ecart, auRythme());
         }
         for (const p of epreuves) {
           if (p.fini || p.distance > d) continue;
@@ -551,54 +572,73 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
           const ok = reussitEpreuve(p.epreuve, x);
           m.epreuves++;
           fenP.n++;
+          elan = elanApres(elan, ok);
           if (ok) {
             m.reussies++;
             fenP.ok++;
-            if (p.epreuve.sorte === 'porte') bruitage.ticket();
+            if (p.epreuve.sorte === 'cercle') bruitage.cercle(serie++);
+          } else {
+            serie = 0;
+            if (p.epreuve.sorte === 'rocher') bruitage.son('mur', 0.5);
           }
           scene.marquerEpreuve(p.id, ok);
         }
+        if (epreuves.length > 40) epreuves.splice(0, epreuves.findIndex((p) => !p.fini));
+      }
+      if (apprend) {
+        // La petite tablette penche vers le prochain cercle, tant qu'on n'est pas en face.
+        const but = epreuves.find((p) => !p.fini)?.epreuve;
+        const ecart = but && joue ? but.x - x : 0;
+        tablette.style.setProperty('--penche', `${Math.abs(ecart) < 0.2 ? 0 : Math.sign(ecart) * 20}deg`);
       }
 
       // Les minerais.
-      if (mode !== 'pilotage') {
+      if (mode !== 'pilotage' && joue) {
         prochainObjetDans -= dt;
-        if (prochainObjetDans <= 0) {
+        if (prochainObjetDans <= 0 && !enVol()) {
           prochainObjetDans = cai.intervalle * (0.8 + Math.random() * 0.4);
           const ob = prochainObjet(o.cible, cai.ressemblance, Math.random);
-          const distance = d + DEPART_VOL;
-          objets.push({ id: scene.poserObjet(ob, distance, Math.random() < 0.5 ? 1 : -1), distance, vol: fenetre(), fini: false, cible: estLaCible(ob, o.cible), entree: t });
+          // Son allure est celle du moment, et il la garde : la barque peut freiner ou relancer, pas lui.
+          const r = auRythme();
+          const vol = dureeVol(cai.fenetre / fc, r);
+          objets.push({ id: scene.poserObjet(ob, departVol(pil.vitesse * r, vol)), part: 0, vol, fini: false, cible: estLaCible(ob, o.cible), entree: t });
         }
         for (const p of objets) {
-          if (p.fini) continue;
-          p.distance = d + ecartEnVol(t - p.entree, p.vol);
-          scene.deplacerObjet(p.id, p.distance);
-          const portee = aPortee(p);
-          scene.aPortee(p.id, portee);
-          if (!portee) {
-            p.fini = true;
-            fenC.n++;
-            if (p.cible) m.cibles++;
-            else {
-              m.pieges++;
-              fenC.ok++;
-            }
+          p.part += dt / p.vol;
+          scene.deplacerObjet(p.id, p.part);
+          if (p.fini || (p.part < SORTIE_MAX && !scene.horsEcran(p.id))) continue;
+          // Il a disparu de l'écran sans qu'on l'ait touché : un bon est raté, un piège est réussi.
+          p.fini = true;
+          prochainObjetDans = Math.max(prochainObjetDans, SOUFFLE);
+          montrer(p.id, !p.cible);
+          scene.passer(p.id, !p.cible);
+          elan = elanApres(elan, !p.cible);
+          fenC.n++;
+          if (p.cible) {
+            m.cibles++;
+            bruitage.erreur();
+          } else {
+            m.pieges++;
+            fenC.ok++;
+            bruitage.retenu();
           }
         }
-        objets = objets.filter((p) => !p.fini || p.distance > d - 15);
+        objets = objets.filter((p) => !p.fini);
       }
 
       // Le réglage fin, toutes les dix secondes.
-      if (t >= prochainReglage) {
+      if (joue && t >= prochainReglage) {
         prochainReglage += 10;
         if (mode !== 'caisses') fp = affiner(fp, fenP.ok, fenP.n);
         if (mode !== 'pilotage') fc = affiner(fc, fenC.ok, fenC.n);
         fenP.ok = fenP.n = fenC.ok = fenC.n = 0;
       }
 
-      reste.style.width = `${Math.max(0, 100 * (1 - t / o.duree))}%`;
-      scene.image(dt, d, x, virage);
-      if (t >= o.duree) terminer(m);
+      const part = Math.max(0, Math.min(1, t / o.duree));
+      const approche = mode === 'double' ? avancePoursuite(part, m) : part;
+      avance.style.setProperty('--avance', String(final && mode !== 'double' ? 1 : approche));
+      scene.image({ dt, d, x, virage, allure, elan, approche, rythme: auRythme(), berge, depart: Math.min(1, 1 + t / DEPART) });
+      if (final && final.age >= final.duree) terminer(m);
       else requestAnimationFrame(image);
     };
     requestAnimationFrame(image);
@@ -684,9 +724,26 @@ function reglerInclinaison(f: HTMLElement): Promise<1 | -1 | null> {
 
 // --- Le déroulé d'une partie -------------------------------------------------------------------
 
-/** Une partie : le réglage (la première fois), l'échauffement (une fois par jour), puis les
- *  manches du jour. */
-export async function jouerGolem(f: HTMLElement): Promise<void> {
+/** Une partie, avec sa musique, qui s'arrête quand on sort. essai : la page des essais, qui a sa
+ *  propre mémoire et où les manches ne sont pas comptées. */
+export async function jouerGolem(f: HTMLElement, essai = false): Promise<void> {
+  choisirMemoire(essai);
+  try {
+    if (essai) {
+      const s = lire();
+      if (!manchesRestantes(s, aujourdhui())) ecrire({ ...s, manchesJour: 0 });
+    }
+    await partie(f);
+  } finally {
+    choisirMemoire(false);
+    musique.arreter();
+    musique.endroit('ambiance-riviere', 0);
+    musique.endroit('ambiance-feu', 0);
+  }
+}
+
+/** Le réglage (la première fois), l'échauffement (une fois par jour), puis les manches du jour. */
+async function partie(f: HTMLElement): Promise<void> {
   let s = lire();
   const jour = aujourdhui();
   if (s.jour !== jour) {
@@ -711,6 +768,11 @@ export async function jouerGolem(f: HTMLElement): Promise<void> {
     lieu = ouverts[i - 1]!;
   } else if ((await carte(f, T.titre, presentation, [T.sortir, T.cestParti])) === 0) return;
 
+  // Les arbres et les rochers du lieu se chargent pendant les cartes qui suivent.
+  const chargement = chargerModeles(lieu);
+  musique.demarrer(MUSIQUES[lieu]);
+  musique.endroit(lieu === 'volcan' ? 'ambiance-feu' : 'ambiance-riviere', 0.8);
+
   // Le pilotage : l'inclinaison si la tablette la donne (réglée une fois par orientation).
   let controle: Controle = { sorte: 'doigt' };
   if (s.pilotage === 'inclinaison') {
@@ -729,17 +791,19 @@ export async function jouerGolem(f: HTMLElement): Promise<void> {
     } else await carte(f, T.titre, [texteALire(T.pasDeCapteur)], [T.ok]);
   }
 
+  const commun = { lieu, controle, modeles: await chargement };
+
   // L'échauffement, une fois par jour : chaque tâche seule (pour mesurer le coût de la double tâche).
   if (s.echauffement !== jour) {
     const cible = tireCible(Math.random);
     await carte(f, T.echauffement, [texteALire(controle.sorte === 'inclinaison' ? T.echauffePilotage : T.echauffePilotageDoigt)], [T.cestParti]);
-    const mp = await courir(f, { mode: 'pilotage', niveaux: s.niveaux, cible, duree: DUREE_ECHAUFFEMENT, wagons: s.wagons, entete: T.echauffement, lieu, controle });
+    const mp = await courir(f, { mode: 'pilotage', niveaux: s.niveaux, cible, duree: DUREE_ECHAUFFEMENT, wagons: s.wagons, entete: T.echauffement, ...commun });
     if (!mp) return;
     s = lire();
     s.resultats.push(resultat(jour, 'pilotage', s.niveaux, mp));
     ecrire(s);
     if ((await consigne(f, T.echauffement, cible, s.niveaux.caisses, [texteALire(T.echauffeCaisses)])) === 0) return;
-    const mc = await courir(f, { mode: 'caisses', niveaux: s.niveaux, cible, duree: DUREE_ECHAUFFEMENT, wagons: s.wagons, entete: T.echauffement, lieu, controle });
+    const mc = await courir(f, { mode: 'caisses', niveaux: s.niveaux, cible, duree: DUREE_ECHAUFFEMENT, wagons: s.wagons, entete: T.echauffement, ...commun });
     if (!mc) return;
     s = lire();
     s.resultats.push(resultat(jour, 'caisses', s.niveaux, mc));
@@ -752,8 +816,8 @@ export async function jouerGolem(f: HTMLElement): Promise<void> {
     const n = s.manchesJour + 1;
     const cible = tireCible(Math.random);
     const entete = remplir(T.mancheN, { n, total });
-    if ((await consigne(f, entete, cible, s.niveaux.caisses)) === 0) return;
-    const m = await courir(f, { mode: 'double', niveaux: s.niveaux, cible, duree: s.duree, wagons: s.wagons, entete, lieu, controle });
+    if ((await consigne(f, entete, cible, s.niveaux.caisses, n === 1 ? [texteALire(T.lesDeux)] : [])) === 0) return;
+    const m = await courir(f, { mode: 'double', niveaux: s.niveaux, cible, duree: s.duree, manche: n, wagons: s.wagons, entete, ...commun });
     if (!m) return;
     s = lire();
     const a = ajuster(s.niveaux, m, s.difficiles);
@@ -832,7 +896,7 @@ export function voirResultats(f: HTMLElement): Promise<void> {
       s.pilotage,
       (v) => modifier((x) => (x.pilotage = v)),
     );
-    // Si le wagonnet part du mauvais côté : on retourne le sens appris, sans refaire le réglage.
+    // Si la barque part du mauvais côté : on retourne le sens appris, sans refaire le réglage.
     const inverser = bouton('bouton-secondaire', T.parent.inverserSens);
     inverser.disabled = !Object.keys(s.sens).length;
     inverser.addEventListener('click', () => {
@@ -873,7 +937,7 @@ export function voirResultats(f: HTMLElement): Promise<void> {
         return;
       }
       const x = lire();
-      ecrire({ ...neuve(), minutes: x.minutes, duree: x.duree, pilotage: x.pilotage, sens: x.sens });
+      ecrire({ ...neuve(), minutes: x.minutes, duree: x.duree, pilotage: x.pilotage, sens: x.sens, ouvertLe: x.ouvertLe });
       fini();
     });
     const fermer = bouton('bouton-principal', T.parent.fermer);

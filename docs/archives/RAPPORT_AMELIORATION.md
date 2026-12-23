@@ -1,3 +1,5 @@
+> **Archive.** Rapport de la série d'améliorations de novembre 2026 sur l'ancienne fête foraine, retirée le 2 décembre 2026.
+
 # Rapport d'amélioration
 
 Branche `amelioration`. Une section par phase, complétée au fil de l'eau.

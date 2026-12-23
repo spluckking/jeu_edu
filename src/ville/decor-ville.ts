@@ -9,6 +9,7 @@ import { DECOR, FONTAINE, type Lieu, type Point } from './monde.ts';
 import { planterArbres } from './monde-scene.ts';
 import { eauQuiJaillit, fumee } from './particules.ts';
 import type { Lampes } from './lampes.ts';
+import type { Transparence } from './transparence.ts';
 
 export const MODELES_DU_DECOR = ['fontaine', 'maison-bleue', 'maison-jaune', 'moulin', 'barque', 'rocher', 'souche', 'cloture', 'panneau-directions', 'meuble-lanterne'] as const;
 
@@ -18,6 +19,8 @@ export interface ContexteDecor {
   hiver: boolean;
   temps: { value: number };
   lampes: Lampes;
+  /** Ce qui devient transparent quand il cache le personnage. */
+  transparence: Transparence;
   poser(o: THREE.Object3D, axe: 'x' | 'y', voulu: number, x: number, z: number, cap: number): void;
 }
 
@@ -97,7 +100,9 @@ export async function poserDecor(c: ContexteDecor): Promise<{ animer(t: number, 
   const bleue = poser('maison-bleue', 'y', 6.6, { ...DECOR.maisonBleue, cap: DECOR.maisonBleue.cap - Math.PI / 2 }, 3);
   const jaune = poser('maison-jaune', 'y', 5.2, DECOR.maisonJaune, 2.9);
   for (const o of [bleue, jaune]) {
-    if (!o || !c.hiver) continue;
+    if (!o) continue;
+    c.transparence.ajouter(o);
+    if (!c.hiver) continue;
     const f = fumee(c.temps);
     f.position.copy(sommet(o));
     c.ville.add(f);
@@ -112,6 +117,7 @@ export async function poserDecor(c: ContexteDecor): Promise<{ animer(t: number, 
     a.rotation.order = 'YXZ';
     a.rotation.y = cap;
     c.ville.add(a);
+    c.transparence.ajouter(moulin, [a]);
     bouge.push((_, dt) => (a.rotation.z -= dt * 0.55));
   }
 

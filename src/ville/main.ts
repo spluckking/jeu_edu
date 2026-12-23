@@ -96,10 +96,14 @@ import { enneiger, enneigerLeModele } from './neige-posee.ts';
 import { creerTraces } from './traces.ts';
 import { heureDe, lumiereDe, type Lumiere } from './moment.ts';
 import { creerLampes } from './lampes.ts';
+import { creerTransparence } from './transparence.ts';
 import { MODELES_DU_DECOR, poserDecor } from './decor-ville.ts';
 import { creerAnimaux, MODELES_ANIMAUX } from './animaux.ts';
 import { installerNoel, MODELES_NOEL } from './noel-ville.ts';
 import { periodeDesFetes } from './noel.ts';
+import { installerQuai, resultatsDuGolem, type Quai } from './quai-ville.ts';
+import golemT from '../../content/fete/golem-express.json';
+import quaiT from '../../content/ville/quai.json';
 import noelT from '../../content/ville/noel.json';
 import vitrineT from '../../content/ville/vitrine.json';
 import { BORDS, BUISSONS_MURES, dansLaFete, dansLEau, DECOR, devantLeStand, distanceALaRiviere, ETANG, FETE, FONTAINE, LIEUX, occupe as occupeMonde, PONT, RAYON_PLACE, surLePont } from './monde.ts';
@@ -232,6 +236,8 @@ redimensionner();
 const atelier = new Atelier();
 const ville = new THREE.Group();
 scene.add(ville);
+/** Les bâtiments et les arbres qui cachent l'enfant deviennent transparents. */
+const transparence = creerTransparence(renderer, scene, camera, ville);
 ville.add(creerTerrain(280, HIVER));
 if (HIVER) preparerLesModeles((id, g) => enneigerLeModele(id, g.scene));
 const neige = HIVER ? creerNeige(qualite === 'haute' ? 2600 : 1300) : null;
@@ -442,6 +448,7 @@ async function peupler(): Promise<void> {
   if (maison) {
     poser(maison.scene, 'x', 7.5, LIEUX.maison.x, LIEUX.maison.z, LIEUX.maison.cap);
     ville.add(maison.scene);
+    transparence.ajouter(maison.scene);
     obstacles.push({ x: LIEUX.maison.x, z: LIEUX.maison.z, r: 3.6 });
   }
   const o = await poserHabitant('forain-chamboule', 2.2, FORAIN);
@@ -468,12 +475,14 @@ async function peupler(): Promise<void> {
   if (boutique) {
     poser(boutique.scene, 'x', 6.5, EPICERIE.x, EPICERIE.z, EPICERIE.cap);
     ville.add(boutique.scene);
+    transparence.ajouter(boutique.scene);
   }
   await poserHabitant('epiciere', 2, EPICIERE);
   const arbre = await modele('pommier');
   if (arbre) {
     poser(arbre.scene, 'y', 4.2, POMMIER.x, POMMIER.z, 0.4);
     ville.add(arbre.scene);
+    transparence.ajouter(arbre.scene);
     const pomme = await modele('pomme');
     if (pomme) {
       // Trois pommes accrochées au bord du feuillage, côté promenade.
@@ -491,7 +500,7 @@ async function peupler(): Promise<void> {
   }
   for (const id of etat.meubles) await poserMeuble(id);
   await poserPaysage();
-  const decor = await poserDecor({ ville, obstacles, hiver: HIVER, temps: monde.temps, lampes, poser });
+  const decor = await poserDecor({ ville, obstacles, hiver: HIVER, temps: monde.temps, lampes, transparence, poser });
   animations.push((t, dt) => decor.animer(t, dt));
   await poserFete();
   await poserPotager();
@@ -533,12 +542,26 @@ async function peuplerLaNature(): Promise<void> {
           seanceFinie: seanceDuJourEstFinie,
           poser,
           ombres: ombre,
+          transparence,
           sapin: DECOR.sapin,
           cadeaux: DECOR.cadeaux,
           bonhomme: HIVER ? DECOR.bonhomme : null,
         }),
       ),
     );
+  const q = await installerQuai(ville, {
+    points,
+    obstacles,
+    lampes,
+    occupe: (oui) => occuper(oui),
+    seanceFinie: seanceDuJourEstFinie,
+    libre: () => villePrete && !occupe && !enDialogue && !ecranParDessus && !tourDeRoue && !dansLaMaison && !document.querySelector(ECRANS_PAR_DESSUS),
+    enCourse: (oui) => void (sonDuGolem = oui),
+    poser,
+    ombres: ombre,
+  });
+  quai = q;
+  animations.push((t) => q.animer(t, heros.racine.position));
   const betes = await creerAnimaux(obstacles, DECOR.chat, ombre);
   ville.add(betes.racine);
   animations.push((t, dt) => betes.animer(t, dt, heros.racine.position));
@@ -549,6 +572,9 @@ async function peuplerLaNature(): Promise<void> {
   }
   points.push({ verbe: vitrineT.textes.regarder, nom: carteT.titre, x: DECOR.panneau.x, z: DECOR.panneau.z, rayon: 2.8, action: () => void ouvrirLaCarte() });
 }
+/** Le quai du Golem Express (quai-ville.ts), une fois posé ; et pendant la course, ses sons à lui. */
+let quai: Quai | null = null;
+let sonDuGolem = false;
 /** Ce qui bouge tout seul dans la ville, à chaque image. */
 const animations: Array<(t: number, dt: number) => void> = [];
 
@@ -684,6 +710,7 @@ async function dessinerArbre(i: number, e: EtapeArbre, a: ArbreVendu | null): Pr
   }
   groupe.userData.cle = cle;
   ville.add(groupe);
+  transparence.ajouter(groupe);
   arbresVerger[i] = groupe;
   if (qualite === 'haute') ombrer(groupe);
 }
@@ -718,6 +745,7 @@ async function poserPepiniere(): Promise<void> {
   if (b) {
     poser(b.scene, 'x', 6.5, PEPINIERE.x, PEPINIERE.z, PEPINIERE.cap);
     ville.add(b.scene);
+    transparence.ajouter(b.scene);
     if (qualite === 'haute') ombrer(b.scene);
   }
   await poserHabitant('pepinieriste', 2, PEPINIERISTE);
@@ -769,6 +797,7 @@ async function poserPoste(): Promise<void> {
   if (batiment) {
     poser(batiment.scene, 'x', 6, POSTE.x, POSTE.z, POSTE.cap);
     ville.add(batiment.scene);
+    transparence.ajouter(batiment.scene);
   }
   await poserHabitant('postiere', 2.1, POSTIERE);
 }
@@ -786,6 +815,7 @@ async function montrerChantier(id: string | null): Promise<void> {
   chantier = g.scene;
   poser(chantier, 'x', 5.5, lieu.x, lieu.z, lieu.cap);
   ville.add(chantier);
+  transparence.ajouter(chantier);
   if (qualite === 'haute') ombrer(chantier);
 }
 async function montrerLieu(id: string): Promise<void> {
@@ -797,6 +827,7 @@ async function montrerLieu(id: string): Promise<void> {
     // La vitrine du modèle est à l'arrière : un demi-tour la met face à la caméra.
     poser(batiment.scene, 'x', 6, lieu.x, lieu.z, Math.PI + lieu.cap);
     ville.add(batiment.scene);
+    transparence.ajouter(batiment.scene);
     if (qualite === 'haute') ombrer(batiment.scene);
   }
   const devant = { x: lieu.x + 2.4, z: lieu.z + 3.6, cap: -0.3 };
@@ -819,7 +850,11 @@ async function poserPaysage(): Promise<void> {
   for (const [i, [id, hauteur]] of sortes.entries()) {
     const g = await modele(id);
     const ici = places.filter((p) => p.sorte === i);
-    if (g && ici.length) ville.add(planterArbres(g, hauteur, ici));
+    if (g && ici.length) {
+      const bois = planterArbres(g, hauteur, ici);
+      ville.add(bois);
+      transparence.ajouterArbres(bois);
+    }
     for (const p of ici) obstacles.push({ x: p.x, z: p.z, r: 0.7 * p.taille });
   }
   const pont = await modele('pont');
@@ -837,11 +872,13 @@ async function poserPaysage(): Promise<void> {
   if (tour) {
     poser(tour.scene, 'y', 7, LIEUX.tour.x, LIEUX.tour.z, LIEUX.tour.cap);
     ville.add(tour.scene);
+    transparence.ajouter(tour.scene);
   }
   const portail = await modele('portail-fete');
   if (portail) {
     poserCentre(portail.scene, 7.5, LIEUX.portailFete.x, LIEUX.portailFete.z, LIEUX.portailFete.cap);
     ville.add(portail.scene);
+    transparence.ajouter(portail.scene);
   }
 }
 
@@ -852,6 +889,7 @@ async function poserFete(): Promise<void> {
     if (stand) {
       poserCentre(stand.scene, 5, s.x, s.z, s.cap + FACE_DECOR);
       ville.add(stand.scene);
+      transparence.ajouter(stand.scene);
     }
     obstacles.push({ x: s.x, z: s.z, r: 2.3 });
     if (id === 'chamboule') continue;
@@ -867,6 +905,7 @@ async function poserFete(): Promise<void> {
     if (g) {
       poserCentre(g.scene, longueur, m.x, m.z, m.cap);
       ville.add(g.scene);
+      transparence.ajouter(g.scene);
     }
     obstacles.push({ x: m.x, z: m.z, r: longueur / 2.4 });
   }
@@ -875,6 +914,7 @@ async function poserFete(): Promise<void> {
     if (g) {
       poserCentre(g.scene, d.longueur, d.x, d.z, d.cap + FACE_DECOR);
       ville.add(g.scene);
+      transparence.ajouter(g.scene);
     }
     obstacles.push({ x: d.x, z: d.z, r: d.r });
   }
@@ -900,6 +940,7 @@ async function poserFete(): Promise<void> {
   if (roue) {
     poserCentre(roue.scene, 12, FETE.roue.x, FETE.roue.z, FETE.roue.cap);
     ville.add(roue.scene);
+    transparence.ajouter(roue.scene);
     // En construction, la roue sort de terre : tout ce qui dépasse la hauteur du chantier est
     // coupé (un plan de coupe, ombres comprises).
     renderer.localClippingEnabled = true;
@@ -1576,6 +1617,8 @@ void feteInstallee.then(() => {
       { titre: 'Le sujet de la prochaine grande quête', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
       { titre: 'La photo de l’enfant', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },
       { titre: 'La photo de famille', ouvrir: () => void choisirPhoto('famille').then((b) => b && mettreDansLeCadre('famille', b)) },
+      // Les résultats de l'enfant au Golem Express, le temps de jeu par jour et le sens du pilotage.
+      { titre: golemT.parent.titre, ouvrir: () => resultatsDuGolem() },
       // Les jeux en essai (stands, manèges, Golem Express) : une page à part, qui ramène à la ville.
       { titre: 'Les essais de la fête (Golem Express…)', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
     ],
@@ -1852,6 +1895,8 @@ const BRUITS_FETE = ['fete-cloche', 'fete-rires', 'fete-popcorn', 'fete-orgue'] 
 /** L'eau près de la rivière, les oiseaux près du verger et dans le bois des mûres : plus fort
  *  quand on approche ; rien dans la maison ni derrière un écran. */
 function ambiancesDeLEndroit(): void {
+  // Pendant la course du Golem Express, c'est elle qui fait couler la rivière.
+  if (sonDuGolem) return;
   const p = heros.racine.position;
   const ici = !occupe && !tourDeRoue && !dansLaMaison && !ecranParDessus;
   const proche = (d: number, pres: number, loin: number): number => (ici ? 1 - Math.min(1, Math.max(0, (d - pres) / (loin - pres))) : 0);
@@ -2037,6 +2082,7 @@ renderer.setAnimationLoop(() => {
     camera.lookAt(h.position.x, 1.05, h.position.z);
   }
   cameraDuTour(t);
+  transparence.suivre(dansLaMaison || tourDeRoue ? null : heros.racine.position, camera.position, dt);
   const champ = champPourLEcran(pose.champ, camera.aspect);
   if (Math.abs(camera.fov - champ) > 0.05) {
     camera.fov = champ;
@@ -2441,6 +2487,7 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
     if (pourLaCarte) duJour(LIEUX.fete, Q.stands);
     else for (const id of Object.keys(FETE.stands) as IdStand[]) if (!standFini(id)) duJour(devantLeStand(FETE.stands[id]), Q.stands);
   }
+  if (quai?.ouvert()) duJour(FETE.quai.embarquer, quaiT.carte, 3.1);
   return liste;
 }
 
@@ -2501,6 +2548,7 @@ function animerMarques(t: number, maintenant: number): void {
 function preparerLePlan(lieux = lieuxDeLaCarte(etat.projets.construits.includes('boulangerie'))): Plan {
   const brume = scene.fog;
   const visible = heros.racine.visible;
+  transparence.toutRemettre();
   scene.fog = null;
   heros.racine.visible = false;
   planDeLaVille = photographierLaVille(renderer, scene, lieux);

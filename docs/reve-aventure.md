@@ -1,7 +1,7 @@
 # Le rêve et l'aventure de la ville
 
 Ce que la tablette dépose pour les grandes quêtes et les demandes des habitants, et ce que le rêve
-renvoie. Le texte à ajouter à la consigne du rêve (`CONSIGNE.md` du dépôt privé) est à la fin.
+renvoie. La consigne correspondante est l'étape 4 ter de `CONSIGNE.md`, dans le dépôt privé.
 
 ## Ce que la tablette dépose
 
@@ -88,28 +88,3 @@ rêve »). Une proposition mal formée est ignorée par la tablette.
   puis la **morale** en une phrase.
 - Le chapitre suivant n'arrive que le lendemain du jour où la tâche est faite : l'histoire attend
   l'enfant.
-
-## Texte à ajouter à la consigne
-
-```markdown
-4 ter. **La ville : les demandes du jour et la grande aventure** — voir `docs/reve-aventure.md` :
-   1. Lis `ville/aventure.json` et les clés `quete:` et `demande:` de `validations.json`.
-   2. **Les demandes** : propose dans `preparation.json`, champ `demandes`, 3 demandes pour
-      aujourd'hui, variées (habitants, produits, lieux : épicerie, pommier, bois, rivière, poste),
-      jamais deux fois le même identifiant (ajoute la date à la fin de l'`id`). L'une d'elles
-      peut prolonger le chapitre en cours de la grande aventure, sans en dévoiler la suite ; les
-      autres sont indépendantes. Garde les demandes déjà proposées que le parent n'a pas encore
-      décidées.
-   3. **La grande aventure** : compte les grandes quêtes encore à jouer (celles du jeu :
-      `colis-sans-adresse`, `riviere-qui-chante`, `golem-du-pont`, plus `quetesValidees`, moins
-      `finies`). S'il en reste moins de 2, et qu'aucune quête proposée n'attend la décision du
-      parent, écris-en **une** nouvelle dans le champ `quetes`. Si `sujet.texte` n'est pas vide,
-      construis l'histoire autour de ce sujet. Une quête refusée ne revient pas.
-   4. Les textes : niveau CE2, phrases courtes, rien d'effrayant ni de violent, une morale
-      positive et concrète (partager, s'excuser, chercher ensemble, être patient…). Les
-      habitants s'appellent « l'épicière », « le forain » et « la postière » ; d'autres
-      personnages peuvent être cités sans être des habitants (un voisin, un animal, un golem…).
-      N'écris jamais le prénom de l'enfant.
-   5. Dans le résumé pour le parent : une ligne si une grande quête ou des demandes attendent sa
-      validation (« 3 demandes et une grande quête t'attendent dans l'espace parent »).
-```

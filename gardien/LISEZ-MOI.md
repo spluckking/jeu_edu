@@ -1,12 +1,12 @@
 # Le gardien : notice pour le parent
 
-Le gardien est une petite appli Android qui complète Family Link sur la tablette de l'enfant. Family Link reste installé et actif : le gardien ajoute seulement des règles appli par appli, et un lien avec le jeu de la fête foraine (une appli peut s'ouvrir quand la séance du jour est finie).
+Le gardien est une petite appli Android qui complète Family Link sur la tablette de l'enfant. Family Link reste installé et actif : le gardien ajoute seulement des règles appli par appli, et un lien avec MiniVille (une appli peut s'ouvrir quand la séance du jour est finie).
 
 Ce que fait le gardien :
 
 - il voit quelle appli s'ouvre (service d'accessibilité) et, si elle n'est pas permise en ce moment, il revient à l'accueil et affiche un écran d'attente, sans ton punitif ;
 - le Play Store et les Paramètres d'Android sont toujours fermés sans le code parent (sinon l'enfant pourrait couper le gardien) ;
-- le jeu (la PWA « fête foraine »), l'accueil, le clavier, le téléphone, Family Link et les fenêtres du système ne sont jamais bloqués.
+- le jeu (la PWA MiniVille), l'accueil, le clavier, le téléphone, Family Link et les fenêtres du système ne sont jamais bloqués.
 
 Il ne lit pas le contenu des écrans, n'envoie rien sur Internet et n'a besoin d'aucun serveur.
 
@@ -70,7 +70,7 @@ Un bouton d'un autre jour est refusé, comme un bouton fabriqué sans le code.
 
 À côté du bouton, le jeu affiche **« Ton code du jour : 123 456 »**. Sur l'écran d'attente d'une appli cochée « Séance du jour », le bouton **« J'ai mon code du jour »** permet de le taper : c'est la solution de secours si le bouton du jeu ne marche pas. Le code change chaque jour à minuit ; après 5 codes faux, il faut attendre 10 minutes.
 
-Le **rêve du soir** envoie aussi ce code au parent chaque nuit, en première ligne de sa réponse, même les jours sans jeu. Pour cela, le dépôt privé du rêve contient `gardien/cle.txt` (le code pour le jeu) et `docs/code-du-jour.mjs`. Après **Nouveau code** dans le gardien, il faut aussi remplacer `gardien/cle.txt` dans le dépôt privé, sinon le code envoyé sera faux.
+Le **rêve** envoie aussi ce code au parent à chaque passage, en première ligne de sa réponse, même les jours sans jeu. Pour cela, le dépôt privé du rêve contient `gardien/cle.txt` (le code pour le jeu) et `docs/code-du-jour.mjs`. Après **Nouveau code** dans le gardien, il faut aussi remplacer `gardien/cle.txt` dans le dépôt privé, sinon le code envoyé sera faux.
 
 Pour calculer le code d'un jour à la main sur le PC (avec une copie de la clé dans un fichier hors du dépôt public) :
 

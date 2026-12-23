@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # La fête foraine devient une ville qui grandit
@@ -25,3 +25,11 @@ Le jeu était une fête foraine de stands de révision, avec des formes dessiné
 - Seules les salutations des habitants importants, les mots de dictée et certaines consignes sont lus à voix haute : le reste, l'enfant le lit lui-même, avec l'aide d'un mot touché au besoin.
 - Les modèles générés gratuitement sont sous licence CC BY : un plan payant les rend privés. La première étape se fait avec un mois de Tripo Pro.
 - On construit d'abord une tranche jouable, testée sur la tablette, avant de produire toute la ville.
+
+## Mise à jour (décembre 2026)
+
+La ville est en ligne et l'ancienne fête a été retirée le 2 décembre 2026. Trois points ont changé :
+
+- la dictée s'écrit **au stylet**, avec une mémoire FSRS par mot, au lieu des tuiles et des boîtes de Leitner ;
+- la fête foraine est gratuite et ne rapporte pas d'euros ; les tickets n'ont pas été convertis ;
+- la Gazette et la grande quête remplacent le feuilleton.

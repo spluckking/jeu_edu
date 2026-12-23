@@ -1,7 +1,7 @@
 # Les paliers de chaque exercice
 
-> Statut : **principe validé** (voir « Décisions du parent »). Chaque ligne marquée « à créer » est un contenu nouveau :
-> il faut l'accord du parent avant de l'écrire.
+La difficulté de chaque exercice : le principe, puis les paliers en place. Tout est validé par le
+parent ; un palier nouveau est un contenu nouveau, à lui montrer avant de l'écrire.
 
 ## Le principe
 
@@ -20,102 +20,100 @@
 - **La mémoire espacée ne change pas** : tables, mots de la semaine, dictée. Elle décide *quoi*
   revoir ; la note décide *à quelle difficulté*.
 
-## Ce que deviennent les niveaux actuels
-
-Personne ne redescend : chaque niveau actuel donne la note du seuil de son palier.
-
-| Aujourd'hui | Note de départ |
-| --- | --- |
-| Stands d'origine, niveau 1 à 5 | seuil du palier correspondant |
-| Ateliers, niveau 1, 2 ou 3 | seuil du palier 1, 2 ou 3 |
-| Jamais joué | 0 (palier 1), sauf les ateliers, qui partent au palier 2 comme aujourd'hui |
-
 ## Les exercices
-
-Colonne « existe » : ce que le jeu fait déjà aujourd'hui à ce niveau.
 
 ### Calcul (chantier) : 5 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | 2 chiffres et 1 chiffre, sans retenue | oui (niveau 1) |
-| 2 | 2 chiffres et 2 chiffres, sans retenue ; problèmes « ajout, retrait » | oui (niveau 2) |
-| 3 | 2 et 1 chiffre avec retenue ; problèmes « réunion » | oui (niveau 3) |
-| 4 | 2 et 2 chiffres avec retenue ; problèmes « paquets » | oui (niveaux 4 et 5, identiques aujourd'hui) |
-| 5 | 3 chiffres, une seule retenue (aux unités) | oui (ajouté le 2026-12-02, validé par le parent) |
+| Palier | Contenu |
+| --- | --- |
+| 1 | 2 chiffres et 1 chiffre, sans retenue |
+| 2 | 2 chiffres et 2 chiffres, sans retenue ; problèmes « ajout, retrait » |
+| 3 | 2 et 1 chiffre avec retenue ; problèmes « réunion » |
+| 4 | 2 et 2 chiffres avec retenue ; problèmes « paquets » |
+| 5 | 3 chiffres, une seule retenue (aux unités) |
 
 ### L'heure (horloge) : 5 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | heure pile | oui |
-| 2 | + la demie | oui |
-| 3 | + le quart et moins le quart ; durée d'une heure | oui |
-| 4 | + les 5 minutes ; durée d'une demi-heure | oui |
-| 5 | + l'après-midi (14 h, 15 h…) | oui |
+| Palier | Contenu |
+| --- | --- |
+| 1 | heure pile |
+| 2 | + la demie |
+| 3 | + le quart et moins le quart ; durée d'une heure |
+| 4 | + les 5 minutes ; durée d'une demi-heure |
+| 5 | + l'après-midi (14 h, 15 h…) |
 
 ### Homophones (pêche) : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | a / à, et / est | oui |
-| 2 | + on / ont | oui |
-| 3 | + son / sont | oui (niveaux 3 à 5, identiques aujourd'hui) |
-| plus tard | ce / se, ces / ses… | à créer avec les devoirs qui les introduisent |
+| Palier | Contenu |
+| --- | --- |
+| 1 | a / à, et / est |
+| 2 | + on / ont |
+| 3 | + son / sont |
+| plus tard | ce / se, ces / ses… (à créer avec les devoirs qui les introduisent) |
 
 Les paires des devoirs de la semaine restent prioritaires, quel que soit le palier.
 
 ### Monnaie (caisse) : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | payer avec un billet de 10 € ; prix en euros ronds | oui |
-| 2 | billet de 10 ou 20 € ; euros et centimes, moins de 10 € | oui |
-| 3 | billets de 20 et 50 € ; jusqu'à 19,90 € | oui |
+| Palier | Contenu |
+| --- | --- |
+| 1 | payer avec un billet de 10 € ; prix en euros ronds |
+| 2 | billet de 10 ou 20 € ; euros et centimes, moins de 10 € |
+| 3 | billets de 20 et 50 € ; jusqu'à 19,90 € |
 
 ### Mesures : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | conversions les plus simples, une seule unité | oui |
-| 2 | toutes les conversions des leçons (mm, cm, dm, m, km ; kg, g) | oui |
-| 3 | mesures mixtes, sens inverse, unités éloignées (g → kg, m → mm) | oui |
+| Palier | Contenu |
+| --- | --- |
+| 1 | conversions les plus simples, une seule unité |
+| 2 | toutes les conversions des leçons (mm, cm, dm, m, km ; kg, g) |
+| 3 | mesures mixtes, sens inverse, unités éloignées (g → kg, m → mm) |
 
 ### Fractions : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | demis, tiers, quarts ; collections simples | oui |
-| 2 | toutes les parts, plus les fractions simples au début de la partie | oui |
-| 3 | toutes les parts dès le début ; comparer deux fractions de mêmes parts ; « fractions égales » | oui |
+| Palier | Contenu |
+| --- | --- |
+| 1 | demis, tiers, quarts ; collections simples |
+| 2 | toutes les parts, plus les fractions simples au début de la partie |
+| 3 | toutes les parts dès le début ; comparer deux fractions de mêmes parts ; « fractions égales » |
 
 ### Grands nombres : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | nombres à 3 chiffres | oui |
-| 2 | 4 chiffres, parfois avec un zéro (3 045) | oui |
-| 3 | 4 chiffres, avec des zéros le plus souvent (les pièges) | oui |
+| Palier | Contenu |
+| --- | --- |
+| 1 | nombres à 3 chiffres |
+| 2 | 4 chiffres, parfois avec un zéro (3 045) |
+| 3 | 4 chiffres, avec des zéros le plus souvent (les pièges) |
 
 La soustraction posée (fiches 26 et 28, ajoutée le 15 décembre 2026), dans le même atelier : un nombre à 3 chiffres moins un nombre à 2 ou 3 chiffres, posés en colonnes, avec la méthode 2 de la classe (10 en haut, 1 en bas).
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | sans retenue | oui |
-| 2 | une retenue (parfois aucune) | oui |
-| 3 | une ou deux retenues | oui |
+| Palier | Contenu |
+| --- | --- |
+| 1 | sans retenue |
+| 2 | une retenue (parfois aucune) |
+| 3 | une ou deux retenues |
 
 ### Formes (géométrie) : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | figures de base, posées droites | oui |
-| 2 | toutes les figures, un peu tournées | oui |
-| 3 | figures très tournées ; milieu d'un segment dans les deux sens | oui |
+Les figures :
+
+| Palier | Contenu |
+| --- | --- |
+| 1 | figures de base, posées droites |
+| 2 | toutes les figures, un peu tournées |
+| 3 | figures très tournées ; milieu d'un segment dans les deux sens |
+
+Les angles (leçons M42 et M43, ajoutés le 7 décembre 2026) :
+
+| Palier | Contenu |
+| --- | --- |
+| 1 | aigu, droit ou obtus, loin de l'angle droit et posé droit |
+| 2 | plus proche de l'angle droit, parfois tourné |
+| 3 | encore plus proche ; l'équerre et le sommet |
 
 ### Phrases (pronoms, pluriel) : 3 paliers en CE2
 
-**Validé par le parent et en place (2026-12-02)**, avec les mots, les phrases et les règles déjà dans le jeu, sans texte nouveau :
+Le pluriel, les groupes et les pronoms :
 
 | Palier | Contenu | Exemple |
 | --- | --- | --- |
@@ -123,36 +121,40 @@ La soustraction posée (fiches 26 et 28, ajoutée le 15 décembre 2026), dans le
 | 2 | + pluriel en x (-al, -au, -eu) ; + ceux du pluriel (nous, vous, ils, elles) ; + « Quand ? » et ce que fait le sujet | « un animal → des animaux » ; « nous : quelle personne ? » |
 | 3 | + les mots qui ne changent pas (-s, -x, -z) et les groupes avec un adjectif ; « Quel groupe peut-on supprimer ? » | « une souris → des souris » ; « un manteau neuf → des manteaux neufs » |
 
-Attention : au palier 1, il n'y a aujourd'hui que 3 mots avec s (chat, noir, magazine). Ils reviendraient
-souvent ; d'autres mots pourraient venir de vos prochains devoirs.
+Au palier 1, il n'y a que 3 mots avec s (chat, noir, magazine) : d'autres viendront avec les devoirs.
+
+Les types et les formes de phrases (ajoutés le 7 décembre 2026) :
+
+| Palier | Contenu |
+| --- | --- |
+| 1 et 2 | déclaratif, interrogatif, impératif ; affirmative, négative, exclamative ; la ponctuation ; mettre à la forme négative avec ne … pas |
+| 3 | + les phrases exclamatives et négatives à la fois ; ne … plus, jamais, rien |
 
 ### Le corps : 3 paliers en CE2
 
-| Palier | Contenu | Existe |
-| --- | --- | --- |
-| 1 | articulations avec des choix très différents ; mots « muscle, squelette, articulation » | oui |
-| 2 | choix proches (les pièges) ; tous les mots | oui |
-| 3 | + les questions sur les types d'articulations | oui |
+| Palier | Contenu |
+| --- | --- |
+| 1 | articulations avec des choix très différents ; mots « muscle, squelette, articulation » |
+| 2 | choix proches (les pièges) ; tous les mots |
+| 3 | + les questions sur les types d'articulations |
 
 ### Les villes (géographie) : 3 paliers en CE2
 
-**Validé par le parent et en place (2026-12-02)**, avec les 7 villes de la carte (Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse, Marseille) et les secteurs déjà dans le jeu, sans texte nouveau :
+Les 7 villes de la carte : Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse, Marseille.
 
 | Palier | Contenu | Exemple |
 | --- | --- | --- |
-| 1 | reconnaître une ville montrée sur la carte, parmi 3 villes très éloignées ; le secteur d.un métier, avec 3 choix au lieu de 5 | la carte montre Marseille : « Paris, Marseille ou Lille ? » ; « travailler dans des exploitations agricoles » → la campagne |
+| 1 | reconnaître une ville montrée sur la carte, parmi 3 villes très éloignées ; le secteur d'un métier, avec 3 choix au lieu de 5 | la carte montre Marseille : « Paris, Marseille ou Lille ? » ; « travailler dans des exploitations agricoles » → la campagne |
 | 2 | toucher la ville sur la carte (grande zone autour) ; secteurs et métiers | « Touche Lyon sur la carte » |
 | 3 | toucher la ville avec une zone plus petite ; choix entre villes proches (Paris, Nevers, Lyon) ; l'agglomération | « Touche Nevers » (zone plus petite) ; « Une agglomération urbaine est composée… » |
 
 ### Sans paliers : la mémoire espacée suffit
 
 - **Tables de multiplication** (chamboule-tout) : on révise les tables déposées ; pas de difficulté à régler.
-- **Mots de la semaine** (confiserie) et **dictée** : boîtes de Leitner ; les indices restent une aide, pas un niveau.
+- **Mots de la semaine** (confiserie) et **dictée** : une mémoire par mot ; les indices restent une aide, pas un niveau.
 
-## Décisions du parent (2026-12-02)
+## Décisions du parent (2 décembre 2026)
 
-1. Le principe est validé : environ 80 % de réussite, des pas qui rapetissent, une question défi sur 8.
-2. Calcul, palier 5 : oui, les nombres à 3 chiffres avec retenue.
-3. Homophones : ce / se et ces / ses n'ont pas encore été vus en classe. Ils seront ajoutés avec
-   les devoirs qui les introduisent (le parent les dépose).
-4. Phrases et villes : les paliers proposés sont validés (tableaux ci-dessus).
+- Le principe : environ 80 % de réussite, des pas qui rapetissent, une question défi sur 8.
+- ce / se et ces / ses n'ont pas encore été vus en classe : ils viendront avec les devoirs qui les
+  introduisent.

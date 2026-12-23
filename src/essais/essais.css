@@ -450,7 +450,128 @@ svg.essai-parts[viewBox^='0 0'] {
 
 .golem-reste {
   height: 100%;
+  width: calc(var(--avance, 0) * 100%);
+  border-radius: 4px;
   background: #8acb52;
+}
+
+/* La poursuite : notre golem avance vers le petit golem, au bout de la rivière. */
+.golem-poursuite {
+  position: relative;
+  height: 26px;
+  margin: 0 13px;
+}
+
+.golem-poursuite::before {
+  content: '';
+  position: absolute;
+  inset: 9px 0;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #7cc8e8 0 14px, #a5dcf2 14px 28px);
+}
+
+.golem-tete {
+  position: absolute;
+  top: 0;
+  left: calc(var(--avance, 0) * (100% - 24px));
+  width: 26px;
+  height: 26px;
+  translate: -50% 0;
+  border-radius: 8px;
+  /* Un golem vu de face : la mousse, la pierre, les deux yeux. */
+  background:
+    radial-gradient(circle at 32% 60%, #3d3a34 0 2.4px, transparent 3px),
+    radial-gradient(circle at 68% 60%, #3d3a34 0 2.4px, transparent 3px),
+    linear-gradient(#6fae4f 0 30%, #b3b3a6 30%);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
+  transition: left 0.6s ease-out;
+}
+
+.golem-tete.petite {
+  left: 100%;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 32% 60%, #3d3a34 0 1.8px, transparent 2.4px),
+    radial-gradient(circle at 68% 60%, #3d3a34 0 1.8px, transparent 2.4px),
+    linear-gradient(#9ad46a 0 30%, #c9c9bd 30%);
+}
+
+/* La berge qu'on frotte : une lueur orangée de ce côté-là, sans rien cacher. */
+.golem-bord {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 26%;
+  background: linear-gradient(to right, rgb(255 138 52 / 0.62), transparent);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+
+.golem-bord.droite {
+  inset: 0 0 0 auto;
+  background: linear-gradient(to left, rgb(255 138 52 / 0.62), transparent);
+}
+
+.golem-bord.contact {
+  opacity: 1;
+  transition-duration: 0.08s;
+}
+
+/* Réussi ou raté, à l'endroit du minerai qu'on a touché ou qui vient de sortir de l'écran. */
+.golem-marque {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  translate: -50% -50%;
+  border: 5px solid #fff8ee;
+  border-radius: 50%;
+  background: center / 62% no-repeat;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.golem-marque.bien {
+  background-color: #4fae3a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff8ee' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E");
+}
+
+.golem-marque.rate {
+  background-color: #d9642c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff8ee' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+}
+
+/* La fin de la manche : on regarde, il n'y a plus rien à toucher. */
+.golem3d.fini :is(.golem-zone-droite, .golem-zone-gauche, .golem-penche, .golem-rappel, .golem-pause) {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* La petite tablette qui montre de quel côté pencher. */
+.golem-penche {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 118px;
+  height: 92px;
+  border-radius: 18px;
+  background: rgb(255 248 238 / 0.9);
+  pointer-events: none;
+}
+
+.golem-penche-tablette {
+  width: 78px;
+  height: 50px;
+  border: 6px solid #4a3833;
+  border-radius: 10px;
+  background: linear-gradient(#bfe6ff 45%, #3f95cf 45%);
+  rotate: var(--penche, 0deg);
+  transition: rotate 0.35s ease-out;
 }
 
 .golem-pause {
@@ -491,11 +612,12 @@ svg.essai-parts[viewBox^='0 0'] {
   width: clamp(110px, 15vw, 160px);
   aspect-ratio: 1;
   padding: 12px;
-  border: 3px dashed rgb(255 248 238 / 0.8);
+  border: 4px solid rgb(255 248 238 / 0.9);
   border-radius: 50%;
-  background: rgb(40 30 25 / 0.28);
-  color: rgb(255 248 238 / 0.95);
-  font: 700 1rem var(--police);
+  background: radial-gradient(circle, rgb(122 79 194 / 0.55), rgb(60 34 110 / 0.62));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
+  color: #fff8ee;
+  font: 700 1.15rem var(--police);
   text-align: center;
   pointer-events: none;
 }
@@ -504,7 +626,7 @@ svg.essai-parts[viewBox^='0 0'] {
   position: absolute;
   inset: auto 50% 0 0;
   height: 22%;
-  background: linear-gradient(to top, rgb(255 248 238 / 0.18), transparent);
+  background: radial-gradient(ellipse at 45% 100%, rgb(255 248 238 / 0.28), transparent 65%);
   pointer-events: none;
 }
 
