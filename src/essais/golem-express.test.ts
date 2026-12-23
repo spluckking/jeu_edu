@@ -8,6 +8,9 @@ import {
   cout,
   creerParcours,
   creerRiviere,
+  departVol,
+  ecartApres,
+  ecartAuRythme,
   DEMI_RIVIERE_MAX,
   DEMI_RIVIERE_MIN,
   DEMI_WAGONNET,
@@ -33,6 +36,10 @@ import {
   reglagePilotage,
   reussiteCaisses,
   reussitEpreuve,
+  rythme,
+  RYTHME_DEBUT,
+  RYTHME_FIN,
+  RYTHME_MAX,
   tireCible,
   VITESSE_COTE,
   vitesseDeCote,
@@ -130,6 +137,35 @@ describe('le Golem Express', () => {
       expect(r.espacement / r.vitesse).toBeLessThanOrEqual(1.7);
       expect(130 / r.espacement).toBeGreaterThan(3);
     }
+  });
+
+  it('la vitesse monte tout au long de la manche, sans à-coup, et les cercles restent atteignables', () => {
+    expect(rythme(0, 1)).toBeCloseTo(RYTHME_DEBUT, 9);
+    expect(rythme(1, 1)).toBeCloseTo(RYTHME_FIN, 9);
+    for (let i = 0; i < 180; i++) {
+      const pas = rythme((i + 1) / 180, 1) - rythme(i / 180, 1);
+      expect(pas).toBeGreaterThan(0);
+      expect(pas).toBeLessThan(0.01);
+    }
+    expect(rythme(1, FACTEUR_MAX)).toBe(RYTHME_MAX);
+    // Le temps d'un cercle au suivant ne descend jamais sous celui du niveau.
+    for (const r of [0.7, 0.8, 1, 1.2, RYTHME_MAX]) expect(ecartAuRythme(40, r) / r).toBeGreaterThanOrEqual(40 - 1e-9);
+  });
+
+  it('un minerai arrive à vitesse régulière, liée à celle de la barque', () => {
+    const depart = departVol(22, 2.4);
+    let e = depart;
+    const pas: number[] = [];
+    for (let i = 0; i < 144; i++) {
+      const suivant = ecartApres(e, 22, 1 / 60);
+      pas.push(e - suivant);
+      e = suivant;
+    }
+    // Le même chemin à chaque image, et il atteint la barque dans le temps prévu.
+    expect(Math.max(...pas) - Math.min(...pas)).toBeLessThan(1e-9);
+    expect(e).toBeCloseTo(0, 6);
+    // Deux fois plus vite, deux fois plus de chemin.
+    expect(depart - ecartApres(depart, 44, 1)).toBeCloseTo(2 * (depart - ecartApres(depart, 22, 1)), 9);
   });
 
   it('frotter la berge ralentit un peu, puis la barque repart', () => {

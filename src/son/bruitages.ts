@@ -300,6 +300,11 @@ export const bruitage = {
     note(f, 0, 0.3, 0.11, 'triangle');
     note(f * 2, 0.03, 0.22, 0.035);
   },
+  /** Un piège qu'on a bien laissé passer : deux notes douces qui montent. */
+  retenu(): void {
+    note(784, 0, 0.16, 0.08, 'triangle');
+    note(1047, 0.09, 0.28, 0.08, 'triangle');
+  },
   ticket(): void {
     if (jouer('bruitage-ticket', 0.7)) return;
     note(1568, 0, 0.18, 0.1, 'triangle');

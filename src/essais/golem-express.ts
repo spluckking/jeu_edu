@@ -71,6 +71,19 @@ export function reglagePilotage(n: number): { vitesse: number; espacement: numbe
   return { vitesse, espacement: vitesse * (1.7 - 0.6 * k), largeurCercle: 0.42 - 0.2 * k, ecartMax: 0.5 + 0.7 * k, partRochers: 0.45 * k };
 }
 
+/** Pendant une manche, la barque va de plus en plus vite : de 80 % à 120 % de la vitesse du niveau,
+ *  sans à-coup (part : ce qu'on a déjà fait de la manche, de 0 à 1). Le réglage fin de l'enfant s'y
+ *  ajoute ; les deux ensemble ne dépassent jamais RYTHME_MAX. */
+export const RYTHME_DEBUT = 0.8;
+export const RYTHME_FIN = 1.2;
+export const RYTHME_MAX = 1.35;
+export function rythme(part: number, reglageFin: number): number {
+  return Math.min(RYTHME_MAX, (RYTHME_DEBUT + (RYTHME_FIN - RYTHME_DEBUT) * Math.max(0, Math.min(1, part))) * reglageFin);
+}
+/** L'écart (m) entre deux épreuves à ce rythme : au-delà de la vitesse du niveau, elles s'espacent
+ *  d'autant. On va plus vite, mais chaque cercle reste toujours atteignable. */
+export const ecartAuRythme = (ecart: number, r: number): number => ecart * Math.max(1, r);
+
 /** Contre une berge, la barque ralentit jusqu'à cette part de sa vitesse, puis repart. */
 export const FREIN_BERGE = 0.6;
 /** L'allure de la barque (part de sa vitesse), dt secondes plus tard : elle freine vite contre la
@@ -215,12 +228,23 @@ export function vitesseDeCote(degres: number): number {
 
 // --- Les minerais -------------------------------------------------------------------------------
 
-/** Les minerais selon le niveau : écart entre deux (s), temps pour attraper (s), et à quel point
- *  les pièges ressemblent aux cibles (0 : TNT et charbon ; 3 : même matière). */
+/** Les minerais selon le niveau : écart entre deux (s), temps pour attraper (s, à la vitesse du
+ *  niveau), et à quel point les pièges ressemblent aux cibles (0 : TNT et charbon ; 3 : même matière). */
 export function reglageCaisses(n: number): { intervalle: number; fenetre: number; ressemblance: number } {
   const k = avance(n);
-  return { intervalle: 1.9 - 0.8 * k, fenetre: 1.2 - 0.5 * k, ressemblance: Math.min(3, Math.floor((borne(n) - 1) / 3)) };
+  return { intervalle: 2.5 - k, fenetre: 2.4 - k, ressemblance: Math.min(3, Math.floor((borne(n) - 1) / 3)) };
 }
+
+/** Un minerai arrive toujours à vitesse régulière : celle de la barque, et un quart en plus (il vole
+ *  vers elle). Quand la barque accélère ou freine, il fait pareil : il ne ralentit jamais tout seul. */
+export const APPROCHE = 1.25;
+/** D'où il part (m devant la barque), pour l'atteindre en « fenetre » secondes à la vitesse du niveau. */
+export const departVol = (vitesseNiveau: number, fenetre: number): number => vitesseNiveau * APPROCHE * fenetre;
+/** Où il est (m devant la barque) dt secondes plus tard. */
+export const ecartApres = (ecart: number, vitesse: number, dt: number): number => ecart - vitesse * APPROCHE * dt;
+/** Il sort de l'écran quand il est à cette distance (m) derrière la barque : c'est là que l'enfant
+ *  voit s'il l'a oublié (un bon) ou s'il a bien fait de le laisser passer (un piège). */
+export const SORTIE = -4;
 
 export const tireCible = (hasard: () => number): Cible => ({ matiere: parmi(hasard, DEMANDABLES), forme: hasard() < 0.5 ? 'bloc' : 'pepite' });
 

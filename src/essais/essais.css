@@ -520,6 +520,30 @@ svg.essai-parts[viewBox^='0 0'] {
   transition-duration: 0.08s;
 }
 
+/* Réussi ou raté, à l'endroit du minerai qu'on a touché ou qui vient de sortir de l'écran. */
+.golem-marque {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  translate: -50% -50%;
+  border: 5px solid #fff8ee;
+  border-radius: 50%;
+  background: center / 62% no-repeat;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.golem-marque.bien {
+  background-color: #4fae3a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff8ee' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E");
+}
+
+.golem-marque.rate {
+  background-color: #d9642c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff8ee' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+}
+
 /* La fin de la manche : on regarde, il n'y a plus rien à toucher. */
 .golem3d.fini :is(.golem-zone-droite, .golem-zone-gauche, .golem-penche, .golem-rappel, .golem-pause) {
   opacity: 0;

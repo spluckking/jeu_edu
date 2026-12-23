@@ -23,6 +23,8 @@ export interface EtatCourse {
   /** L'élan (0 à 1), et où en est la poursuite (0 à 1). */
   elan: number;
   approche: number;
+  /** La vitesse, par rapport à celle du niveau (elle monte pendant la manche). */
+  rythme: number;
   /** La berge qu'on frotte : -1 à gauche, 1 à droite, 0 aucune. */
   berge: -1 | 0 | 1;
   /** Le départ : de 0 (la caméra tourne autour de la barque) à 1 (elle est derrière). */
@@ -37,8 +39,11 @@ export interface Scene {
   deplacerObjet(id: number, distance: number): void;
   /** Le golem bondit : le bon minerai lui saute dans les mains ; un piège fait un petit nuage gris. */
   attraper(id: number, bon: boolean): void;
-  /** Un minerai qu'on peut encore attraper brille un peu (les pièges aussi : pas d'indice). */
-  aPortee(id: number, oui: boolean): void;
+  /** Un minerai sort de l'écran sans qu'on l'ait touché : un piège, bravo (des étincelles vertes) ;
+   *  un bon, raté (le même petit nuage gris que pour un piège attrapé). */
+  passer(id: number, bon: boolean): void;
+  /** Où est un minerai sur l'écran (0 à 1, depuis le coin en haut à gauche). */
+  surEcran(id: number): { x: number; y: number };
   /** La barque vient de toucher une berge. */
   frotter(cote: -1 | 1): void;
   /** La fin de la manche : le petit golem est ramené, ou file encore devant. */
@@ -73,7 +78,8 @@ interface Pose {
   cote: number;
   venuX: number;
   venuY: number;
-  portee: boolean;
+  /** D'où il est parti (m devant la barque). */
+  depart: number;
   couleur: THREE.Color;
 }
 
@@ -242,12 +248,15 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
   // Les petits gestes : le moment où ils ont commencé.
   let saut = -9;
   let non = -9;
+  let fier = -9;
   let coupDeRein = 0;
   let ecartPetit = PETIT_LOIN;
   let fin: { rattrape: boolean; depuis: number; ecart: number; arrive: boolean } | null = null;
   const blanc = new THREE.Color('#ffffff');
   const gris = new THREE.Color('#c9c4bd');
   const orange = new THREE.Color('#ffb84d');
+  const vert = new THREE.Color('#7ddc4f');
+  const point = new THREE.Vector3();
   const mains = new THREE.Vector3();
   const regard = new THREE.Vector3();
 
@@ -316,7 +325,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
   return {
     poserEpreuve(e, distance) {
       const w = riviere.demi(distance);
-      const commun = { distance, etat: '' as const, depuis: 0, rayon: e.largeur * w, cote: 0, venuX: 0, venuY: 0, portee: false, couleur: decor.cercle };
+      const commun = { distance, etat: '' as const, depuis: 0, rayon: e.largeur * w, cote: 0, venuX: 0, venuY: 0, depart: 1, couleur: decor.cercle };
       let pose: Pose;
       if (e.sorte === 'cercle') {
         const cercle = cercles.prendre(e.largeur * w, o.reperes);
@@ -364,19 +373,19 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
         distance,
         sorte: 'objet',
         etat: '',
-        depuis: 0,
+        depuis: temps,
         rayon: 0,
         cote,
         // Il peut venir d'en face, d'en haut ou de l'autre côté : on ne sait pas où il va surgir.
         venuX: (Math.random() * 2 - 1) * 5 - cote * 1.5,
-        venuY: 1 + Math.random() * 4.5,
-        portee: false,
+        venuY: Math.min(decor.plafond - 2.75, 1 + Math.random() * 4.5),
+        depart: Math.max(1, distance - dernierD),
         couleur: new THREE.Color(obj.sorte === 'tnt' ? '#d63a2f' : COULEURS[obj.matiere][0]),
       });
     },
     deplacerObjet(id, distance) {
       const p = poses.get(id);
-      if (p && !p.etat) p.distance = distance;
+      if (p) p.distance = distance;
     },
     attraper(id, bon) {
       const p = poses.get(id);
@@ -393,9 +402,25 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
         gerbe(x, y, z, 12, 1.8, gris, false, 0);
       }
     },
-    aPortee(id, oui) {
+    passer(id, bon) {
       const p = poses.get(id);
-      if (p) p.portee = oui;
+      if (!p) return;
+      const { x, y, z } = p.objet.position;
+      if (bon) {
+        fier = temps;
+        gerbe(x, y, z, 12, 3, vert, true);
+      } else {
+        p.etat = 'pschitt';
+        p.depuis = temps;
+        non = temps;
+        gerbe(x, y, z, 14, 2, gris, false, 0);
+      }
+    },
+    surEcran(id) {
+      const p = poses.get(id);
+      if (!p) return { x: 0.5, y: 0.4 };
+      point.copy(p.objet.position).project(camera);
+      return { x: (point.x + 1) / 2, y: (1 - point.y) / 2 };
     },
     frotter(cote) {
       secousse = 0.35;
@@ -444,7 +469,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
       golem.objet.position.y = 0.42 + hop * 0.75;
       golem.objet.scale.set(1.12 - hop * 0.05, 1.12 + hop * 0.1, 1.12 - hop * 0.05);
       const adieu = fin && !fin.rattrape ? 0.75 + Math.sin(temps * 9) * 0.2 : 0;
-      golem.bras(Math.max(kSaut < 1 ? Math.min(1, Math.sin(kSaut * Math.PI) * 1.6) : 0, joie, adieu, coupDeRein * 0.45));
+      golem.bras(Math.max(kSaut < 1 ? Math.min(1, Math.sin(kSaut * Math.PI) * 1.6) : 0, joie, adieu, coupDeRein * 0.45, temps - fier < 0.45 ? Math.sin(((temps - fier) / 0.45) * Math.PI) * 0.6 : 0));
       golem.spirale(Math.min(1, elan * 0.9 + coupDeRein * 0.4));
       golem.bouger(virage, kNon < 1 ? Math.sin(kNon * 20) * 0.5 * (1 - kNon) : 0, temps);
       passagers.forEach((p, i) => {
@@ -536,7 +561,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
       camera.position.y += (Math.random() - 0.5) * tremble;
       camera.lookAt(regard);
       camera.rotation.z += -virage * 0.05;
-      const fov = 62 + elan * 6 + coupDeRein * 2.5;
+      const fov = 60 + elan * 5 + Math.max(0, Math.min(1, (e.rythme - 0.75) / 0.6)) * 7 + coupDeRein * 2.5;
       if (Math.abs(camera.fov - fov) > 0.02) {
         camera.fov += (fov - camera.fov) * Math.min(1, dt * 5);
         camera.updateProjectionMatrix();
@@ -597,17 +622,18 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
             continue;
           }
           const ecart = p.distance - d;
-          const loin = Math.max(0, ecart) / 60;
+          // Une ligne droite, de son départ jusqu'à côté du golem : rien ne le fait ralentir.
+          const loin = Math.max(0, ecart) / p.depart;
           const passe = Math.max(0, -ecart);
           p.objet.position.set(
             monde(p.distance, xBarque) + p.cote * (1.9 + passe * 0.3) + p.venuX * loin,
-            Math.min(decor.plafond, 2.75 + passe * 0.08 + p.venuY * Math.sin(Math.min(1, loin) * Math.PI * 0.62)),
+            2.75 + passe * 0.08 + p.venuY * loin,
             -p.distance,
           );
           p.objet.rotation.x += dt * 2.6;
           p.objet.rotation.y += dt * 3.8;
-          // Plus gros au loin : on le reconnaît dès qu'il surgit.
-          p.objet.scale.setScalar(1.4 * (1 + loin * 1.3) * (p.portee ? 1.06 + Math.sin(temps * 12) * 0.05 : 1));
+          // Plus gros au loin : on le reconnaît tôt. Il apparaît en grandissant, sans surgir.
+          p.objet.scale.setScalar(1.4 * (1 + loin) * doux(age / 0.4));
         }
         if (p.distance < d - 11) retirer(id);
       }
