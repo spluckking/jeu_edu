@@ -9,7 +9,7 @@ import {
   creerParcours,
   creerRiviere,
   departVol,
-  ecartApres,
+  dureeVol,
   ecartAuRythme,
   DEMI_RIVIERE_MAX,
   DEMI_RIVIERE_MIN,
@@ -20,6 +20,7 @@ import {
   elanApres,
   estLaCible,
   FACTEUR_MAX,
+  FACTEUR_MIN,
   FREIN_BERGE,
   lieuOuvertPar,
   lieuxOuverts,
@@ -42,6 +43,7 @@ import {
   RYTHME_DEBUT,
   RYTHME_FIN,
   RYTHME_MAX,
+  VOL_MIN,
   tireCible,
   VITESSE_COTE,
   vitesseDeCote,
@@ -149,41 +151,45 @@ describe('le Golem Express', () => {
       expect(pas).toBeGreaterThan(0);
       expect(pas).toBeLessThan(0.01);
     }
-    expect(rythme(1, FACTEUR_MAX)).toBe(RYTHME_MAX);
+    expect(rythme(1, FACTEUR_MAX, 3)).toBe(RYTHME_MAX);
     // Le temps d'un cercle au suivant ne descend jamais sous celui du niveau.
     for (const r of [0.7, 0.8, 1, 1.2, RYTHME_MAX]) expect(ecartAuRythme(40, r) / r).toBeGreaterThanOrEqual(40 - 1e-9);
   });
 
-  it('un minerai arrive à vitesse régulière, liée à celle de la barque', () => {
-    const depart = departVol(28, 1.2);
-    let e = depart;
-    const pas: number[] = [];
-    for (let i = 0; i < 72; i++) {
-      const suivant = ecartApres(e, 28, 1 / 60);
-      pas.push(e - suivant);
-      e = suivant;
-    }
-    // Le même chemin à chaque image, et il atteint la barque dans le temps prévu.
-    expect(Math.max(...pas) - Math.min(...pas)).toBeLessThan(1e-9);
-    expect(e).toBeCloseTo(0, 6);
-    // Deux fois plus vite, deux fois plus de chemin.
-    expect(depart - ecartApres(depart, 56, 1)).toBeCloseTo(2 * (depart - ecartApres(depart, 28, 1)), 9);
+  it('chaque manche part un peu plus vite que la précédente, jusqu’à la troisième', () => {
+    expect(rythme(0, 1, 2)).toBeGreaterThan(rythme(0, 1, 1));
+    expect(rythme(0, 1, 3)).toBeGreaterThan(rythme(0, 1, 2));
+    expect(rythme(1, 1, 8)).toBe(rythme(1, 1, 3));
   });
 
-  it('un minerai n’accélère pas sur l’écran en passant le golem', () => {
-    // Sa place sur l'écran suit 1 / distance à la caméra ; sa vitesse, image par image (25 m/s) :
-    const pas = 25 / 60;
-    const place = (e: number): number => 1 / profondeur(e);
-    const vitesse = (e: number): number => place(e - pas) - place(e);
-    expect(profondeur(0)).toBeCloseTo(RECUL, 9);
-    // Pas d'à-coup au moment où il passe le golem.
-    expect(vitesse(-pas) / vitesse(pas)).toBeGreaterThan(0.95);
-    expect(vitesse(-pas) / vitesse(pas)).toBeLessThan(1.15);
-    // Et jusqu'à la sortie, il ne ralentit pas et ne bondit pas (dessiné à sa vraie place : 10 fois plus vite).
-    for (let e = -pas; e > -14; e -= pas) {
-      expect(vitesse(e)).toBeGreaterThanOrEqual(vitesse(e + pas) * 0.999);
-      expect(vitesse(e) / vitesse(0)).toBeLessThan(1.8);
-    }
+  it('un minerai arrive plus vite quand le rythme monte, mais laisse toujours le temps de réagir', () => {
+    expect(dureeVol(1.2, 0.8)).toBeCloseTo(1.5, 9);
+    expect(dureeVol(1.2, 1.3)).toBeLessThan(1);
+    expect(dureeVol(0.7, RYTHME_MAX)).toBe(VOL_MIN);
+  });
+
+  it('un minerai garde une allure égale à l’œil, sans jamais aller moins vite que la rivière', () => {
+    for (let n = 1; n <= 12; n++)
+      for (const fc of [FACTEUR_MIN, 1, FACTEUR_MAX])
+        for (const r of [RYTHME_DEBUT * FACTEUR_MIN, 1, 1.3, RYTHME_MAX]) {
+          const v = reglagePilotage(n).vitesse;
+          const vol = dureeVol(reglageCaisses(n).fenetre / fc, r);
+          const depart = departVol(v * r, vol);
+          const pas = 0.002;
+          /** Sa vitesse sur l'écran (en 1 / distance), et en vrai (m/s vers la barque). */
+          const ecran = (k: number): number => (1 / profondeur(k + pas, depart) - 1 / profondeur(k, depart)) / pas;
+          const metres = (k: number): number => (profondeur(k, depart) - profondeur(k + pas, depart)) / (pas * vol);
+          expect(profondeur(0, depart)).toBeCloseTo(RECUL + depart, 6);
+          expect(profondeur(1, depart)).toBeCloseTo(RECUL, 6);
+          // Jamais moins vite que la rivière : il semblerait ralentir. Et jamais beaucoup plus à la fin.
+          for (let k = 0; k < 1 - pas; k += 0.05) expect(metres(k)).toBeGreaterThan(v * r);
+          expect(metres(1 - pas)).toBeLessThan(v * r * 1.3);
+          // À l'écran, l'écart entre le début et la fin du vol reste mesuré (il était de 75 fois).
+          expect(ecran(1 - pas) / ecran(0)).toBeLessThan(18);
+          // Et une fois le golem passé, sa vitesse à l'écran ne bouge plus.
+          expect(ecran(1) / ecran(1 - pas)).toBeCloseTo(1, 1);
+          for (let k = 1; k < 3; k += 0.1) expect(ecran(k)).toBeCloseTo(ecran(1), 6);
+        }
   });
 
   it('frotter la berge ralentit un peu, puis la barque repart', () => {

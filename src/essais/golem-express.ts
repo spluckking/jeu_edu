@@ -71,14 +71,17 @@ export function reglagePilotage(n: number): { vitesse: number; espacement: numbe
   return { vitesse, espacement: vitesse * (1.5 - 0.45 * k), largeurCercle: 0.3 - 0.15 * k, ecartMax: 0.5 + 0.5 * k, partRochers: 0.45 * k };
 }
 
-/** Pendant une manche, la barque va de plus en plus vite : de 80 % à 120 % de la vitesse du niveau,
- *  sans à-coup (part : ce qu'on a déjà fait de la manche, de 0 à 1). Le réglage fin de l'enfant s'y
- *  ajoute ; les deux ensemble ne dépassent jamais RYTHME_MAX. */
+/** Pendant une manche, la barque et les minerais vont de plus en plus vite : de 80 % à 130 % de la
+ *  vitesse du niveau, sans à-coup (part : ce qu'on a déjà fait de la manche, de 0 à 1). La manche
+ *  suivante repart un peu plus vite que la précédente, jusqu'à la troisième. Le réglage fin de
+ *  l'enfant s'y ajoute ; le tout ne dépasse jamais RYTHME_MAX. */
 export const RYTHME_DEBUT = 0.8;
-export const RYTHME_FIN = 1.2;
-export const RYTHME_MAX = 1.35;
-export function rythme(part: number, reglageFin: number): number {
-  return Math.min(RYTHME_MAX, (RYTHME_DEBUT + (RYTHME_FIN - RYTHME_DEBUT) * Math.max(0, Math.min(1, part))) * reglageFin);
+export const RYTHME_FIN = 1.3;
+export const RYTHME_MANCHE = 0.1;
+export const RYTHME_MAX = 1.6;
+export function rythme(part: number, reglageFin: number, manche = 1): number {
+  const base = RYTHME_DEBUT + RYTHME_MANCHE * Math.min(2, manche - 1);
+  return Math.min(RYTHME_MAX, (base + (RYTHME_FIN - RYTHME_DEBUT) * Math.max(0, Math.min(1, part))) * reglageFin);
 }
 /** L'écart (m) entre deux épreuves à ce rythme : au-delà de la vitesse du niveau, elles s'espacent
  *  d'autant. On va plus vite, mais chaque cercle reste toujours atteignable. */
@@ -235,26 +238,33 @@ export function reglageCaisses(n: number): { intervalle: number; fenetre: number
   return { intervalle: 1.6 - 0.6 * k, fenetre: 1.2 - 0.5 * k, ressemblance: Math.min(3, Math.floor((borne(n) - 1) / 3)) };
 }
 
-/** Un minerai fonce vers la barque, à une vitesse régulière : tant de fois celle de la barque. Quand
- *  elle accélère ou freine, lui aussi ; il ne ralentit et n'accélère jamais tout seul. */
-export const APPROCHE = 2.4;
-/** D'où il part (m devant la barque), pour l'atteindre en « fenetre » secondes à la vitesse du
- *  niveau ; jamais plus loin que ce qu'on voit. */
-export const DEPART_MAX = 125;
-export const departVol = (vitesseNiveau: number, fenetre: number): number => Math.min(DEPART_MAX, vitesseNiveau * APPROCHE * fenetre);
-/** Où il est (m devant la barque) dt secondes plus tard. */
-export const ecartApres = (ecart: number, vitesse: number, dt: number): number => ecart - vitesse * APPROCHE * dt;
+/** Le vol d'un minerai. Son allure est fixée au lancer, et ne change plus jusqu'à sa sortie : c'est
+ *  d'un minerai au suivant que ça va plus vite, au rythme de la barque. Jamais moins que VOL_MIN
+ *  secondes pour arriver au golem : il faut le temps de le reconnaître. */
+export const VOL_MIN = 0.6;
+export const dureeVol = (fenetre: number, r: number): number => Math.max(VOL_MIN, fenetre / r);
+/** Il vient un peu plus vite que la rivière (tant de fois la vitesse de la barque). Pas beaucoup
+ *  plus : il semblerait bondir à la fin. Jamais moins : il semblerait ralentir. */
+export const APPROCHE = 1.45;
+/** D'où il part (m devant la barque) pour arriver en « vol » secondes. */
+export const departVol = (vitesse: number, vol: number): number => vitesse * APPROCHE * vol;
 /** La caméra est à cette distance (m) derrière la barque. */
 export const RECUL = 10.5;
-/** À quelle distance (m) de la caméra on dessine un minerai. Devant la barque : la vraie. Après, il
- *  frôlerait la caméra et semblerait bondir (l'image grandit en 1 / distance) : il garde alors à peu
- *  près la vitesse qu'il avait sur l'écran en passant le golem, jusqu'à en sortir. */
-export function profondeur(ecart: number): number {
-  if (ecart >= 0) return RECUL + ecart;
-  return RECUL ** 2 / (RECUL - ecart + ecart ** 2 / 40);
+/** Ce qui grandit à vitesse constante en vrai grandit de plus en plus vite sur l'écran (en
+ *  1 / distance). On corrige cette part du chemin, pour une allure plus égale à l'œil. */
+const EGALISE = 0.2;
+/** À quelle distance (m) de la caméra on dessine un minerai parti de « depart », à cette part de son
+ *  vol (0 : il apparaît ; 1 : il passe le golem). Ensuite, il garde exactement la vitesse à l'écran
+ *  qu'il avait en passant le golem, jusqu'à en sortir. */
+export function profondeur(part: number, depart: number): number {
+  const loin = 1 / (RECUL + depart);
+  const pres = 1 / RECUL;
+  if (part < 1) return 1 / ((1 - EGALISE) / (RECUL + depart * (1 - part)) + EGALISE * (loin + (pres - loin) * part));
+  const pente = (1 - EGALISE) * depart * pres ** 2 + EGALISE * (pres - loin);
+  return 1 / (pres + pente * (part - 1));
 }
-/** On juge un minerai quand il a disparu de l'écran ; au plus tard ici (m, derrière la barque). */
-export const SORTIE_MAX = -90;
+/** On juge un minerai quand il a disparu de l'écran ; au plus tard à cette part de son vol. */
+export const SORTIE_MAX = 4;
 
 export const tireCible = (hasard: () => number): Cible => ({ matiere: parmi(hasard, DEMANDABLES), forme: hasard() < 0.5 ? 'bloc' : 'pepite' });
 

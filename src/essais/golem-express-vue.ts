@@ -23,11 +23,11 @@ import {
   creerParcours,
   creerRiviere,
   departVol,
+  dureeVol,
   DEMI_WAGONNET,
   DUREE_ECHAUFFEMENT,
   DUREE_MANCHE,
   DUREES_MANCHE,
-  ecartApres,
   ecartAuRythme,
   elanApres,
   estLaCible,
@@ -302,10 +302,13 @@ interface Posee {
 interface EpreuvePosee extends Posee {
   epreuve: Epreuve;
 }
-interface ObjetPose extends Posee {
+interface ObjetPose {
+  id: number;
+  fini: boolean;
   cible: boolean;
-  /** Où il est (m devant la barque, négatif derrière). */
-  ecart: number;
+  /** La part de son vol déjà faite (1 : il passe le golem), et la durée de ce vol (s). */
+  part: number;
+  vol: number;
   /** Le moment où il est apparu (s). */
   entree: number;
 }
@@ -317,6 +320,8 @@ interface OptionsManche {
   niveaux: Niveaux;
   cible: Cible;
   duree: number;
+  /** Le numéro de la manche dans la journée : chacune part un peu plus vite que la précédente. */
+  manche?: number;
   wagons: number;
   entete: string;
   lieu: IdLieu;
@@ -411,7 +416,7 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
 
     // La vitesse monte tout au long de la manche ; le réglage fin s'y ajoute en douceur.
     let fpDoux = 1;
-    const auRythme = (): number => rythme(t / o.duree, fpDoux);
+    const auRythme = (): number => rythme(t / o.duree, fpDoux, o.manche);
     const vitesse = (): number => pil.vitesse * auRythme() * allure * (t < 0 ? 0.4 + 0.6 * (1 + t / DEPART) : 1);
     // Réussi ou raté : une marque, juste au-dessus du minerai (jamais tout au bord, ni sur le
     // bouton, ni sur la rivière devant la barque).
@@ -534,7 +539,7 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
     // Pour les essais sur ordinateur : l'état du jeu, lisible et pilotable par un robot de test.
     if (new URLSearchParams(location.search).has('essai')) {
       (window as unknown as Record<string, unknown>).golem = {
-        etat: () => ({ t, d, x, fp, fc, elan, allure, berge, final: final !== null, rendu: scene.infos(), mesures: { ...m }, prochaine: epreuves.find((p) => !p.fini)?.epreuve ?? null, rythme: auRythme(), aPortee: objets.filter((p) => !p.fini).map((p) => p.cible), ecarts: objets.filter((p) => !p.fini).map((p) => p.ecart), ecran: objets.filter((p) => !p.fini).map((p) => scene.surEcran(p.id)) }),
+        etat: () => ({ t, d, x, fp, fc, elan, allure, berge, final: final !== null, rendu: scene.infos(), mesures: { ...m }, prochaine: epreuves.find((p) => !p.fini)?.epreuve ?? null, rythme: auRythme(), aPortee: objets.filter((p) => !p.fini).map((p) => p.cible), vols: objets.filter((p) => !p.fini).map((p) => ({ part: p.part, vol: p.vol })), v: vitesse(), ecran: objets.filter((p) => !p.fini).map((p) => scene.surEcran(p.id)) }),
         toucher,
         piloter: (v: number | null) => (forcage = v),
         finir: () => (t = o.duree),
@@ -648,14 +653,15 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
         if (prochainObjetDans <= 0 && !enVol()) {
           prochainObjetDans = cai.intervalle * (0.8 + Math.random() * 0.4);
           const ob = prochainObjet(o.cible, cai.ressemblance, Math.random);
-          const ecart = departVol(pil.vitesse, cai.fenetre / fc);
-          objets.push({ id: scene.poserObjet(ob, d + ecart), distance: d + ecart, ecart, fini: false, cible: estLaCible(ob, o.cible), entree: t });
+          // Son allure est celle du moment, et il la garde : la barque peut freiner ou relancer, pas lui.
+          const r = auRythme();
+          const vol = dureeVol(cai.fenetre / fc, r);
+          objets.push({ id: scene.poserObjet(ob, departVol(pil.vitesse * r, vol)), part: 0, vol, fini: false, cible: estLaCible(ob, o.cible), entree: t });
         }
         for (const p of objets) {
-          p.ecart = ecartApres(p.ecart, v, dt);
-          p.distance = d + p.ecart;
-          scene.deplacerObjet(p.id, p.distance);
-          if (p.fini || (p.ecart > SORTIE_MAX && !scene.horsEcran(p.id))) continue;
+          p.part += dt / p.vol;
+          scene.deplacerObjet(p.id, p.part);
+          if (p.fini || (p.part < SORTIE_MAX && !scene.horsEcran(p.id))) continue;
           // Il a disparu de l'écran sans qu'on l'ait touché : un bon est raté, un piège est réussi.
           p.fini = true;
           prochainObjetDans = Math.max(prochainObjetDans, SOUFFLE);
@@ -859,7 +865,7 @@ async function partie(f: HTMLElement): Promise<void> {
     const cible = tireCible(Math.random);
     const entete = remplir(T.mancheN, { n, total });
     if ((await consigne(f, entete, cible, s.niveaux.caisses, n === 1 ? [texteALire(T.lesDeux)] : [])) === 0) return;
-    const m = await courir(f, { mode: 'double', niveaux: s.niveaux, cible, duree: s.duree, wagons: s.wagons, entete, ...commun });
+    const m = await courir(f, { mode: 'double', niveaux: s.niveaux, cible, duree: s.duree, manche: n, wagons: s.wagons, entete, ...commun });
     if (!m) return;
     s = lire();
     const a = ajuster(s.niveaux, m, s.difficiles);
