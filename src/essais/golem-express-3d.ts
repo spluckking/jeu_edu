@@ -46,8 +46,8 @@ export interface Scene {
   /** Un minerai a quitté l'écran sans qu'on l'ait touché : un piège, bravo (le golem lève les bras,
    *  étincelles vertes) ; un bon, raté (il fait « non », comme pour un piège attrapé). */
   passer(id: number, bon: boolean): void;
-  /** Où est un minerai sur l'écran (0 à 1, depuis le coin en haut à gauche). */
-  surEcran(id: number): { x: number; y: number };
+  /** Où est un minerai sur l'écran (0 à 1, depuis le coin en haut à gauche), et sa taille à l'image. */
+  surEcran(id: number): { x: number; y: number; taille: number };
   /** La barque vient de toucher une berge. */
   frotter(cote: -1 | 1): void;
   /** La fin de la manche : le petit golem est ramené, ou file encore devant. */
@@ -78,10 +78,12 @@ interface Pose {
   depuis: number;
   cercle?: Cercle;
   rayon: number;
-  /** Le vol d'un minerai : par quel côté il passe, et d'où il vient. */
-  cote: number;
-  venuX: number;
-  venuY: number;
+  /** Le vol d'un minerai : d'où il vient, vu de la caméra (de côté et en hauteur, à 1 m d'elle), et à
+   *  quelle distance d'elle passe sa ligne (m). */
+  deX: number;
+  deY: number;
+  passeX: number;
+  passeY: number;
   /** D'où il est parti (m devant la barque), et la part de son vol déjà faite. */
   depart: number;
   part: number;
@@ -94,12 +96,18 @@ const PETIT_PRES = 13;
 const TRACE = 256;
 /** De combien la caméra suit la barque d'une berge à l'autre (1 : entièrement). */
 const SUIVI = 0.6;
-/** Où un minerai passe à la hauteur du golem (m) : à côté du milieu de l'écran, et en hauteur. Plus
- *  près sur un écran étroit, sinon il filerait vers le bord en arrivant. */
-const cotePassage = (largeurSurHauteur: number): number => Math.max(3.1, Math.min(4.2, largeurSurHauteur * 2.8));
-const HAUT_PASSAGE = 3.5;
-/** Sa taille sur l'écran quand il apparaît (part de celle qu'il a en passant le golem). */
-const TAILLE_LOIN = 0.45;
+/** La ligne d'un minerai passe à cette distance de la caméra (m) : de côté, et en dessous. Il ne vient
+ *  jamais droit sur elle : il resterait à l'écran. Plus près sur un écran étroit, sinon il filerait
+ *  vers le bord en arrivant. */
+const passageCote = (largeurSurHauteur: number): number => Math.max(3.6, Math.min(6, largeurSurHauteur * 4));
+const PASSAGE_BAS = -2;
+/** La hauteur (m) d'où il part, au-dessus de l'eau. */
+const HAUT_DEPART = 4.1;
+/** La taille d'un minerai ne change jamais : c'est en approchant qu'il grandit sur l'écran. */
+const TAILLE_MINERAI = 2.2;
+/** On le dessine à cette part de sa distance, et plus petit d'autant. L'image est exactement la même,
+ *  mais ni un arbre, ni un virage, ni la paroi de la mine ne peut le cacher. */
+const DEVANT = 0.5;
 const doux = (k: number): number => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
 
@@ -250,6 +258,12 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
   /** La direction de la rivière (angle à donner à ce qui la suit). */
   const direction = (dist: number): number => -Math.atan((riviere.centre(dist + 1) - riviere.centre(dist - 1)) / 2);
 
+  /** Un point du monde, vu de la caméra : de côté et en hauteur, à 1 m d'elle. */
+  const vuDeCamera = (px: number, py: number, pz: number): { x: number; y: number } => {
+    camera.worldToLocal(point.set(px, py, pz));
+    return { x: -point.x / point.z, y: -point.y / point.z };
+  };
+
   let compteur = 0;
   const poses = new Map<number, Pose>();
   let temps = 0;
@@ -341,7 +355,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
   return {
     poserEpreuve(e, distance) {
       const w = riviere.demi(distance);
-      const commun = { distance, etat: '' as const, depuis: 0, rayon: e.largeur * w, cote: 0, venuX: 0, venuY: 0, depart: 1, part: 0, couleur: decor.cercle };
+      const commun = { distance, etat: '' as const, depuis: 0, rayon: e.largeur * w, deX: 0, deY: 0, passeX: 0, passeY: 0, depart: 1, part: 0, couleur: decor.cercle };
       let pose: Pose;
       if (e.sorte === 'cercle') {
         const cercle = cercles.prendre(e.largeur * w, o.reperes);
@@ -384,6 +398,13 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
       const objet = minerais.prendre(obj);
       const cote = Math.random() < 0.5 ? -1 : 1;
       objet.position.set(0, -50, -dernierD);
+      // Il peut venir d'en face, d'en haut ou de l'autre côté : on ne sait pas où il va surgir.
+      const loin = dernierD + depart;
+      const de = vuDeCamera(monde(loin, xBarque * SUIVI) + (Math.random() * 2 - 1) * 7, Math.min(decor.plafond, HAUT_DEPART + Math.random() * 4.5), -loin);
+      // Toujours bien dans l'écran au départ.
+      const haut = Math.tan((camera.fov * Math.PI) / 360) * 0.7;
+      const deX = Math.max(-haut * camera.aspect, Math.min(haut * camera.aspect, de.x));
+      const deY = Math.min(haut, de.y);
       return ajouter({
         objet,
         distance: dernierD + depart,
@@ -391,10 +412,10 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
         etat: '',
         depuis: temps,
         rayon: 0,
-        cote,
-        // Il peut venir d'en face, d'en haut ou de l'autre côté : on ne sait pas où il va surgir.
-        venuX: (Math.random() * 2 - 1) * 8 - cote * 2,
-        venuY: Math.min(decor.plafond - HAUT_PASSAGE, 0.6 + Math.random() * 4.5),
+        deX,
+        deY,
+        passeX: cote * passageCote(camera.aspect),
+        passeY: PASSAGE_BAS,
         depart,
         part: 0,
         couleur: new THREE.Color(obj.sorte === 'tnt' ? '#d63a2f' : COULEURS[obj.matiere][0]),
@@ -409,6 +430,9 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
       if (!p) return;
       p.etat = bon ? 'pris' : 'pschitt';
       p.depuis = temps;
+      // Il revient à sa vraie place (la même image), près du golem qui l'attrape.
+      p.objet.position.sub(camera.position).divideScalar(DEVANT).add(camera.position);
+      p.objet.scale.divideScalar(DEVANT);
       const { x, y, z } = p.objet.position;
       if (bon) {
         saut = temps;
@@ -441,9 +465,10 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
     },
     surEcran(id) {
       const p = poses.get(id);
-      if (!p) return { x: 0.5, y: 0.4 };
+      if (!p) return { x: 0.5, y: 0.4, taille: 0 };
+      const loin = -point.copy(p.objet.position).applyMatrix4(camera.matrixWorldInverse).z;
       point.copy(p.objet.position).project(camera);
-      return { x: (point.x + 1) / 2, y: (1 - point.y) / 2 };
+      return { x: (point.x + 1) / 2, y: (1 - point.y) / 2, taille: p.objet.scale.x / loin };
     },
     frotter(cote) {
       secousse = 0.35;
@@ -605,6 +630,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
       decor.image(dt, temps, d, X, camera, grains);
 
       // Les cercles, les rochers et les minerais.
+      camera.updateMatrixWorld();
       mains.set(X, 2.35 + hop * 0.75, z + 0.1);
       for (const [id, p] of poses) {
         const age = temps - p.depuis;
@@ -636,7 +662,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
             // Pris : il file dans les mains du golem. Piège : il disparaît dans son nuage.
             const k = Math.min(1, age / (p.etat === 'pris' ? 0.26 : 0.14));
             if (p.etat === 'pris') p.objet.position.lerp(mains, k * k);
-            p.objet.scale.setScalar(1.4 * (1 - k * (p.etat === 'pris' ? 0.75 : 1)));
+            p.objet.scale.setScalar(TAILLE_MINERAI * (1 - k * (p.etat === 'pris' ? 0.75 : 1)));
             p.objet.rotation.y += dt * 14;
             if (k >= 1) {
               if (p.etat === 'pris') gerbe(mains.x, mains.y, mains.z, 6, 2.4, p.couleur, true);
@@ -644,19 +670,17 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
             }
             continue;
           }
-          const loinCamera = profondeur(p.part, p.depart);
-          // Une ligne droite, de son départ jusqu'à côté du golem.
-          const loin = Math.max(0, loinCamera - RECUL) / p.depart;
-          const montre = d - RECUL + loinCamera;
-          // Il passe à côté de la caméra, qui ne suit la barque qu'en partie : même près d'une berge,
-          // il quitte l'écran aussi vite.
-          p.objet.position.set(monde(montre, xBarque * SUIVI) + p.cote * cotePassage(camera.aspect) + p.venuX * loin, HAUT_PASSAGE + p.venuY * loin, -montre);
+          // Une ligne droite sur l'écran, d'un bout à l'autre, même si la barque tourne : la place d'un
+          // point qui avance tout droit suit 1 / distance.
+          const z = profondeur(p.part, p.depart);
+          const f = 1 / z - 1 / (RECUL + p.depart);
+          p.objet.position
+            .set(p.deX + p.passeX * f, p.deY + p.passeY * f, -1)
+            .multiplyScalar(z * DEVANT)
+            .applyMatrix4(camera.matrixWorld);
           p.objet.rotation.x += dt * 2.6;
           p.objet.rotation.y += dt * 3.8;
-          // Sur l'écran, il grossit d'autant à chaque instant, du début à la fin : déjà assez gros au
-          // loin pour qu'on le reconnaisse tôt, il n'enfle pas en arrivant.
-          const taille = 1.5 * (TAILLE_LOIN + (1 - TAILLE_LOIN) * p.part);
-          p.objet.scale.setScalar((taille * loinCamera * doux(age / 0.2)) / RECUL);
+          p.objet.scale.setScalar(TAILLE_MINERAI * DEVANT * doux(age / 0.12));
         }
         if (p.sorte !== 'objet' && p.distance < d - 11) retirer(id);
       }

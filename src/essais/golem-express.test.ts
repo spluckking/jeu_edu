@@ -165,7 +165,7 @@ describe('le Golem Express', () => {
   it('un minerai arrive plus vite quand le rythme monte, mais laisse toujours le temps de réagir', () => {
     expect(dureeVol(1.2, 0.8)).toBeCloseTo(1.5, 9);
     expect(dureeVol(1.2, 1.3)).toBeLessThan(1);
-    expect(dureeVol(0.7, RYTHME_MAX)).toBe(VOL_MIN);
+    expect(dureeVol(0.5, RYTHME_MAX)).toBe(VOL_MIN);
   });
 
   it('un minerai garde une allure égale à l’œil, sans jamais aller moins vite que la rivière', () => {
@@ -183,9 +183,9 @@ describe('le Golem Express', () => {
           expect(profondeur(1, depart)).toBeCloseTo(RECUL, 6);
           // Jamais moins vite que la rivière : il semblerait ralentir. Et jamais beaucoup plus à la fin.
           for (let k = 0; k < 1 - pas; k += 0.05) expect(metres(k)).toBeGreaterThan(v * r);
-          expect(metres(1 - pas)).toBeLessThan(v * r * 1.3);
+          expect(metres(1 - pas)).toBeLessThan(v * r * 1.4);
           // À l'écran, l'écart entre le début et la fin du vol reste mesuré (il était de 75 fois).
-          expect(ecran(1 - pas) / ecran(0)).toBeLessThan(18);
+          expect(ecran(1 - pas) / ecran(0)).toBeLessThan(13);
           // Et une fois le golem passé, sa vitesse à l'écran ne bouge plus.
           expect(ecran(1) / ecran(1 - pas)).toBeCloseTo(1, 1);
           for (let k = 1; k < 3; k += 0.1) expect(ecran(k)).toBeCloseTo(ecran(1), 6);
