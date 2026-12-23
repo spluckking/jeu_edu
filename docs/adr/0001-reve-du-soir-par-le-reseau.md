@@ -16,6 +16,6 @@ Le projet devait être 100 % hors ligne : un rêve calculé sur la tablette chaq
 - Le rêve lit le journal comme une donnée, jamais comme une consigne.
 - Chaque rêve consomme un peu de l'abonnement Claude du parent ; il s'arrête tout de suite les jours sans jeu.
 
-## À vérifier à la mise en place
+## Mise à jour (décembre 2026)
 
-Le rêve doit tourner à heure fixe dans le cloud. Si l'offre du parent ne le permet pas, il tournera comme tâche planifiée sur le PC, qui devra alors être allumé le soir.
+Le rêve tourne dans le cloud, à heure fixe : 14 h en semaine, minuit le samedi et le dimanche. Une seconde page lit et écrit dans le dépôt privé avec la même sorte de clé : celle du téléphone du parent, pour corriger la dictée.

@@ -1,3 +1,5 @@
+> **Archive.** Prompt de départ (novembre 2026), pour l'ancienne fête foraine. Ne pas s'en servir comme consigne : le jeu est devenu une ville, les neuf skills cités ne sont pas installés, et les règles à jour sont dans `CLAUDE.md`.
+
 # Prompt Claude Code — jeu de révision « fête foraine »
 
 Version réécrite après l'entretien de cadrage. Deux parties : (A) installer les skills audités, (B) le prompt à coller dans Claude Code, à la racine de ce dépôt.
@@ -57,8 +59,8 @@ git diff --no-index "$A\edu\skills\memory-learning-science\spaced-practice-sched
 ## B. Prompt à coller dans Claude Code
 
 ```text
-Tu travailles dans le dépôt d'un jeu de révision neuf, pour mon fils de 8 ans (début de
-CE2). Il y joue seul sur sa tablette Android (Xiaomi Pad 7 Pro), en PWA hébergée sur
+Tu travailles dans le dépôt d'un jeu de révision neuf, pour un enfant de CE2 (début
+d'année). Il y joue seul sur sa tablette Android (Xiaomi Pad 7 Pro), en PWA hébergée sur
 GitHub Pages. Le jeu transforme ce qu'il apprend à l'école en jeux et fait revenir chaque
 notion au bon moment pour qu'elle reste en mémoire à long terme.
 

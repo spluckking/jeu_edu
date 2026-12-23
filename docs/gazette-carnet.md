@@ -12,17 +12,19 @@ sauvegarde de la ville).
 
 - Elle est posée sur la table de la maison. Chaque jour, le jeu commence dans la maison ; la porte
   reste fermée tant que la Gazette du jour n'est pas lue et son questionnaire réussi.
-- Le premier jour de chaque semaine (à partir du lundi) : l'histoire de la semaine, puis les quêtes.
-- Les autres jours : les quêtes de la semaine pas encore finies.
-- Quand toutes sont finies : un questionnaire sur ce qui s'est passé (fabriqué à partir de ce que
+- Le premier jour de chaque semaine (à partir du lundi) : l'histoire de la semaine.
+- Chaque jour : le chapitre de la grande quête, les quêtes pas encore finies, et la leçon du jour.
+- Quand toutes les quêtes de la semaine sont finies : un questionnaire sur ce qui s'est passé (fabriqué à partir de ce que
   l'enfant a vraiment fait : l'attraction terminée, le prénom de son forain, les mots de la liste).
+- La Gazette se lit seul : on ne peut pas toucher un mot pour l'entendre.
 - Questionnaire : 3 questions tirées au hasard ; chaque réponse doit être juste ; après une erreur,
-  la phrase qui contient la réponse s'allume.
-- Le grand projet (le chantier de la boulangerie) n'est pas une quête de la Gazette.
+  l'enfant cherche lui-même la phrase qui donne la réponse et la touche (le passage s'allume après
+  deux essais). Tout trouver du premier coup donne la prime du reporter.
+- Le grand projet (la boulangerie) y apparaît comme étape du jour, sans être obligatoire.
 - Textes : `content/ville/gazette.json` (une histoire par semaine de jeu, dans l'ordre). Une
   semaine sans histoire écrite montre seulement les quêtes.
 
-## Les quêtes de la semaine (pour l'instant)
+## Les quêtes de la semaine
 
 | Quête | Finie quand | Lieu montré sur la carte |
 | --- | --- | --- |
@@ -40,6 +42,7 @@ sauvegarde de la ville).
   foraine, de l'autre côté du pont.
 - **Le forain de la grande roue** : son prénom est choisi par l'enfant (Gustave, Firmin, Émile, ou
   un autre).
+- **Le pépiniériste** : vend les jeunes arbres du verger, près de la grande route.
 - **Le boulanger** : arrive quand la boulangerie est construite (grand projet).
 
 ## Ce qui s'est passé
@@ -51,6 +54,9 @@ sauvegarde de la ville).
 - La fête foraine prépare une surprise (l'attraction en construction) ; les cinq forains ont
   besoin d'aide.
 - Annoncé : « Chaque matin, ta Gazette te dira ce qu'il reste à faire. »
+
+Aucune autre histoire de semaine n'est écrite : les semaines suivantes montrent la grande quête
+(`content/ville/grandes-quetes.json`) et les quêtes du jour.
 
 ## Idées pour la suite (à faire valider)
 
