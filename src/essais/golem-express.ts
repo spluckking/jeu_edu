@@ -182,6 +182,8 @@ export function creerParcours(n: number, hasard: () => number): Parcours {
   let x = 0;
   let but = 0;
   let cote = hasard() < 0.5 ? -1 : 1;
+  // La distance (m) depuis le dernier cercle, rochers compris.
+  let depuis = 0;
   let avantRepos = 5 + Math.floor(hasard() * 4);
   const nouveauBut = (): void => {
     cote = -cote;
@@ -195,11 +197,15 @@ export function creerParcours(n: number, hasard: () => number): Parcours {
         avantRepos = 5 + Math.floor(hasard() * 4);
         ecart *= 1.6;
       }
+      depuis += ecart;
       if (hasard() < r.partRochers) {
         const xr = Math.max(-0.7, Math.min(0.7, x + (hasard() * 2 - 1) * r.ecartMax * 0.4));
         return { epreuve: { sorte: 'rocher', x: xr, largeur: DEMI_ROCHER }, ecart };
       }
-      const pas = Math.max(-r.ecartMax, Math.min(r.ecartMax, but - x)) * (0.6 + 0.4 * hasard());
+      // Jamais plus loin que ce que la barque peut faire à temps, même contre le courant.
+      const portee = Math.min(r.ecartMax, r.largeurCercle + 0.98 * (VITESSE_COTE - DERIVE_MAX) * (depuis / r.vitesse));
+      const pas = Math.max(-portee, Math.min(portee, Math.max(-r.ecartMax, Math.min(r.ecartMax, but - x)) * (0.6 + 0.4 * hasard())));
+      depuis = 0;
       x = Math.max(-limite, Math.min(limite, x + pas));
       if (Math.abs(but - x) < 0.12) nouveauBut();
       return { epreuve: { sorte: 'cercle', x, largeur: r.largeurCercle }, ecart };
