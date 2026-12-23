@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { chargerModeles, creerDecor, pieceDe, PORTEE_VUE, type Modeles } from './golem-decor.ts';
-import type { Epreuve, IdLieu, Objet, Riviere } from './golem-express.ts';
+import { profondeur, RECUL, type Epreuve, type IdLieu, type Objet, type Riviere } from './golem-express.ts';
 import { COULEURS, creerAtelier, creerCercles, creerMinerais, modeleBarque, modeleGolem, modelePetitGolem, SYMBOLES, textureHalo, type Cercle, type Golem, type Symbole } from './golem-modeles.ts';
 import { creerParticules } from './golem-particules.ts';
 
@@ -39,8 +39,10 @@ export interface Scene {
   deplacerObjet(id: number, distance: number): void;
   /** Le golem bondit : le bon minerai lui saute dans les mains ; un piège fait un petit nuage gris. */
   attraper(id: number, bon: boolean): void;
-  /** Un minerai sort de l'écran sans qu'on l'ait touché : un piège, bravo (des étincelles vertes) ;
-   *  un bon, raté (le même petit nuage gris que pour un piège attrapé). */
+  /** Un minerai qui a passé le golem n'est plus du tout visible. */
+  horsEcran(id: number): boolean;
+  /** Un minerai a quitté l'écran sans qu'on l'ait touché : un piège, bravo (le golem lève les bras,
+   *  étincelles vertes) ; un bon, raté (il fait « non », comme pour un piège attrapé). */
   passer(id: number, bon: boolean): void;
   /** Où est un minerai sur l'écran (0 à 1, depuis le coin en haut à gauche). */
   surEcran(id: number): { x: number; y: number };
@@ -87,6 +89,9 @@ interface Pose {
 const PETIT_LOIN = 48;
 const PETIT_PRES = 13;
 const TRACE = 256;
+/** Où un minerai passe à côté du golem (m) : de côté, et en hauteur. */
+const COTE_PASSAGE = 2.8;
+const HAUT_PASSAGE = 3.1;
 const doux = (k: number): number => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
 
@@ -257,6 +262,9 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
   const orange = new THREE.Color('#ffb84d');
   const vert = new THREE.Color('#7ddc4f');
   const point = new THREE.Vector3();
+  const champ = new THREE.Frustum();
+  const vue = new THREE.Matrix4();
+  const boule = new THREE.Sphere();
   const mains = new THREE.Vector3();
   const regard = new THREE.Vector3();
 
@@ -378,7 +386,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
         cote,
         // Il peut venir d'en face, d'en haut ou de l'autre côté : on ne sait pas où il va surgir.
         venuX: (Math.random() * 2 - 1) * 5 - cote * 1.5,
-        venuY: Math.min(decor.plafond - 2.75, 1 + Math.random() * 4.5),
+        venuY: Math.min(decor.plafond - HAUT_PASSAGE, 0.6 + Math.random() * 4.5),
         depart: Math.max(1, distance - dernierD),
         couleur: new THREE.Color(obj.sorte === 'tnt' ? '#d63a2f' : COULEURS[obj.matiere][0]),
       });
@@ -405,16 +413,22 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
     passer(id, bon) {
       const p = poses.get(id);
       if (!p) return;
-      const { x, y, z } = p.objet.position;
+      const { x, z } = barque.objet.position;
       if (bon) {
         fier = temps;
-        gerbe(x, y, z, 12, 3, vert, true);
+        gerbe(x, 2.4, z, 12, 3, vert, true);
       } else {
-        p.etat = 'pschitt';
-        p.depuis = temps;
         non = temps;
-        gerbe(x, y, z, 14, 2, gris, false, 0);
+        gerbe(x, 2.4, z, 10, 1.6, gris, false, 0);
       }
+      retirer(id);
+    },
+    horsEcran(id) {
+      const p = poses.get(id);
+      if (!p) return true;
+      if (p.distance > dernierD) return false;
+      champ.setFromProjectionMatrix(vue.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      return !champ.intersectsSphere(boule.set(p.objet.position, p.objet.scale.x * 0.64));
     },
     surEcran(id) {
       const p = poses.get(id);
@@ -540,7 +554,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
       // La caméra : derrière et au-dessus ; elle recule quand la barque a de l'élan. Au départ, elle
       // passe de l'avant de la barque à l'arrière ; à la fin, elle se rapproche.
       const kFin = fin ? doux((temps - fin.depuis) / 1.6) * (fin.rattrape ? 1 : 0.35) : 0;
-      const recul = entre(8.1, 5.6, kFin);
+      const recul = entre(RECUL, 5.6, kFin);
       const haut = entre(4.05, 2.7, kFin);
       const dc = d - recul;
       const dv = d + entre(16, 4, kFin);
@@ -624,18 +638,16 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
           const ecart = p.distance - d;
           // Une ligne droite, de son départ jusqu'à côté du golem : rien ne le fait ralentir.
           const loin = Math.max(0, ecart) / p.depart;
-          const passe = Math.max(0, -ecart);
-          p.objet.position.set(
-            monde(p.distance, xBarque) + p.cote * (1.9 + passe * 0.3) + p.venuX * loin,
-            2.75 + passe * 0.08 + p.venuY * loin,
-            -p.distance,
-          );
+          // Après le golem, il glisse hors de l'écran sans bondir ni gonfler.
+          const loinCamera = profondeur(ecart);
+          const montre = d - RECUL + loinCamera;
+          p.objet.position.set(monde(montre, xBarque) + p.cote * COTE_PASSAGE + p.venuX * loin, HAUT_PASSAGE + p.venuY * loin, -montre);
           p.objet.rotation.x += dt * 2.6;
           p.objet.rotation.y += dt * 3.8;
           // Plus gros au loin : on le reconnaît tôt. Il apparaît en grandissant, sans surgir.
-          p.objet.scale.setScalar(1.4 * (1 + loin) * doux(age / 0.4));
+          p.objet.scale.setScalar(1.4 * (1 + loin) * doux(age / 0.4) * Math.min(1, loinCamera / RECUL) ** 0.6);
         }
-        if (p.distance < d - 11) retirer(id);
+        if (p.distance < d - (p.sorte === 'objet' ? 60 : 11)) retirer(id);
       }
       grains.image(dt, toile.height, camera.fov);
       rendu.render(scene, camera);

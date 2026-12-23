@@ -235,16 +235,23 @@ export function reglageCaisses(n: number): { intervalle: number; fenetre: number
   return { intervalle: 2.5 - k, fenetre: 2.4 - k, ressemblance: Math.min(3, Math.floor((borne(n) - 1) / 3)) };
 }
 
-/** Un minerai arrive toujours à vitesse régulière : celle de la barque, et un quart en plus (il vole
- *  vers elle). Quand la barque accélère ou freine, il fait pareil : il ne ralentit jamais tout seul. */
-export const APPROCHE = 1.25;
-/** D'où il part (m devant la barque), pour l'atteindre en « fenetre » secondes à la vitesse du niveau. */
-export const departVol = (vitesseNiveau: number, fenetre: number): number => vitesseNiveau * APPROCHE * fenetre;
+/** D'où part un minerai (m devant la barque), pour l'atteindre en « fenetre » secondes à la vitesse
+ *  du niveau. Il avance toujours du même pas que le décor : quand la barque accélère ou freine, lui
+ *  aussi ; il ne ralentit et n'accélère jamais tout seul. */
+export const departVol = (vitesseNiveau: number, fenetre: number): number => vitesseNiveau * fenetre;
 /** Où il est (m devant la barque) dt secondes plus tard. */
-export const ecartApres = (ecart: number, vitesse: number, dt: number): number => ecart - vitesse * APPROCHE * dt;
-/** Il sort de l'écran quand il est à cette distance (m) derrière la barque : c'est là que l'enfant
- *  voit s'il l'a oublié (un bon) ou s'il a bien fait de le laisser passer (un piège). */
-export const SORTIE = -4;
+export const ecartApres = (ecart: number, vitesse: number, dt: number): number => ecart - vitesse * dt;
+/** La caméra est à cette distance (m) derrière la barque. */
+export const RECUL = 8.1;
+/** À quelle distance (m) de la caméra on dessine un minerai. Devant la barque : la vraie. Après, il
+ *  frôlerait la caméra et semblerait bondir (l'image grandit en 1 / distance) : il garde alors à peu
+ *  près la vitesse qu'il avait sur l'écran en passant le golem, jusqu'à en sortir. */
+export function profondeur(ecart: number): number {
+  if (ecart >= 0) return RECUL + ecart;
+  return RECUL ** 2 / (RECUL - ecart + ecart ** 2 / 40);
+}
+/** On juge un minerai quand il a disparu de l'écran ; au plus tard ici (m, derrière la barque). */
+export const SORTIE_MAX = -40;
 
 export const tireCible = (hasard: () => number): Cible => ({ matiere: parmi(hasard, DEMANDABLES), forme: hasard() < 0.5 ? 'bloc' : 'pepite' });
 

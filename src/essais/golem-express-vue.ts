@@ -42,7 +42,7 @@ import {
   rattrape,
   reglageCaisses,
   rythme,
-  SORTIE,
+  SORTIE_MAX,
   reglagePilotage,
   resultat,
   reussiteCaisses,
@@ -534,7 +534,7 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
     // Pour les essais sur ordinateur : l'état du jeu, lisible et pilotable par un robot de test.
     if (new URLSearchParams(location.search).has('essai')) {
       (window as unknown as Record<string, unknown>).golem = {
-        etat: () => ({ t, d, x, fp, fc, elan, allure, berge, final: final !== null, rendu: scene.infos(), mesures: { ...m }, prochaine: epreuves.find((p) => !p.fini)?.epreuve ?? null, rythme: auRythme(), aPortee: objets.filter((p) => !p.fini).map((p) => p.cible), ecarts: objets.filter((p) => !p.fini).map((p) => p.ecart) }),
+        etat: () => ({ t, d, x, fp, fc, elan, allure, berge, final: final !== null, rendu: scene.infos(), mesures: { ...m }, prochaine: epreuves.find((p) => !p.fini)?.epreuve ?? null, rythme: auRythme(), aPortee: objets.filter((p) => !p.fini).map((p) => p.cible), ecarts: objets.filter((p) => !p.fini).map((p) => p.ecart), ecran: objets.filter((p) => !p.fini).map((p) => scene.surEcran(p.id)) }),
         toucher,
         piloter: (v: number | null) => (forcage = v),
         finir: () => (t = o.duree),
@@ -655,8 +655,8 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
           p.ecart = ecartApres(p.ecart, v, dt);
           p.distance = d + p.ecart;
           scene.deplacerObjet(p.id, p.distance);
-          if (p.fini || p.ecart > SORTIE) continue;
-          // Il sort de l'écran sans qu'on l'ait touché : un bon est raté, un piège est réussi.
+          if (p.fini || (p.ecart > SORTIE_MAX && !scene.horsEcran(p.id))) continue;
+          // Il a disparu de l'écran sans qu'on l'ait touché : un bon est raté, un piège est réussi.
           p.fini = true;
           prochainObjetDans = Math.max(prochainObjetDans, SOUFFLE);
           montrer(p.id, !p.cible);
@@ -672,7 +672,7 @@ function courir(f: HTMLElement, o: OptionsManche): Promise<Mesures | null> {
             bruitage.retenu();
           }
         }
-        objets = objets.filter((p) => !p.fini || p.distance > d - 15);
+        objets = objets.filter((p) => !p.fini);
       }
 
       // Le réglage fin, toutes les dix secondes.

@@ -28,10 +28,12 @@ import {
   NIVEAU_MAX,
   NIVEAU_SANS_RAPPEL,
   penche,
+  profondeur,
   piege,
   piegesPossibles,
   prochainObjet,
   rattrape,
+  RECUL,
   reglageCaisses,
   reglagePilotage,
   reussiteCaisses,
@@ -166,6 +168,22 @@ describe('le Golem Express', () => {
     expect(e).toBeCloseTo(0, 6);
     // Deux fois plus vite, deux fois plus de chemin.
     expect(depart - ecartApres(depart, 44, 1)).toBeCloseTo(2 * (depart - ecartApres(depart, 22, 1)), 9);
+  });
+
+  it('un minerai n’accélère pas sur l’écran en passant le golem', () => {
+    // Sa place sur l'écran suit 1 / distance à la caméra ; sa vitesse, image par image (25 m/s) :
+    const pas = 25 / 60;
+    const place = (e: number): number => 1 / profondeur(e);
+    const vitesse = (e: number): number => place(e - pas) - place(e);
+    expect(profondeur(0)).toBeCloseTo(RECUL, 9);
+    // Pas d'à-coup au moment où il passe le golem.
+    expect(vitesse(-pas) / vitesse(pas)).toBeGreaterThan(0.95);
+    expect(vitesse(-pas) / vitesse(pas)).toBeLessThan(1.15);
+    // Et jusqu'à la sortie, il ne ralentit pas et ne bondit pas (dessiné à sa vraie place : 10 fois plus vite).
+    for (let e = -pas; e > -14; e -= pas) {
+      expect(vitesse(e)).toBeGreaterThanOrEqual(vitesse(e + pas) * 0.999);
+      expect(vitesse(e) / vitesse(0)).toBeLessThan(1.8);
+    }
   });
 
   it('frotter la berge ralentit un peu, puis la barque repart', () => {
