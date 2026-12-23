@@ -14,6 +14,7 @@ import { modele } from './modeles.ts';
 import type { Lieu } from './monde.ts';
 import { ECHELLE_POINTS } from './particules.ts';
 import { accrocher, boulesDuSapin, peutAccrocher, placeDeLaBoule } from './noel.ts';
+import type { Transparence } from './transparence.ts';
 
 const T = noel.textes;
 export const MODELES_NOEL = ['sapin-noel', 'cadeaux', 'bonhomme-de-neige'] as const;
@@ -31,6 +32,8 @@ export interface ContexteNoel {
   seanceFinie(): boolean;
   poser(o: THREE.Object3D, axe: 'x' | 'y', voulu: number, x: number, z: number, cap: number): void;
   ombres(o: THREE.Object3D): void;
+  /** Le sapin devient transparent quand il cache le personnage. */
+  transparence: Transparence;
   sapin: Lieu;
   cadeaux: Lieu;
   bonhomme: Lieu | null;
@@ -67,6 +70,7 @@ export async function installerNoel(ville: THREE.Object3D, c: ContexteNoel): Pro
   decor.position.set(c.sapin.x, 0, c.sapin.z);
   decor.rotation.y = c.sapin.cap;
   ville.add(decor);
+  c.transparence.ajouter(arbre.scene, [decor]);
   const surLeCone = (h: number, a: number, sorti = 1): THREE.Vector3 => {
     const r = RAYON * (1 - h) * sorti + 0.05;
     return new THREE.Vector3(Math.sin(a) * r, HAUTEUR * (BAS + h * (0.98 - BAS)), Math.cos(a) * r);
