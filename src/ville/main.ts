@@ -95,6 +95,7 @@ import { modele, preparerLesModeles, precharger } from './modeles.ts';
 import { enneiger, enneigerLeModele } from './neige-posee.ts';
 import { creerTraces } from './traces.ts';
 import { heureDe, lumiereDe, type Lumiere } from './moment.ts';
+import { boucler } from './boucle.ts';
 import { creerLampes } from './lampes.ts';
 import { creerTransparence } from './transparence.ts';
 import { MODELES_DU_DECOR, poserDecor } from './decor-ville.ts';
@@ -147,7 +148,21 @@ addEventListener('pagehide', (e) => {
 const scene = new THREE.Scene();
 const COULEUR_CIEL = HIVER ? 0xdde6ef : palette.ciel.bas;
 scene.background = new THREE.Color(COULEUR_CIEL);
-scene.fog = new THREE.Fog(COULEUR_CIEL, HIVER ? 55 : 70, HIVER ? 150 : 170);
+const brume = new THREE.Fog(COULEUR_CIEL, HIVER ? 55 : 70, HIVER ? 150 : 170);
+scene.fog = brume;
+/** Fait quelque chose sans brume. Elle est repoussée très loin, pas enlevée : sans elle, les shaders
+ *  sont d'autres shaders, et ceux du jeu resteraient à préparer en pleine promenade. */
+function sansBrume<T>(faire: () => T): T {
+  const { near, far } = brume;
+  brume.near = 1e6;
+  brume.far = 2e6;
+  try {
+    return faire();
+  } finally {
+    brume.near = near;
+    brume.far = far;
+  }
+}
 const ciel = HIVER ? new THREE.HemisphereLight(0xeef4ff, 0xe4ecf4, 2.0) : new THREE.HemisphereLight(0xeaf6ff, 0xdcefc6, 2.1);
 const soleil = new THREE.DirectionalLight(HIVER ? 0xf2f5ff : 0xfff1dc, HIVER ? 1.45 : 1.7);
 scene.add(ciel, soleil);
@@ -171,13 +186,12 @@ function eclairerLeMoment(dedansLaMaison: boolean): void {
   ciel.groundColor.setHex(l.terre);
   ciel.intensity = l.douce;
   (scene.background as THREE.Color).setHex(l.brume);
-  scene.fog?.color.setHex(l.brume);
+  brume.color.setHex(l.brume);
   lampes.regler(dedansLaMaison ? 0 : l.lampes);
 }
 soleil.target.position.set(0, 0, -4);
 // L'ombre du soleil suit l'enfant, sur 60 m de côté autour de lui : moins de choses à dessiner dans
-// l'ombre, des ombres plus nettes, et la fête (loin de la place) en a aussi. Recalculée à chaque
-// image : une image sur trois plus lourde que les autres faisait des à-coups en marchant.
+// l'ombre, des ombres plus nettes, et la fête (loin de la place) en a aussi.
 const SOLEIL = soleil.position.clone().sub(soleil.target.position);
 const OMBRE = 30;
 if (qualite === 'haute') {
@@ -1120,11 +1134,11 @@ function herosTripo(g: GLTF): Heros {
     if (qualite === 'haute') ombrer(corps);
     racine.add(corps);
     m = new THREE.AnimationMixer(corps);
-    const clip = (nom: RegExp): THREE.AnimationAction | null => {
+    const clip = (nom: RegExp, retoucher = (c: THREE.AnimationClip): THREE.AnimationClip => c): THREE.AnimationAction | null => {
       const c = h.animations.find((a) => nom.test(a.name));
-      return c ? m.clipAction(c) : null;
+      return c ? m.clipAction(retoucher(c)) : null;
     };
-    actions = { attente: clip(/idle/i), marche: clip(/walk/i), course: clip(/run/i) };
+    actions = { attente: clip(/idle/i), marche: clip(/walk/i), course: clip(/run/i, boucler) };
     enCours = actions.attente;
     enCours?.play();
   };
@@ -1136,7 +1150,9 @@ function herosTripo(g: GLTF): Heros {
     animer(temps, pas) {
       const dt = Math.min(0.1, Math.max(0, temps - avant));
       avant = temps;
-      const voulue = pas < 0.08 ? actions.attente : pas < 0.75 || !actions.course ? actions.marche : actions.course;
+      // Entre marche et course, un peu de marge : un pouce qui tremble ne fait pas changer sans arrêt.
+      const seuil = enCours === actions.course ? 0.7 : 0.8;
+      const voulue = pas < 0.08 ? actions.attente : pas <= seuil || !actions.course ? actions.marche : actions.course;
       if (voulue && voulue !== enCours) {
         voulue.reset().play();
         if (enCours) voulue.crossFadeFrom(enCours, 0.25, false);
@@ -1873,8 +1889,9 @@ function promenade(dt: number): number {
   proche = meilleur;
   ui.interagir.hidden = !proche;
   if (proche) {
-    ui.interagirMot.textContent = proche.verbe;
-    ui.interagirTexte.textContent = proche.nom;
+    // Réécrit seulement s'il change : à chaque image, le navigateur referait la mise en page.
+    if (ui.interagirMot.textContent !== proche.verbe) ui.interagirMot.textContent = proche.verbe;
+    if (ui.interagirTexte.textContent !== proche.nom) ui.interagirTexte.textContent = proche.nom;
   }
   // Le choix « Quête » / « Discuter » reste tant qu'on est devant le même habitant.
   if (!choixParler.hidden) {
@@ -2027,9 +2044,11 @@ let ecranParDessus = false;
 let villePrete = false;
 let imagesDepuisVerification = 0;
 let imageNumero = 0;
-renderer.setAnimationLoop(() => {
-  horloge.update();
-  const dt = Math.min(0.05, horloge.getDelta());
+renderer.setAnimationLoop((maintenant) => {
+  // L'heure de l'image à l'écran, et non celle où le calcul commence, qui varie d'une image à
+  // l'autre : le personnage et le décor tremblaient un peu en avançant.
+  horloge.update(maintenant);
+  const dt = Math.min(0.05, Math.max(0, horloge.getDelta()));
   const t = horloge.getElapsed();
   // Quelques fois par seconde suffisent pour savoir si un écran couvre la ville.
   if (++imagesDepuisVerification >= 10) {
@@ -2088,9 +2107,10 @@ renderer.setAnimationLoop(() => {
     camera.fov = champ;
     camera.updateProjectionMatrix();
   }
-  // L'ombre suit l'enfant (voir soleilSur). Recalculée une image sur trois, comme dans l'ancienne
-  // fête : la carte d'ombre (2048 × 2048) redessine toute la scène.
-  if (qualite === 'haute' && imageNumero % 3 === 0) {
+  // L'ombre suit l'enfant (voir soleilSur). À chaque image quand il avance : une sur trois, son
+  // ombre restait en arrière puis le rattrapait. À l'arrêt, une sur trois suffit (la carte d'ombre
+  // redessine toute la scène).
+  if (qualite === 'haute' && (pas > 0 || imageNumero % 3 === 0)) {
     soleilSur(heros.racine.position.x, heros.racine.position.z);
     renderer.shadowMap.needsUpdate = true;
   }
@@ -2417,7 +2437,6 @@ function portraitDuHeros(): string | null {
   cam.position.set(h.position.x + Math.sin(a) * 5, h.position.y + 2.4, h.position.z + Math.cos(a) * 5);
   cam.lookAt(h.position.x, h.position.y + 0.95, h.position.z);
   const fond = scene.background;
-  const brume = scene.fog;
   scene.background = new THREE.Color(0xff00ff);
   scene.fog = null;
   renderer.render(scene, cam);
@@ -2546,13 +2565,10 @@ function animerMarques(t: number, maintenant: number): void {
  *  partie : elle ne change guère en une séance. La photo gèle l'écran près d'une seconde sur la
  *  tablette : elle est prise au chargement du jeu, pas à la première ouverture de la carte. */
 function preparerLePlan(lieux = lieuxDeLaCarte(etat.projets.construits.includes('boulangerie'))): Plan {
-  const brume = scene.fog;
   const visible = heros.racine.visible;
   transparence.toutRemettre();
-  scene.fog = null;
   heros.racine.visible = false;
-  planDeLaVille = photographierLaVille(renderer, scene, lieux);
-  scene.fog = brume;
+  planDeLaVille = sansBrume(() => photographierLaVille(renderer, scene, lieux));
   heros.racine.visible = visible;
   return planDeLaVille;
 }
@@ -2588,6 +2604,30 @@ async function choisirPrenom(): Promise<void> {
   pastillePrenom.textContent = prenom;
   void sauverEtat(etat);
 }
+/** Prépare tout ce qui servira en promenade : ce qui se cache derrière un bâtiment, ce qui n'est pas
+ *  encore visible, et l'ombre de toute la ville (chaque sorte d'objet a la sienne). Un shader
+ *  préparé en marchant fait perdre plusieurs images. */
+function preparerLaPromenade(): void {
+  renderer.compile(scene, camera);
+  const cote = Math.max(BORDS.xMax, -BORDS.xMin, BORDS.zMax, -BORDS.zMin);
+  const c = soleil.shadow.camera;
+  const etendre = (demi: number): void => {
+    c.left = c.bottom = -demi;
+    c.right = c.top = demi;
+    c.updateProjectionMatrix();
+  };
+  if (qualite === 'haute') {
+    etendre(cote * 1.5);
+    soleilSur(0, 0);
+    renderer.shadowMap.needsUpdate = true;
+  }
+  // Toute la ville, vue de très haut.
+  const deHaut = new THREE.PerspectiveCamera(60, 1, 1, cote * 6);
+  deHaut.position.set(0, cote * 2.6, 1);
+  deHaut.lookAt(0, 0, 0);
+  transparence.toutPreparer(() => renderer.render(scene, deHaut));
+  if (qualite === 'haute') etendre(OMBRE);
+}
 // La photo de la carte, pendant le chargement (voir preparerLePlan). Elle dessine toute la ville :
 // les shaders et les textures sont prêts pour la première image.
 eclairerLeMoment(true);
@@ -2595,6 +2635,9 @@ eclairerLeMoment(true);
 soleilSur(heros.racine.position.x, heros.racine.position.z);
 renderer.shadowMap.needsUpdate = true;
 preparerLePlan();
+preparerLaPromenade();
+soleilSur(heros.racine.position.x, heros.racine.position.z);
+renderer.shadowMap.needsUpdate = true;
 villePrete = true;
 eclairerLeMoment(dansLaMaison);
 debutMesure = performance.now() + 5000;

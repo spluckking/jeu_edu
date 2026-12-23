@@ -2254,3 +2254,9 @@ a.lien-gardien {
   margin: 4px auto 10px;
   border-radius: 24px;
 }
+/* Tablette couchée : plus petite, pour que le bouton se voie sans faire défiler. */
+@media (orientation: landscape) {
+  .image-surprise {
+    width: min(32vh, 380px);
+  }
+}

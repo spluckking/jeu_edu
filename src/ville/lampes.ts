@@ -40,6 +40,10 @@ export function creerLampes(vraies: boolean): Lampes {
   const matSol = new THREE.MeshBasicMaterial({ map: halo(0.55), color: 0xffb45e, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3 });
   const rond = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const liste: Lampe[] = [];
+  // À part des halos : une lumière cachée puis montrée ferait refaire tous les shaders de la ville
+  // (une longue saccade). Celles-ci restent là, à zéro le jour.
+  const halos = new THREE.Group();
+  racine.add(halos);
   const lumieres = vraies ? [0, 1].map(() => new THREE.PointLight(0xffb866, 0, 11, 1.6)) : [];
   for (const l of lumieres) racine.add(l);
   let force = 0;
@@ -51,17 +55,17 @@ export function creerLampes(vraies: boolean): Lampes {
         const s = new THREE.Sprite(matHalo);
         s.position.set(l.x, l.y, l.z);
         s.scale.setScalar(l.sol ? 2.6 : 1.7);
-        racine.add(s);
+        halos.add(s);
         if (!l.sol) continue;
         const o = new THREE.Mesh(rond, matSol);
         o.position.set(l.x, 0.05, l.z);
         o.scale.setScalar(l.sol);
-        racine.add(o);
+        halos.add(o);
       }
     },
     regler(f) {
       force = f;
-      racine.visible = f > 0.01;
+      halos.visible = f > 0.01;
       matHalo.opacity = f;
       matSol.opacity = f * 0.55;
       if (!f) for (const l of lumieres) l.intensity = 0;
