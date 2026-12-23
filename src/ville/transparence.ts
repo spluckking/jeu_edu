@@ -69,6 +69,9 @@ export interface Transparence {
   ajouter(o: THREE.Object3D, avec?: readonly THREE.Object3D[]): void;
   /** Des arbres en instances (planterArbres). */
   ajouterArbres(groupe: THREE.Object3D): void;
+  /** Prépare tout ce qui attend, d'un coup, pendant le chargement ; dessiner : dessine toute la
+   *  ville une fois, avec un exemplaire transparent de chaque sorte d'objet. */
+  toutPreparer(dessiner: () => void): void;
   /** À chaque image. heros : null quand on ne le suit pas (dans la maison, sur la grande roue). */
   suivre(heros: Point3 | null, camera: Point3, dt: number): void;
   /** Tout redevient plein, d'un coup (la photo de la carte). */
@@ -77,8 +80,9 @@ export interface Transparence {
 
 export function creerTransparence(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, ville: THREE.Object3D): Transparence {
   let cacheurs: Cacheur[] = [];
-  /** Ce qui reste à préparer (forme et shaders) : un objet par image une fois le jeu ouvert, le plus
-   *  proche du personnage d'abord. Tout d'un coup, le chargement durerait une demi-seconde de plus. */
+  /** Ce qui reste à préparer (forme et shaders). Au départ, tout est fait derrière l'écran d'attente
+   *  (toutPreparer) : un objet par image, une fois le jeu ouvert, faisait saccader les premiers pas.
+   *  Ensuite, un par image, pour ce qui arrive en cours de partie (un chantier fini). */
   const attente: Array<{ ou: THREE.Vector3 | null; faire(): Cacheur | null }> = [];
   const v = new THREE.Vector3();
   const mat4 = new THREE.Matrix4();
@@ -106,14 +110,13 @@ export function creerTransparence(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     renderer.compile(lot, camera, scene);
     c.fermer();
   }
-  function preparerLePlusProche(pres: Point3): void {
-    if (!attente.length) return;
+  function preparerLePlusProche(pres: Point3): Cacheur | null {
+    if (!attente.length) return null;
     // Les arbres (sans endroit : il y en a partout) passent en premier.
     const loin = ({ ou }: { ou: THREE.Vector3 | null }): number => (ou ? (ou.x - pres.x) ** 2 + (ou.z - pres.z) ** 2 : -1);
     let i = 0;
     for (let k = 1; k < attente.length; k++) if (loin(attente[k]!) < loin(attente[i]!)) i = k;
-    const c = attente.splice(i, 1)[0]!.faire();
-    if (c) chauffer(c);
+    return attente.splice(i, 1)[0]!.faire();
   }
 
   function regler(c: Cacheur): void {
@@ -263,8 +266,20 @@ export function creerTransparence(renderer: THREE.WebGLRenderer, scene: THREE.Sc
       attente.push({ ou: null, faire: () => preparerArbres(groupe) });
     },
 
+    toutPreparer(dessiner) {
+      const lot: Cacheur[] = [];
+      while (attente.length) {
+        const c = preparerLePlusProche({ x: 0, y: 0, z: 0 });
+        if (c) lot.push(c);
+      }
+      for (const c of lot) c.ouvrir();
+      dessiner();
+      for (const c of lot) c.fermer();
+    },
+
     suivre(heros, camera, dt) {
-      preparerLePlusProche(heros ?? camera);
+      const nouveau = preparerLePlusProche(heros ?? camera);
+      if (nouveau) chauffer(nouveau);
       let partis = false;
       for (const c of cacheurs) {
         if (c.parti()) {

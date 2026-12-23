@@ -109,6 +109,29 @@ describe('le Golem Express', () => {
     expect(reglageCaisses(NIVEAU_MAX).ressemblance).toBe(3);
   });
 
+  it('au dernier niveau, aucun cercle n’est trop loin pour la barque (tirages qui échouaient)', () => {
+    const tirages = (graine: number) => (): number => {
+      graine = (graine + 0x6d2b79f5) | 0;
+      let t = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const r = reglagePilotage(NIVEAU_MAX);
+    for (const graine of [74, 95, 134, 139, 172, 193, 229, 289]) {
+      const parcours = creerParcours(NIVEAU_MAX, tirages(graine));
+      let x = 0;
+      let distance = 0;
+      for (let i = 0; i < 400; i++) {
+        const { epreuve: e, ecart } = parcours.suivante();
+        distance += ecart;
+        if (e.sorte !== 'cercle') continue;
+        expect((Math.abs(e.x - x) - e.largeur) / (VITESSE_COTE - DERIVE_MAX)).toBeLessThan(distance / r.vitesse);
+        x = e.x;
+        distance = 0;
+      }
+    }
+  });
+
   it('les cercles restent sur l’eau, toujours atteignables, et vont d’une berge à l’autre', () => {
     for (let n = 1; n <= NIVEAU_MAX; n++) {
       const r = reglagePilotage(n);
