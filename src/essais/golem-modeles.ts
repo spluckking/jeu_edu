@@ -338,8 +338,9 @@ export function creerMinerais(a: Atelier): Minerais {
   const cle = (o: Objet): string => (o.sorte === 'tnt' ? 'tnt' : `${o.matiere}-${o.forme}`);
   const fabriquer = (o: Objet): THREE.Object3D => {
     const g = new THREE.Group();
+    // Hors de la brume : on doit reconnaître un minerai dès qu'il apparaît au loin.
     if (o.sorte === 'tnt') {
-      g.add(new THREE.Mesh(a.garde(boite(0.74, 0.74, 0.74, 0.06)), a.garde(new THREE.MeshStandardMaterial({ map: a.garde(textureTnt()), roughness: 0.7 }))));
+      g.add(new THREE.Mesh(a.garde(boite(0.74, 0.74, 0.74, 0.06)), a.garde(new THREE.MeshStandardMaterial({ map: a.garde(textureTnt()), roughness: 0.7, fog: false }))));
       const meche = new THREE.Mesh(a.garde(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8)), a.matiere(0x4a3833));
       meche.position.y = 0.5;
       g.add(meche);
@@ -347,8 +348,8 @@ export function creerMinerais(a: Atelier): Minerais {
     }
     const [c1, c2] = COULEURS[o.matiere];
     const brillant = o.matiere === 'diamant' || o.matiere === 'emeraude' || o.matiere === 'or' || o.matiere === 'pierreRouge';
-    const matiere = a.matiere(c1, { emissive: new THREE.Color(c1), emissiveIntensity: brillant ? 0.4 : 0.18, roughness: brillant ? 0.25 : 0.8, metalness: o.matiere === 'or' || o.matiere === 'cuivre' ? 0.25 : 0, flatShading: o.forme === 'pepite' });
-    const eclat = a.garde(new THREE.MeshStandardMaterial({ color: c2, emissive: new THREE.Color(c2), emissiveIntensity: 0.25, roughness: 0.5 }));
+    const matiere = a.matiere(c1, { emissive: new THREE.Color(c1), emissiveIntensity: brillant ? 0.4 : 0.18, roughness: brillant ? 0.25 : 0.8, metalness: o.matiere === 'or' || o.matiere === 'cuivre' ? 0.25 : 0, flatShading: o.forme === 'pepite', fog: false });
+    const eclat = a.garde(new THREE.MeshStandardMaterial({ color: c2, emissive: new THREE.Color(c2), emissiveIntensity: 0.25, roughness: 0.5, fog: false }));
     const bloc = o.forme === 'bloc';
     const corps = new THREE.Mesh(a.garde(bloc ? boite(0.74, 0.74, 0.74, 0.07) : new THREE.IcosahedronGeometry(0.44, 0).scale(1.15, 0.85, 1)), matiere);
     const symbole = eclatSymbole(SYMBOLES[o.matiere]);

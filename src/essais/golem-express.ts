@@ -57,7 +57,7 @@ const avance = (n: number): number => (borne(n) - 1) / (NIVEAU_MAX - 1);
 /** La demi-largeur de la barque, dans les mêmes unités que la rivière. */
 export const DEMI_WAGONNET = 0.12;
 /** La vitesse de côté la plus forte (rivière par seconde), quand la tablette est bien penchée. */
-export const VITESSE_COTE = 1.7;
+export const VITESSE_COTE = 1.4;
 /** L'inclinaison (en degrés) qui donne la vitesse de côté la plus forte, et la zone morte au milieu. */
 export const PENCHE_MAX = 20;
 export const ZONE_MORTE = 2;
@@ -66,9 +66,9 @@ export const ZONE_MORTE = 2;
  *  des cercles, écart de côté le plus grand d'un cercle au suivant, part des rochers. */
 export function reglagePilotage(n: number): { vitesse: number; espacement: number; largeurCercle: number; ecartMax: number; partRochers: number } {
   const k = avance(n);
-  // Rapide dès le départ ; une épreuve toutes les 1,7 s au niveau 1, toutes les 1,1 s au niveau 12.
-  const vitesse = 22 + 14 * k;
-  return { vitesse, espacement: vitesse * (1.7 - 0.6 * k), largeurCercle: 0.42 - 0.2 * k, ecartMax: 0.5 + 0.7 * k, partRochers: 0.45 * k };
+  // Rapide dès le départ ; une épreuve toutes les 1,5 s au niveau 1, toutes les 1,05 s au niveau 12.
+  const vitesse = 28 + 14 * k;
+  return { vitesse, espacement: vitesse * (1.5 - 0.45 * k), largeurCercle: 0.3 - 0.15 * k, ecartMax: 0.5 + 0.5 * k, partRochers: 0.45 * k };
 }
 
 /** Pendant une manche, la barque va de plus en plus vite : de 80 % à 120 % de la vitesse du niveau,
@@ -97,8 +97,8 @@ export function allureApres(allure: number, contreBerge: boolean, dt: number): n
 // Dans un virage, le courant pousse la barque vers l'extérieur : il faut corriger en penchant.
 
 /** La demi-largeur de la rivière (m), la plus petite et la plus grande. */
-export const DEMI_RIVIERE_MIN = 2.4;
-export const DEMI_RIVIERE_MAX = 4.2;
+export const DEMI_RIVIERE_MIN = 5.2;
+export const DEMI_RIVIERE_MAX = 9;
 /** La poussée du courant la plus forte dans un virage (rivière par seconde). */
 export const DERIVE_MAX = 0.4;
 
@@ -115,7 +115,7 @@ export function creerRiviere(hasard: () => number): Riviere {
   // Les nœuds : distance, milieu, demi-largeur. On part tout droit, à largeur moyenne.
   const D: number[] = [-60, 0, 40, 80];
   const C: number[] = [0, 0, 0, 0];
-  const W: number[] = [3.2, 3.2, 3.2, 3.2];
+  const W: number[] = [7, 7, 7, 7];
   const prolonger = (jusque: number): void => {
     while (D[D.length - 3]! < jusque + 200) {
       const l = 30 + hasard() * 40;
@@ -163,7 +163,7 @@ export function creerRiviere(hasard: () => number): Riviere {
 }
 
 export type Epreuve = { sorte: 'cercle'; x: number; largeur: number } | { sorte: 'rocher'; x: number; largeur: number };
-export const DEMI_ROCHER = 0.26;
+export const DEMI_ROCHER = 0.2;
 
 export interface Parcours {
   /** L'épreuve suivante, et sa distance (m) après la précédente. */
@@ -232,17 +232,20 @@ export function vitesseDeCote(degres: number): number {
  *  niveau), et à quel point les pièges ressemblent aux cibles (0 : TNT et charbon ; 3 : même matière). */
 export function reglageCaisses(n: number): { intervalle: number; fenetre: number; ressemblance: number } {
   const k = avance(n);
-  return { intervalle: 2.5 - k, fenetre: 2.4 - k, ressemblance: Math.min(3, Math.floor((borne(n) - 1) / 3)) };
+  return { intervalle: 1.6 - 0.6 * k, fenetre: 1.2 - 0.5 * k, ressemblance: Math.min(3, Math.floor((borne(n) - 1) / 3)) };
 }
 
-/** D'où part un minerai (m devant la barque), pour l'atteindre en « fenetre » secondes à la vitesse
- *  du niveau. Il avance toujours du même pas que le décor : quand la barque accélère ou freine, lui
- *  aussi ; il ne ralentit et n'accélère jamais tout seul. */
-export const departVol = (vitesseNiveau: number, fenetre: number): number => vitesseNiveau * fenetre;
+/** Un minerai fonce vers la barque, à une vitesse régulière : tant de fois celle de la barque. Quand
+ *  elle accélère ou freine, lui aussi ; il ne ralentit et n'accélère jamais tout seul. */
+export const APPROCHE = 2.4;
+/** D'où il part (m devant la barque), pour l'atteindre en « fenetre » secondes à la vitesse du
+ *  niveau ; jamais plus loin que ce qu'on voit. */
+export const DEPART_MAX = 125;
+export const departVol = (vitesseNiveau: number, fenetre: number): number => Math.min(DEPART_MAX, vitesseNiveau * APPROCHE * fenetre);
 /** Où il est (m devant la barque) dt secondes plus tard. */
-export const ecartApres = (ecart: number, vitesse: number, dt: number): number => ecart - vitesse * dt;
+export const ecartApres = (ecart: number, vitesse: number, dt: number): number => ecart - vitesse * APPROCHE * dt;
 /** La caméra est à cette distance (m) derrière la barque. */
-export const RECUL = 8.1;
+export const RECUL = 10.5;
 /** À quelle distance (m) de la caméra on dessine un minerai. Devant la barque : la vraie. Après, il
  *  frôlerait la caméra et semblerait bondir (l'image grandit en 1 / distance) : il garde alors à peu
  *  près la vitesse qu'il avait sur l'écran en passant le golem, jusqu'à en sortir. */
@@ -251,7 +254,7 @@ export function profondeur(ecart: number): number {
   return RECUL ** 2 / (RECUL - ecart + ecart ** 2 / 40);
 }
 /** On juge un minerai quand il a disparu de l'écran ; au plus tard ici (m, derrière la barque). */
-export const SORTIE_MAX = -40;
+export const SORTIE_MAX = -90;
 
 export const tireCible = (hasard: () => number): Cible => ({ matiere: parmi(hasard, DEMANDABLES), forme: hasard() < 0.5 ? 'bloc' : 'pepite' });
 

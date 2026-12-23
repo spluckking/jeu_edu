@@ -89,9 +89,11 @@ interface Pose {
 const PETIT_LOIN = 48;
 const PETIT_PRES = 13;
 const TRACE = 256;
+/** De combien la caméra suit la barque d'une berge à l'autre (1 : entièrement). */
+const SUIVI = 0.6;
 /** Où un minerai passe à côté du golem (m) : de côté, et en hauteur. */
-const COTE_PASSAGE = 2.8;
-const HAUT_PASSAGE = 3.1;
+const COTE_PASSAGE = 3.4;
+const HAUT_PASSAGE = 3.5;
 const doux = (k: number): number => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
 
@@ -385,7 +387,7 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
         rayon: 0,
         cote,
         // Il peut venir d'en face, d'en haut ou de l'autre côté : on ne sait pas où il va surgir.
-        venuX: (Math.random() * 2 - 1) * 5 - cote * 1.5,
+        venuX: (Math.random() * 2 - 1) * 8 - cote * 2,
         venuY: Math.min(decor.plafond - HAUT_PASSAGE, 0.6 + Math.random() * 4.5),
         depart: Math.max(1, distance - dernierD),
         couleur: new THREE.Color(obj.sorte === 'tnt' ? '#d63a2f' : COULEURS[obj.matiere][0]),
@@ -555,10 +557,10 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
       // passe de l'avant de la barque à l'arrière ; à la fin, elle se rapproche.
       const kFin = fin ? doux((temps - fin.depuis) / 1.6) * (fin.rattrape ? 1 : 0.35) : 0;
       const recul = entre(RECUL, 5.6, kFin);
-      const haut = entre(4.05, 2.7, kFin);
+      const haut = entre(5.2, 2.9, kFin);
       const dc = d - recul;
       const dv = d + entre(16, 4, kFin);
-      camera.position.set(monde(dc, x * 0.6), haut, -dc);
+      camera.position.set(monde(dc, x * SUIVI), haut, -dc);
       regard.set(monde(dv, x * 0.62), entre(0.9, 1.1, kFin), -dv);
       if (e.depart < 1) {
         const k = 1 - doux(e.depart);
@@ -641,11 +643,14 @@ export function creerScene(toile: HTMLCanvasElement, o: OptionsScene): Scene {
           // Après le golem, il glisse hors de l'écran sans bondir ni gonfler.
           const loinCamera = profondeur(ecart);
           const montre = d - RECUL + loinCamera;
-          p.objet.position.set(monde(montre, xBarque) + p.cote * COTE_PASSAGE + p.venuX * loin, HAUT_PASSAGE + p.venuY * loin, -montre);
+          // La caméra ne suit la barque qu'en partie : il s'écarte de la caméra, pas de la barque
+          // (sinon, près d'une berge, il resterait au milieu de l'écran).
+          const ligne = xBarque * (SUIVI + (1 - SUIVI) * Math.min(1, loinCamera / RECUL));
+          p.objet.position.set(monde(montre, ligne) + p.cote * COTE_PASSAGE + p.venuX * loin, HAUT_PASSAGE + p.venuY * loin, -montre);
           p.objet.rotation.x += dt * 2.6;
           p.objet.rotation.y += dt * 3.8;
           // Plus gros au loin : on le reconnaît tôt. Il apparaît en grandissant, sans surgir.
-          p.objet.scale.setScalar(1.4 * (1 + loin) * doux(age / 0.4) * Math.min(1, loinCamera / RECUL) ** 0.6);
+          p.objet.scale.setScalar(1.5 * (1 + loin * 1.5) * doux(age / 0.2) * Math.min(1, loinCamera / RECUL) ** 0.6);
         }
         if (p.distance < d - (p.sorte === 'objet' ? 60 : 11)) retirer(id);
       }

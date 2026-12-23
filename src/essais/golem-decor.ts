@@ -10,7 +10,7 @@ import type { Atelier } from './golem-modeles.ts';
 import type { Particules } from './golem-particules.ts';
 
 /** Jusqu'où on voit devant (tout apparaît dans la brume). */
-export const PORTEE_VUE = 130;
+export const PORTEE_VUE = 140;
 
 // --- Le hasard doux ----------------------------------------------------------------------------------
 // Toujours le même au même endroit : une berge recalculée ne bouge pas.
@@ -524,7 +524,7 @@ function matiereEau(a: Atelier, l: Lieu, vagues: THREE.Texture): THREE.ShaderMat
 // --- Le décor entier ---------------------------------------------------------------------------------------
 
 /** La longueur (m) sur laquelle les arbres et les rochers se recyclent. */
-const LONGUEUR = 175;
+const LONGUEUR = 186;
 
 export interface Decor {
   cercle: THREE.Color;
@@ -545,7 +545,7 @@ export function creerDecor(scene: THREE.Scene, lieu: IdLieu, riviere: Riviere, m
   scene.add(new THREE.HemisphereLight(l.lumiere.ciel, l.lumiere.sol, l.lumiere.force));
   const soleil = new THREE.DirectionalLight(l.lumiere.soleil, l.lumiere.forceSoleil);
   scene.add(soleil, soleil.target);
-  const lampe = l.voute === undefined ? null : new THREE.PointLight(0xffb469, 60, 34, 1.6);
+  const lampe = l.voute === undefined ? null : new THREE.PointLight(0xffb469, 130, 48, 1.6);
   if (lampe) scene.add(lampe);
 
   const ciel = new THREE.Mesh(a.garde(new THREE.CylinderGeometry(220, 220, 200, 48, 1, true)), a.garde(new THREE.MeshBasicMaterial({ map: a.garde(peindreCiel(l)), side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })));

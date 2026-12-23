@@ -137,7 +137,7 @@ describe('le Golem Express', () => {
     for (let n = 1; n <= NIVEAU_MAX; n++) {
       const r = reglagePilotage(n);
       expect(r.espacement / r.vitesse).toBeLessThanOrEqual(1.7);
-      expect(130 / r.espacement).toBeGreaterThan(3);
+      expect(140 / r.espacement).toBeGreaterThan(3);
     }
   });
 
@@ -155,11 +155,11 @@ describe('le Golem Express', () => {
   });
 
   it('un minerai arrive à vitesse régulière, liée à celle de la barque', () => {
-    const depart = departVol(22, 2.4);
+    const depart = departVol(28, 1.2);
     let e = depart;
     const pas: number[] = [];
-    for (let i = 0; i < 144; i++) {
-      const suivant = ecartApres(e, 22, 1 / 60);
+    for (let i = 0; i < 72; i++) {
+      const suivant = ecartApres(e, 28, 1 / 60);
       pas.push(e - suivant);
       e = suivant;
     }
@@ -167,7 +167,7 @@ describe('le Golem Express', () => {
     expect(Math.max(...pas) - Math.min(...pas)).toBeLessThan(1e-9);
     expect(e).toBeCloseTo(0, 6);
     // Deux fois plus vite, deux fois plus de chemin.
-    expect(depart - ecartApres(depart, 44, 1)).toBeCloseTo(2 * (depart - ecartApres(depart, 22, 1)), 9);
+    expect(depart - ecartApres(depart, 56, 1)).toBeCloseTo(2 * (depart - ecartApres(depart, 28, 1)), 9);
   });
 
   it('un minerai n’accélère pas sur l’écran en passant le golem', () => {
