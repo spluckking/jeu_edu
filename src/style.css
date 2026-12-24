@@ -1402,8 +1402,35 @@ svg {
   display: block;
   width: min(180px, 22vh);
   height: auto;
-  margin: 0 auto 6px;
+  margin: 0;
   font-size: 1rem;
+}
+
+/* L'horloge à gauche, la question et la réponse à droite : l'une au-dessus de l'autre, le bas du
+   clavier (0 et valider) sortait de l'écran de la tablette. */
+.question:has(.cadran) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  column-gap: 20px;
+}
+
+.question .cadran {
+  grid-row: span 2;
+}
+
+.question .cadran + .enonce-heure {
+  align-self: end;
+}
+
+.question .cadran + .enonce-heure + .case {
+  align-self: start;
+}
+
+.question .cadran + .enonce-heure:last-child {
+  grid-row: span 2;
+  align-self: center;
 }
 
 .cadran-bord {
@@ -1467,6 +1494,11 @@ svg {
 
 .clavier.heure {
   grid-template-columns: repeat(4, 1fr);
+}
+
+/* Tablette couchée avec la barre d'adresse : quatre rangées un peu moins hautes tiennent sans être coupées. */
+.clavier.heure button {
+  min-height: min(56px, 8vh);
 }
 
 .clavier.heure .valider {
@@ -1752,7 +1784,8 @@ svg {
     top: auto;
     left: calc(16px + env(safe-area-inset-left));
     width: auto;
-    height: 60vh;
+    /* Au moins de quoi montrer tout le clavier, même quand la barre d'adresse prend de la place. */
+    height: max(60vh, min(640px, 100vh - 100px));
   }
 }
 

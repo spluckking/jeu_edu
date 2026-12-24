@@ -234,7 +234,7 @@ export function ouvrirCarte(
       });
       return b;
     });
-    panneau.append(texteALire(T.aide, 'carte-aide texte-a-lire', false));
+    panneau.append(texteALire(T.aide, 'carte-aide texte-a-lire'));
     for (const [longue, nom] of [[true, T.longues], [false, T.duJourPluriel]] as const) {
       const siennes = lignes.filter((_, i) => quetes[i]!.longue === longue);
       if (!siennes.length) continue;
