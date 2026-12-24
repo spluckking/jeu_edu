@@ -21,7 +21,7 @@ import { creerPersonne } from '../scene/personne.ts';
 import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { dire } from '../son/voix.ts';
-import { installerDictee, type PointInteret } from './dictee-ville.ts';
+import { installerDictee, MODELES_DE_LA_DICTEE, type PointInteret } from './dictee-ville.ts';
 import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
 import { installerVitrine } from './vitrine-ville.ts';
 import { installerOurson } from './ourson-ville.ts';
@@ -458,6 +458,7 @@ const habitants: Habitant[] = [];
 const points: PointInteret[] = [];
 
 async function peupler(): Promise<void> {
+  await dictee.pret;
   const maison = await modele('maison-du-personnage');
   if (maison) {
     poser(maison.scene, 'x', 7.5, LIEUX.maison.x, LIEUX.maison.z, LIEUX.maison.cap);
@@ -1179,6 +1180,7 @@ void precharger(
     ...FETE.deco.map((d) => d.modele),
     ...['interieur-lit', 'interieur-armoire', 'interieur-table', 'tour-des-lettres'],
     ...MODELES_DU_DECOR,
+    ...MODELES_DE_LA_DICTEE,
     ...MODELES_ANIMAUX,
     ...(FETES ? MODELES_NOEL : []),
   ],
@@ -1330,7 +1332,6 @@ const lieuDeLaVille = {
 };
 
 const dictee = installerDictee({
-  atelier,
   ville,
   obstacles,
   points,
@@ -1341,6 +1342,7 @@ const dictee = installerDictee({
     majSeance();
   },
   occupe: occuper,
+  pose: (o) => transparence.ajouter(o),
   // Les écritures partent tout de suite, sans attendre la fin de la séance.
   apres: () => void echanger(),
 });

@@ -14,3 +14,5 @@ content/inbox/*
 prototypes/ville/modeles/
 # Musiques d'avance pour les futurs lieux : elles entreront dans public/sons/ quand un lieu en aura besoin
 reserve-sons/
+# Python (scripts Blender)
+__pycache__/

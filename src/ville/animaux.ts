@@ -1,9 +1,11 @@
 // Les bêtes de la ville : des canards sur l'étang, des lapins et des écureuils qui détalent quand on
-// approche, des rouges-gorges qui picorent et s'envolent, un chat près de la maison. Elles n'ont pas
-// de squelette : on les fait vivre en les déplaçant (petits bonds, balancement, respiration).
+// approche, des rouges-gorges qui picorent et s'envolent, un chat près de la maison. Leur squelette et
+// leurs gestes (bondir, picorer, voler, se lisser les plumes…) viennent de scripts/blender/animaux.py ;
+// ici, on décide où elles vont et quel geste elles font.
 
 import * as THREE from 'three';
 import { bruitage } from '../son/bruitages.ts';
+import { Gestes } from './gestes.ts';
 import { ETANG, occupe, type Point } from './monde.ts';
 import { modele } from './modeles.ts';
 
@@ -28,8 +30,16 @@ interface Bete {
   bouger(t: number, dt: number, heros: Point): void;
 }
 
+/** Plus loin que ça de l'enfant, une bête ne bouge plus : on ne la voit pas. */
+const VUE = 45;
+
+interface Corps {
+  o: THREE.Group;
+  gestes: Gestes;
+}
+
 /** Un modèle à la bonne hauteur, dans un groupe dont l'avant est +z et le pied au sol. */
-async function corps(id: string, hauteur: number): Promise<THREE.Group | null> {
+async function corps(id: string, hauteur: number): Promise<Corps | null> {
   const g = await modele(id);
   if (!g) return null;
   const o = g.scene;
@@ -44,13 +54,13 @@ async function corps(id: string, hauteur: number): Promise<THREE.Group | null> {
   tourne.add(o);
   const r = new THREE.Group();
   r.add(tourne);
-  return r;
+  return { o: r, gestes: new Gestes(o, g.animations) };
 }
 
 const loinDe = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Un lapin, un écureuil : il attend, fait quelques bonds, et détale quand l'enfant arrive. */
-function sauteur(o: THREE.Group, chez: Point & { r: number }, libre: (x: number, z: number) => boolean): Bete {
+function sauteur({ o, gestes }: Corps, chez: Point & { r: number }, libre: (x: number, z: number) => boolean): Bete {
   let bonds = 0;
   let avance = 1;
   let attente = 1 + chez.r * 0.2 + Math.random() * 3;
@@ -58,6 +68,8 @@ function sauteur(o: THREE.Group, chez: Point & { r: number }, libre: (x: number,
   const de = { x: chez.x, z: chez.z };
   const vers = { x: chez.x, z: chez.z };
   o.position.set(chez.x, 0, chez.z);
+  gestes.boucle('attente', 0, 0.9 + Math.random() * 0.2);
+  gestes.avancer(Math.random() * 4);
   const viser = (heros: Point): void => {
     const p = { x: o.position.x, z: o.position.z };
     // En fuite : à l'opposé de l'enfant ; trop loin de chez lui : il revient ; sinon, où il veut.
@@ -76,9 +88,10 @@ function sauteur(o: THREE.Group, chez: Point & { r: number }, libre: (x: number,
       break;
     }
     avance = 0;
+    gestes.unefois('bond', fuite ? 0.24 : 0.38, 0.06);
   };
   return {
-    bouger(t, dt, heros) {
+    bouger(_, dt, heros) {
       const d = Math.hypot(heros.x - o.position.x, heros.z - o.position.z);
       if (d < 3.4 && !fuite) {
         fuite = true;
@@ -89,9 +102,7 @@ function sauteur(o: THREE.Group, chez: Point & { r: number }, libre: (x: number,
         avance = Math.min(1, avance + dt / (fuite ? 0.24 : 0.38));
         const haut = Math.sin(avance * Math.PI);
         o.position.set(de.x + (vers.x - de.x) * avance, haut * (fuite ? 0.42 : 0.24), de.z + (vers.z - de.z) * avance);
-        o.rotation.x = Math.cos(avance * Math.PI) * -0.28;
         if (avance >= 1) {
-          o.rotation.x = 0;
           bonds--;
           if (bonds > 0) viser(heros);
           else {
@@ -101,8 +112,6 @@ function sauteur(o: THREE.Group, chez: Point & { r: number }, libre: (x: number,
         }
         return;
       }
-      // Au repos : il respire vite, et regarde de temps en temps ailleurs.
-      o.scale.set(1, 1 + Math.sin(t * 7 + chez.x) * 0.014, 1);
       attente -= dt;
       if (attente > 0) return;
       bonds = 1 + Math.floor(Math.random() * 3);
@@ -112,29 +121,28 @@ function sauteur(o: THREE.Group, chez: Point & { r: number }, libre: (x: number,
 }
 
 /** Un rouge-gorge : il picore, sautille, et s'envole vers un autre perchoir quand on s'approche. */
-function oiseau(o: THREE.Group, perchoirs: readonly Point[], depart: number): Bete {
+function oiseau({ o, gestes }: Corps, perchoirs: readonly Point[], depart: number): Bete {
   let ou = depart % perchoirs.length;
   let vol = 1;
   let duree = 1;
   const de = { ...perchoirs[ou]! };
   let vers: Point = perchoirs[ou]!;
-  let picore = 0;
   let attente = 2 + depart;
   o.position.set(de.x, 0, de.z);
   o.rotation.y = depart * 2;
+  gestes.boucle('attente', 0, 0.9 + depart * 0.07);
+  gestes.avancer(depart * 1.3);
   return {
-    bouger(t, dt, heros) {
+    bouger(_, dt, heros) {
       if (vol < 1) {
         vol = Math.min(1, vol + dt / duree);
         const u = vol * vol * (3 - 2 * vol);
         o.position.set(de.x + (vers.x - de.x) * u, Math.sin(vol * Math.PI) * 3.4, de.z + (vers.z - de.z) * u);
-        // Pas d'ailes articulées : tout le corps palpite, vite.
-        const bat = Math.sin(t * 46);
-        o.scale.set(1 + bat * 0.2, 1 - bat * 0.12, 1);
-        o.rotation.x = Math.cos(vol * Math.PI) * -0.5;
+        // Il se cabre au départ, et pour se poser.
+        o.rotation.x = Math.cos(vol * Math.PI) * -0.35;
         if (vol >= 1) {
-          o.scale.setScalar(1);
           o.rotation.x = 0;
+          gestes.boucle('attente', 0.18);
           attente = 1.5 + Math.random() * 3;
         }
         return;
@@ -152,6 +160,7 @@ function oiseau(o: THREE.Group, perchoirs: readonly Point[], depart: number): Be
         vers = choix.p;
         duree = Math.max(0.9, loinDe(de, vers) / 7.5);
         vol = 0;
+        gestes.boucle('vol', 0.06, 1.15);
         o.rotation.y = Math.atan2(vers.x - de.x, vers.z - de.z);
         bruitage.son('envol', 0.5);
         return;
@@ -159,22 +168,21 @@ function oiseau(o: THREE.Group, perchoirs: readonly Point[], depart: number): Be
       attente -= dt;
       if (attente < 0) {
         attente = 1.2 + Math.random() * 3.5;
-        if (Math.random() < 0.6) picore = 0.9;
+        if (Math.random() < 0.6) gestes.unefois('picore', 0, 0.1);
         else o.rotation.y += (Math.random() - 0.5) * 2;
-      }
-      if (picore > 0) {
-        picore = Math.max(0, picore - dt);
-        o.rotation.x = Math.max(0, Math.sin(picore * 14)) * 0.55;
       }
     },
   };
 }
 
 /** Un canard : il fait le tour de l'étang sans se presser, en se dandinant sur l'eau. */
-function nageur(o: THREE.Group, rang: number): Bete {
+function nageur({ o, gestes }: Corps, rang: number): Bete {
   const tour = 0.36 + rang * 0.13;
   const sens = rang % 2 ? -1 : 1;
   let cri = 4 + rang * 5;
+  let plumes = 6 + rang * 7;
+  gestes.boucle('nage', 0, 1.1 - rang * 0.08);
+  gestes.avancer(rang * 0.9);
   const place = (a: number): Point => {
     const r = tour + Math.sin(a * 3 + rang) * 0.06;
     return { x: ETANG.x + Math.cos(a) * ETANG.rx * r, z: ETANG.z + Math.sin(a) * ETANG.rz * r };
@@ -185,7 +193,12 @@ function nageur(o: THREE.Group, rang: number): Bete {
       const p = place(a);
       const q = place(a + sens * 0.02);
       o.position.set(p.x, 0.0 + Math.sin(t * 1.7 + rang) * 0.025, p.z);
-      o.rotation.set(0, Math.atan2(q.x - p.x, q.z - p.z), Math.sin(t * 2.1 + rang * 2) * 0.05);
+      o.rotation.set(0, Math.atan2(q.x - p.x, q.z - p.z), 0);
+      plumes -= dt;
+      if (plumes < 0) {
+        plumes = 14 + Math.random() * 16;
+        gestes.unefois('toilette', 0, 0.4);
+      }
       cri -= dt;
       if (cri < 0) {
         cri = 9 + Math.random() * 12;
@@ -206,24 +219,24 @@ export interface Animaux {
 /** Fait venir les bêtes. obstacles : ce qu'elles contournent (la même liste que pour l'enfant). */
 export async function creerAnimaux(obstacles: ReadonlyArray<Point & { r: number }>, placeDuChat: Point, ombres: (o: THREE.Object3D) => void): Promise<Animaux> {
   const racine = new THREE.Group();
-  const betes: Bete[] = [];
+  const betes: Array<Bete & { corps: Corps }> = [];
   const libre = (x: number, z: number): boolean => !occupe(x, z, []) && !obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.3);
-  const ajouter = (o: THREE.Group | null, bete: (o: THREE.Group) => Bete): void => {
-    if (!o) return;
-    ombres(o);
-    racine.add(o);
-    betes.push(bete(o));
+  const ajouter = (c: Corps | null, bete: (c: Corps) => Bete): void => {
+    if (!c) return;
+    ombres(c.o);
+    racine.add(c.o);
+    betes.push({ ...bete(c), corps: c });
   };
-  for (const t of TERRIERS) ajouter(await corps(t.id, t.hauteur), (o) => sauteur(o, t, libre));
-  for (const [i, p] of PERCHOIRS.entries()) for (let k = 0; k < 2; k++) ajouter(await corps('rouge-gorge', 0.42), (o) => oiseau(o, p, k * 2 + i));
-  for (let i = 0; i < 4; i++) ajouter(await corps('canard', i === 0 ? 0.95 : 0.6 + i * 0.05), (o) => nageur(o, i));
+  for (const t of TERRIERS) ajouter(await corps(t.id, t.hauteur), (c) => sauteur(c, t, libre));
+  for (const [i, p] of PERCHOIRS.entries()) for (let k = 0; k < 2; k++) ajouter(await corps('rouge-gorge', 0.42), (c) => oiseau(c, p, k * 2 + i));
+  for (let i = 0; i < 4; i++) ajouter(await corps('canard', i === 0 ? 0.95 : 0.6 + i * 0.05), (c) => nageur(c, i));
 
-  let caresse = 0;
   let prochainMiaou = 0;
   const minet = await corps('chat', 0.95);
   if (minet) {
-    minet.position.set(placeDuChat.x, 0, placeDuChat.z);
-    ajouter(minet, (o) => ({
+    minet.o.position.set(placeDuChat.x, 0, placeDuChat.z);
+    minet.gestes.boucle('attente', 0);
+    ajouter(minet, ({ o }) => ({
       bouger(t, dt, heros) {
         // Il suit l'enfant des yeux quand il est tout près ; sinon il regarde le chemin.
         const d = loinDe(placeDuChat, heros);
@@ -233,22 +246,21 @@ export async function creerAnimaux(obstacles: ReadonlyArray<Point & { r: number 
           prochainMiaou = t + 45;
           bruitage.son('miaou', 0.4);
         }
-        caresse = Math.max(0, caresse - dt);
-        const calin = Math.min(1, caresse) * Math.sin(t * 9) * 0.03;
-        o.scale.set(1 - calin, 1 + Math.sin(t * 2.2) * 0.012 + calin, 1);
-        o.rotation.z = Math.min(1, caresse) * Math.sin(t * 3) * 0.09;
       },
     }));
   }
   return {
     racine,
     animer(t, dt, heros) {
-      for (const b of betes) b.bouger(t, dt, heros);
+      for (const b of betes) {
+        b.bouger(t, dt, heros);
+        if (loinDe(b.corps.o.position, heros) < VUE) b.corps.gestes.avancer(dt);
+      }
     },
     chat: minet && {
       ...placeDuChat,
       caresser() {
-        caresse = 2.6;
+        minet.gestes.unefois('calin', 0, 0.2);
         bruitage.son('ronron', 0.8);
       },
     },
