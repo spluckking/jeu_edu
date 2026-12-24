@@ -1,3 +1,5 @@
+- 2026-12-24 : le parent demande la publication des voix manquantes des forains et du bouton « Brouillon » mieux placé. Prochaine étape : voir l'enfant jouer et noter ce qui coince.
+- 2026-12-24 : la voix de la carte et l'horloge corrigée sont en ligne ; les cinq forains disent maintenant « je me repose » avec leur vraie voix, pas encore en ligne. Prochaine étape : publier ces voix avec l'accord du parent.
 - 2026-12-24 : le parent demande la publication de la voix de la carte et de la correction de l'horloge. Prochaine étape : voir l'enfant jouer et noter ce qui coince.
 - 2026-12-24 : le jeu est en ligne et essayé en entier sur la tablette ; la consigne de la carte s'écoute, et le clavier de l'horloge tient à l'écran. Prochaine étape : publier ces deux retouches avec l'accord du parent.
 - 2026-12-24 : le parent valide les textes des menus et de la carte et demande la publication : manèges en 3D, trésor de Rose, ville d’hiver, interface et carte neuves partent en ligne. Prochaine étape : l’enfant joue, puis le parent dit ce qui lui a plu ou l’a gêné.
