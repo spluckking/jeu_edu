@@ -222,7 +222,7 @@ export async function trampoline3D(s: Scene3D, partie: Partie): Promise<Manege3D
       echelle.forEach((e, i) => {
         const oui = i < jeu.record;
         e.material = oui ? allumee : eteinte;
-        e.rotation.y = oui ? t * 1.4 + i * 0.4 : 0;
+        e.rotation.y = oui ? Math.sin(t * 2 + i * 0.5) * 0.5 : 0;
         e.scale.setScalar(oui ? 1.15 : 0.85);
       });
       halo.visible = true;
