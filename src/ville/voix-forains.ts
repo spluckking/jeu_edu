@@ -44,6 +44,7 @@ export function fichierForain(forain: string, texte: string): string | null {
 interface TextesFete {
   apresUneManche: string;
   finiAujourdhui: string;
+  repos: string;
   salutations: Record<string, string[]>;
   attraction: Record<string, string>;
 }
@@ -51,7 +52,7 @@ interface TextesFete {
 /** Toutes les phrases dites par les forains, à enregistrer : [forain, phrase]. */
 export function phrasesDesForains(t: TextesFete): Array<[string, string]> {
   const r: Array<[string, string]> = [];
-  for (const [stand, phrases] of Object.entries(t.salutations)) for (const p of [...phrases, t.apresUneManche, t.finiAujourdhui]) r.push([stand, p]);
+  for (const [stand, phrases] of Object.entries(t.salutations)) for (const p of [...phrases, t.apresUneManche, t.finiAujourdhui, t.repos]) r.push([stand, p]);
   for (const [cle, p] of Object.entries(t.attraction)) if (cle !== 'nom') r.push(['roue', p]);
   return r;
 }

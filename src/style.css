@@ -1779,13 +1779,18 @@ svg {
 
 /* Tablette en portrait : le panneau passe en bas. */
 @media (orientation: portrait) {
+  :root {
+    /* Au moins de quoi montrer tout le clavier, même quand la barre d'adresse prend de la place.
+       L'onglet du brouillon (ville.css) se pose juste au-dessus. */
+    --haut-stand: max(60vh, min(640px, 100vh - 100px));
+  }
+
   .stand,
   .stand.large {
     top: auto;
     left: calc(16px + env(safe-area-inset-left));
     width: auto;
-    /* Au moins de quoi montrer tout le clavier, même quand la barre d'adresse prend de la place. */
-    height: max(60vh, min(640px, 100vh - 100px));
+    height: var(--haut-stand);
   }
 }
 

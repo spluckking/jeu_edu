@@ -1895,7 +1895,7 @@ a.lien-gardien {
   }
   /* Un stand occupe le bas de l'écran, avec ses touches : l'onglet se pose juste au-dessus. */
   body:has(.stand:not([hidden])) .brouillon-onglet:not(.ouvert) {
-    bottom: calc(60vh + 34px + env(safe-area-inset-bottom));
+    bottom: calc(var(--haut-stand) + 34px + env(safe-area-inset-bottom));
   }
 }
 .brouillon-onglet[hidden] {
