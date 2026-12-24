@@ -21,6 +21,7 @@ import type { ObjetAuSol } from './sac.ts';
 import { grandeQueteNeuve, lireEtatGrandeQuete, type EtatGrandeQuete } from './grande-quete.ts';
 import { lireVerger, vergerNeuf, type Emplacement } from './verger.ts';
 import { lireOurson, oursonNeuf, type EtatOurson } from './ourson.ts';
+import { lireTortue, tortueNeuve, type EtatTortue } from './tortue.ts';
 import { lireSapin, sapinNeuf, type EtatSapin } from './noel.ts';
 import verger from '../../content/ville/verger.json';
 
@@ -31,7 +32,7 @@ export const PREMIERE_ATTRACTION = attractions.attractions[0]?.id ?? null;
 export const PARCELLES = 4;
 
 export interface EtatVille {
-  version: 15;
+  version: 16;
   /** Le prénom que l'enfant a donné à son personnage (vide : pas encore choisi). */
   prenom: string;
   /** Où se trouve le personnage, et vers où il regarde. */
@@ -85,11 +86,13 @@ export interface EtatVille {
   verger: Emplacement[];
   /** Le sapin de la place, pendant les fêtes : les boules accrochées. */
   sapin: EtatSapin;
+  /** Le trésor de Rose, puis la petite tortue dont l'enfant s'occupe. */
+  tortue: EtatTortue;
 }
 
 export function etatNeuf(): EtatVille {
   return {
-    version: 15,
+    version: 16,
     prenom: '',
     position: { x: 0, z: 6, cap: Math.PI },
     lus: [],
@@ -117,6 +120,7 @@ export function etatNeuf(): EtatVille {
     sujet: { texte: '', date: '' },
     verger: vergerNeuf(verger.emplacements),
     sapin: sapinNeuf(),
+    tortue: tortueNeuve(),
   };
 }
 
@@ -127,7 +131,7 @@ function compteur(v: unknown): Record<string, number> {
 }
 
 /** La dernière version de l'état de la ville que ce code sait lire. */
-export const VERSION_ETAT = 15;
+export const VERSION_ETAT = 16;
 
 /** Peut-on enregistrer par-dessus ce qui est en base ? « vide » : rien d'enregistré (première
  *  partie) ; « connu » : un état que ce code sait relire sans rien perdre ; « inconnu » : une
@@ -145,7 +149,7 @@ export function natureDeLEtat(brut: unknown): 'vide' | 'connu' | 'inconnu' {
   return 'connu';
 }
 
-/** Relit un état brut (versions 1 à 15) ; un état illisible repart de zéro plutôt que de bloquer le jeu. */
+/** Relit un état brut (versions 1 à 16) ; un état illisible repart de zéro plutôt que de bloquer le jeu. */
 export function lireEtat(brut: unknown): EtatVille {
   const neuf = etatNeuf();
   if (typeof brut !== 'object' || brut === null) return neuf;
@@ -162,7 +166,7 @@ export function lireEtat(brut: unknown): EtatVille {
   const pj = o.projets;
   const entier = (x: unknown): number => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
   return {
-    version: 15,
+    version: 16,
     // Avant la version 9, pas de prénom : il est demandé à l'arrivée.
     prenom: typeof o.prenom === 'string' ? nettoyerPrenom(o.prenom) : '',
     position: p && nombre(p.x) && nombre(p.z) && nombre(p.cap) ? { x: p.x, z: p.z, cap: p.cap } : neuf.position,
@@ -232,6 +236,8 @@ export function lireEtat(brut: unknown): EtatVille {
     verger: lireVerger(o.verger, verger.emplacements),
     // Avant la version 15, pas de sapin sur la place.
     sapin: lireSapin(o.sapin),
+    // Avant la version 16, pas de lettre de Rose ni de tortue.
+    tortue: lireTortue(o.tortue),
   };
 }
 

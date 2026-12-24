@@ -84,3 +84,49 @@ Les **lieux de piège** d'orthographe (mots en -tion, lettres doubles, m devant 
 - **Lieux** (grands projets) : recettes de la boulangerie (grammes, litres, fractions), musée, bibliothèque, mairie, caserne, centre de tri.
 - **Vie de la ville** : amitié avec les habitants, anniversaire de l'enfant, habitant anglophone, défis au tableau d'affichage.
 - **Pause calme** au milieu de la séance (elle existait dans l'ancienne fête, retirée le 2 décembre 2026).
+
+## Les manèges de la fête (24 décembre 2026)
+
+En 3D, en plein écran, dessinés par le moteur de la ville (`src/detente/scene-manege.ts`). Les règles
+sont à part et testées à chaque niveau par un joueur simulé (`regles-*.ts`, `regles.test.ts`).
+
+| Manège | Ce qu'on fait | Ce qui se corse, du niveau 1 à 12 |
+|---|---|---|
+| autos | ramasser les étoiles posées en figure | les autres autos en prennent (il faut les tamponner), vont plus vite ; plaques à flèches |
+| trampoline | toucher au bon moment, puis glisser comme les flèches | jusqu'à 4 flèches par saut, 4 sens, moment plus court |
+| glaces | trouver l'étoile | plus grand, plusieurs chemins, clés, sol qui glisse, portes et bouton |
+| chaises | suivre des files de ballons | traits plus tordus, plus vite, nuages à éviter |
+
+Rien n'est retiré, pas de chrono montré. Un palais sans issue ou avec un piège est écarté avant
+d'être montré ; un indice s'allume après 16 secondes sans se rapprocher. Pour essayer une
+difficulté : `essai.manege('glaces', 9)` dans la console de `ville.html?essai`.
+
+## Tenue d'hiver, gestes, mémoire (24 décembre 2026)
+
+- `tenue-hiver.ts` habille les six tenues du personnage au chargement, sans nouveau modèle.
+- `poses.ts` fabrique les gestes à partir de la pose d'attente ; `gestes.ts` les joue. Les confettis
+  déclenchent la joie du personnage et les applaudissements des habitants proches.
+- Les personnages regardent vers +x. Un modèle exporté de travers s'ajoute à `DE_COTE` (`modeles.ts`).
+- La tablette ferme Chrome au-delà de 1,5 Go de mémoire graphique. La ville en prend environ 0,8 Go,
+  0,9 Go avec les manèges ; elle la rend dès qu'on quitte la page.
+
+## Le trésor de Rose et la petite tortue (24 décembre 2026)
+
+Règles : `src/ville/tortue.ts` (testées). Quête et rencontre : `tortue-ville.ts`. Soins : `tortue-soins.ts`.
+Textes : `content/ville/tortue.json`. Modèles : `scripts/blender/tortue.py`.
+
+| Étape | Où | Ce que fait l'enfant |
+|---|---|---|
+| lettre | sous le tapis de la maison | lire, garder le premier jeton |
+| 1 à 4 | pommier, pont, tour des lettres doubles, épicerie | deviner le lieu, puis 3 questions d'un atelier (fractions, mesures, phrases, monnaie) à son palier |
+| 5 | palais des glaces | traverser le palais (ouvert quand les forains ont fini) |
+| message | carnet de Rose | décoder MOULIN, un dessin par lettre |
+| coffre | moulin | écrire TORTUE avec les jetons, à l'aide des indices |
+
+- Deux boîtes par jour au plus. Le jeu ne nomme jamais le lieu : l'énigme se relit sur la carte et dans
+  le carnet.
+- La petite tortue : quatre soins et une envie par jour donnent des cœurs ; avec eux, elle grandit et
+  reçoit des accessoires choisis par l'enfant. Un soin refait le même jour reste permis, sans cœur.
+- Une absence ne lui fait rien : ni faim, ni maladie, ni cœur perdu. Elle est contente de revoir l'enfant.
+- La voix enregistrée dit « ta tortue » à la place du nom choisi (`aVoix`).
+- Essais : `essai.tortue(0 à 6, cœurs)` et `essai.soins()` dans la console de `ville.html?essai`.

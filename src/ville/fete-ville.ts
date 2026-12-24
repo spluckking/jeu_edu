@@ -11,6 +11,7 @@
 
 import { chargerContenus, lireContenu, type Contenu, type Element, type TypeContenu } from '../contenus/contenus.ts';
 import { jouerDetente, type SuiviDetente } from '../detente/jeux.ts';
+import type { Plateau } from '../detente/scene-manege.ts';
 import { compter, objectif, type IdManege, uniteDe } from '../detente/objectifs.ts';
 import { apresReponse, palierAJouer } from '../memoire/maitrise.ts';
 import { maitriseDe, paliersDe } from './maitrise-fete.ts';
@@ -60,8 +61,8 @@ export interface ContexteFete {
   maneges: Record<IdManege, { x: number; z: number }>;
   /** Où se tient le forain de l'attraction. */
   forainAttraction: { x: number; z: number };
-  /** L'image du personnage en pied, dans sa tenue du moment. */
-  portrait(): string;
+  /** Le moteur 3D et le personnage, prêtés aux manèges. */
+  plateau: Plateau;
   /** L'état de l'attraction, gardé avec la ville. */
   etat(): EtatAttraction;
   changer(e: EtatAttraction): void;
@@ -820,6 +821,11 @@ function suiviDetente(id: IdManege): SuiviDetente {
       sauver();
       return null;
     },
+    niveau: () => sauvegarde.maneges.niveaux[id],
+    garderNiveau(n) {
+      sauvegarde.maneges = { ...sauvegarde.maneges, niveaux: { ...sauvegarde.maneges.niveaux, [id]: n } };
+      sauver();
+    },
   };
 }
 
@@ -830,12 +836,62 @@ async function monterSurLeManege(id: IdManege): Promise<void> {
     document.body.append(f);
     await carte(f, NOMS_MANEGES[id], fete.manegesFermes, ['D’accord']);
     f.remove();
-  } else {
-    musique.demarrer(id);
-    await jouerDetente(id, suiviDetente(id), ctx.portrait());
-    musique.arreter();
-  }
+  } else await tourDeManege(id);
   ctx.occupe(false);
+}
+/** Le manège lui-même. niveau : pour la page d'essai, une difficulté choisie, qui n'est pas gardée. */
+export async function tourDeManege(id: IdManege, niveau?: number): Promise<void> {
+  musique.demarrer(id);
+  const suivi = suiviDetente(id);
+  await jouerDetente(id, niveau === undefined ? suivi : { ...suivi, niveau: () => niveau, garderNiveau: () => {} }, ctx.plateau);
+  musique.arreter();
+}
+
+// --- Les énigmes de Rose (tortue-ville.ts) -------------------------------------------------------
+/** Ouvrir une boîte de Rose : n questions d'un atelier, au palier de l'enfant. Vrai quand les n
+ *  questions ont eu leur réponse, juste ou corrigée ; faux s'il est sorti avant. */
+export async function epreuveDeRose(f: HTMLElement, id: string, n: number, titre: string, sortie: string): Promise<boolean> {
+  const atelier = STANDS_ESSAI.find((a) => a.id === id);
+  if (!atelier) return true;
+  let faites = 0;
+  await jouerAtelier(f, atelier, {
+    titre,
+    n,
+    focus: [],
+    niveau: (rang) => (rang === 0 ? niveauAtelier(id) : palierAJouer(maitriseDe(sauvegarde, id), paliersDe(id), Math.random).palier),
+    sortie,
+    noter: (question, r) => {
+      if (!r.auHasard) faites++;
+      sauvegarde.journal.push({ instant: new Date().toISOString(), stand: 'rose', manche: 'ville', element: id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
+      noterMaitrise(id, r.premierCoup && !r.aide, question.palier > niveauAtelier(id));
+      sauver();
+    },
+  });
+  return faites >= n;
+}
+/** Le palais n'ouvre, comme les autres manèges, que quand les forains ont fini : ce qu'on dit alors. */
+export const palaisFerme = (): string | null => (toutFini() ? null : fete.manegesFermes);
+/** Traverser une fois le palais des glaces : vrai si l'enfant a trouvé la sortie. cadeau : ce que dit
+ *  la carte à la sortie. */
+export async function palaisDeRose(cadeau: { titre: string; texte: string }): Promise<boolean> {
+  let sorti = false;
+  const suivi = suiviDetente('glaces');
+  musique.demarrer('glaces');
+  await jouerDetente(
+    'glaces',
+    {
+      ...suivi,
+      avancer() {
+        suivi.avancer();
+        if (sorti) return null;
+        sorti = true;
+        return cadeau;
+      },
+    },
+    ctx.plateau,
+  );
+  musique.arreter();
+  return sorti;
 }
 
 // --- Installation --------------------------------------------------------------------------------

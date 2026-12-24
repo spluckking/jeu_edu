@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { join } from 'node:path';
 import { cleVoix, empreinte, normaliserPhrase } from '../src/son/cle-voix.ts';
 import { fichierSalutation, SALUTATIONS } from '../src/son/salutations.ts';
+import { phrasesDeRose } from '../src/ville/tortue.ts';
 import { fichierForain, phrasesDesForains, phrasesDesHabitants, VOIX_FORAINS } from '../src/ville/voix-forains.ts';
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
@@ -99,6 +100,14 @@ function rassemblerPhrases() {
     if (!s.valide) continue;
     for (const e of s.episodes ?? []) ajouter((e.phrases ?? []).join(' '));
   }
+
+  // 5. Le trésor de Rose et la petite tortue, une fois les textes validés par le parent.
+  const rose = JSON.parse(readFileSync(join(RACINE, 'content', 'ville', 'tortue.json'), 'utf8'));
+  if (rose.valide) for (const p of phrasesDeRose(rose)) ajouter(p);
+
+  // 6. Les phrases des menus « Séance du jour » et « Les sons », une fois validées.
+  const menus = JSON.parse(readFileSync(join(RACINE, 'content', 'ville', 'menus.json'), 'utf8'));
+  if (menus.valide) for (const p of [menus.journee.aide, menus.journee.fini, menus.sons.aide]) ajouter(p);
   return phrases;
 }
 

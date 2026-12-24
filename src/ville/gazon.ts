@@ -77,6 +77,37 @@ function touffe(): THREE.BufferGeometry {
   return g;
 }
 
+/** L'hiver : des brins de paille, fins et penchés, qui sortent de la neige. Hauteur 1. */
+function brins(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const clair: number[] = [];
+  const N = 9;
+  for (let b = 0; b < N; b++) {
+    const a = b * 2.4;
+    const [dx, dz] = [Math.cos(a), Math.sin(a)];
+    const pied = 0.03 + 0.07 * ((b * 0.37) % 1);
+    const penche = 0.1 + 0.2 * ((b * 0.61) % 1);
+    const h = 0.55 + 0.45 * ((b * 0.83) % 1);
+    const e = 0.014;
+    const [bx, bz] = [dx * pied, dz * pied];
+    const [mx, mz] = [dx * (pied + penche * 0.4), dz * (pied + penche * 0.4)];
+    const gauche = [bx - dz * e, 0, bz + dx * e];
+    const droite = [bx + dz * e, 0, bz - dx * e];
+    const mg = [mx - dz * e * 0.8, h * 0.6, mz + dx * e * 0.8];
+    const md = [mx + dz * e * 0.8, h * 0.6, mz - dx * e * 0.8];
+    const pointe = [dx * (pied + penche), h, dz * (pied + penche)];
+    for (const [v, c] of [[gauche, 0], [droite, 0], [mg, 0.6], [droite, 0], [md, 0.6], [mg, 0.6], [mg, 0.6], [md, 0.6], [pointe, 1]] as Array<[number[], number]>) {
+      positions.push(...v);
+      clair.push(c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('aClair', new THREE.Float32BufferAttribute(clair, 1));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  return g;
+}
+
 export interface Gazon {
   racine: THREE.Group;
   animer(temps: number): void;
@@ -108,12 +139,12 @@ export function semerGazon(libre: (x: number, z: number) => boolean, nombre: num
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
         // Le pied de la touffe a la couleur du sol en dessous ; la pointe est plus claire et plus jaune.
-        // L'hiver : quelques touffes givrées, un peu de paille qui dépasse de la neige.
-        '#ifdef HIVER\nvec3 base = vertDuSol(vPied);\nvec3 couleurTouffe = mix(base * vec3(0.93, 0.96, 1.0), vec3(0.62, 0.64, 0.50), vClair * 0.55);\n#else\nvec3 base = vertDuSol(vPied) * 0.92;\nvec3 couleurTouffe = mix(base, base * vec3(1.18, 1.14, 0.9) + vec3(0.04, 0.05, 0.0), vClair);\n#endif\nvec4 diffuseColor = vec4( diffuse * couleurTouffe, opacity );',
+        // L'hiver : de la paille dorée, givrée au pied.
+        '#ifdef HIVER\nvec3 base = vertDuSol(vPied);\nvec3 couleurTouffe = mix(base * vec3(0.80, 0.78, 0.74), vec3(0.74, 0.50, 0.20), smoothstep(0.0, 0.45, vClair));\n#else\nvec3 base = vertDuSol(vPied) * 0.92;\nvec3 couleurTouffe = mix(base, base * vec3(1.18, 1.14, 0.9) + vec3(0.04, 0.05, 0.0), vClair);\n#endif\nvec4 diffuseColor = vec4( diffuse * couleurTouffe, opacity );',
       );
   };
   mat.customProgramCacheKey = () => 'ville-gazon';
-  const touffes = new THREE.InstancedMesh(touffe(), mat, nombre);
+  const touffes = new THREE.InstancedMesh(hiver ? brins() : touffe(), mat, nombre);
   touffes.receiveShadow = true;
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -130,7 +161,8 @@ export function semerGazon(libre: (x: number, z: number) => boolean, nombre: num
     p.set(x, 0, z);
     q.setFromAxisAngle(haut, hasard() * Math.PI * 2);
     // Des touffes basses et rondes : 12 à 22 cm de haut, 30 à 45 cm de large.
-    const h = 0.12 + hasard() * 0.1;
+    // L'hiver, des brins plus hauts et plus serrés.
+    const h = hiver ? 0.22 + hasard() * 0.24 : 0.12 + hasard() * 0.1;
     const l = 0.75 + hasard() * 0.4;
     touffes.setMatrixAt(n, m.compose(p, q, s.set(l, h, l)));
     n++;

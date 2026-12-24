@@ -82,6 +82,8 @@ export interface SuiviManeges {
   paliers: Record<IdManege, number>;
   /** Les décorations installées autour de chaque manège, dans l'ordre des places. */
   decorations: Record<IdManege, Decoration[]>;
+  /** La difficulté de chaque manège, de 1 à 12 (voir niveau.ts). */
+  niveaux: Record<IdManege, number>;
 }
 
 export function suiviManegesNeuf(): SuiviManeges {
@@ -89,16 +91,19 @@ export function suiviManegesNeuf(): SuiviManeges {
     compte: { autos: 0, trampoline: 0, glaces: 0, chaises: 0 },
     paliers: { autos: 0, trampoline: 0, glaces: 0, chaises: 0 },
     decorations: { autos: [], trampoline: [], glaces: [], chaises: [] },
+    niveaux: { autos: 1, trampoline: 1, glaces: 1, chaises: 1 },
   };
 }
 
-/** Un suivi d'avant un nouveau manège : le nouveau part de zéro, rien d'autre ne change. */
+/** Un suivi d'avant un nouveau manège, ou d'avant les niveaux : ce qui manque part de zéro, rien
+ *  d'autre ne change. */
 export function completerSuivi(s: SuiviManeges): SuiviManeges {
   const neuf = suiviManegesNeuf();
   return {
     compte: { ...neuf.compte, ...s.compte },
     paliers: { ...neuf.paliers, ...s.paliers },
     decorations: { ...neuf.decorations, ...s.decorations },
+    niveaux: { ...neuf.niveaux, ...s.niveaux },
   };
 }
 

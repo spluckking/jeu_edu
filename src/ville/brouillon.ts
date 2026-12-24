@@ -6,6 +6,7 @@
 // l'exercice est ouvert, et s'efface ensuite. Rien n'est gardé ni envoyé : c'est son brouillon.
 
 import { bruitage } from '../son/bruitages.ts';
+import { picto } from '../ui/pictos.ts';
 import { COLONNES, type Tableau } from '../essais/stands-essai.ts';
 import { zoneEcriture, type ZoneEcriture } from './ecriture.ts';
 
@@ -16,7 +17,8 @@ let tableau: HTMLElement | null = null;
 
 function construire(): void {
   if (onglet) return;
-  onglet = Object.assign(document.createElement('button'), { type: 'button', className: 'brouillon-onglet', textContent: 'Brouillon' });
+  onglet = Object.assign(document.createElement('button'), { type: 'button', className: 'brouillon-onglet' });
+  onglet.append(picto('crayon'), 'Brouillon');
   onglet.hidden = true;
   panneau = Object.assign(document.createElement('aside'), { className: 'brouillon' });
   panneau.hidden = true;

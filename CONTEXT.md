@@ -44,6 +44,10 @@ _À éviter_ : jardin, plantation, potager (le potager, ce sont les légumes)
 La boutique du pépiniériste, près de la grande route : il vend les jeunes arbres du verger (on paie et on rend la monnaie comme à l'épicerie) et offre un jeune pommier à la première visite.
 _À éviter_ : jardinerie, magasin de plantes, fleuriste
 
+**Enclos** :
+Le coin de la maison où vit la petite tortue, une fois le trésor de Rose trouvé. L'enfant y prend soin d'elle : la nourrir, lui donner le bain, la brosser, jouer.
+_À éviter_ : cage, vivarium, terrarium
+
 **Chantier** :
 La partie visible d'un grand projet : l'emplacement où un lieu se construit. À la fête, « le chantier » est aussi le nom du stand des défis de calcul ; l'attraction qui monte s'appelle « l'attraction en construction ».
 _À éviter_ : zone bloquée, à débloquer

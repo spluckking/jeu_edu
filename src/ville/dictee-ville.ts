@@ -8,8 +8,8 @@ import { aujourdhui } from '../dictee/leitner.ts';
 import { changerListe, concoursAFaire, estJourDeConcours, importerDicteeBlocs, jamaisVu, motsRestants, noter, noterConcours, phraseDe, revisionDuJour, type EtatDictee, type Reponse } from '../dictee/etat.ts';
 import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import { detecter, LIEUX as PIEGES, type IdLieu } from '../dictee/pieges.ts';
-import { LIEUX } from './monde.ts';
-import type { Atelier, Peinture, Vec3 } from '../scene/atelier.ts';
+import { modele } from './modeles.ts';
+import { LIEUX, type Lieu } from './monde.ts';
 import { bruitage } from '../son/bruitages.ts';
 import { musique } from '../son/musique.ts';
 import { dire } from '../son/voix.ts';
@@ -32,7 +32,6 @@ export interface PointInteret {
 }
 
 export interface Contexte {
-  atelier: Atelier;
   ville: THREE.Group;
   obstacles: Array<{ x: number; z: number; r: number }>;
   points: PointInteret[];
@@ -40,6 +39,8 @@ export interface Contexte {
   changer(e: EtatDictee): void;
   /** Coupe ou rend les commandes de promenade pendant un exercice. */
   occupe(oui: boolean): void;
+  /** Pour chaque modèle posé (il devient transparent quand il cache le personnage). */
+  pose(o: THREE.Object3D): void;
   /** Après un moment de dictée (les écritures partent aussitôt, en arrière-plan). */
   apres?(): void;
 }
@@ -58,35 +59,48 @@ const bouton = (classe: string, texte: string): HTMLButtonElement => {
 
 // --- Le décor : tableau, tour, pont, mur -------------------------------------------------------
 
-function decor(c: Contexte, x: number, z: number, cap: number, dessiner: (f: (t: Vec3, p: Vec3, peinture: Peinture, opt?: object) => void) => void): void {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = cap;
-  dessiner((t, p, peinture, opt = {}) => c.atelier.forme(g, t, p, peinture, opt));
-  c.ville.add(g);
-  c.atelier.fusionner(g);
+/** Les places des plaques sur le mur (en mètres, depuis son milieu) : les mêmes que dans
+ *  scripts/blender/place.py. Une plaque dorée par mot su pour toujours, dix-huit au plus. */
+const PLACES_DES_PLAQUES = [1.62, 1.16, 0.7].flatMap((y) => [-1.75, -1.05, -0.35, 0.35, 1.05, 1.75].map((x) => ({ x, y })));
+export const MODELES_DE_LA_DICTEE = ['tableau-mots', 'mur-des-mots'] as const;
+let plaques: THREE.Object3D[] = [];
+function montrerLesPlaques(c: Contexte): void {
+  const n = c.dictee().retires.length;
+  plaques.forEach((p, i) => (p.visible = i < n));
 }
 
-function construireDecor(c: Contexte): void {
-  // Le tableau des mots, sur la place : un grand panneau de bois sur deux pieds.
-  decor(c, LIEUX.tableau.x, LIEUX.tableau.z, LIEUX.tableau.cap, (f) => {
-    for (const x of [-1.1, 1.1]) f([0.22, 2.4, 0.22], [x, 1.2, 0], 'poteau', { forme: 'tube' });
-    f([2.8, 1.7, 0.18], [0, 1.85, 0], 'bois');
-    f([2.5, 1.4, 0.06], [0, 1.85, 0.11], 0xfff6e2);
-    for (let i = 0; i < 4; i++) f([1.6 - (i % 2) * 0.4, 0.09, 0.03], [-0.1, 2.3 - i * 0.28, 0.15], 0x6b5a4e);
-    f([0.26, 0.26, 0.26], [1.15, 2.6, 0.12], 'rouge', { forme: 'boule' });
-  });
+/** Le tableau des mots et le mur des mots, sur la place (scripts/blender/place.py). */
+async function construireDecor(c: Contexte): Promise<void> {
   c.obstacles.push({ x: LIEUX.tableau.x, z: LIEUX.tableau.z, r: 1.3 });
   // La tour des lettres doubles est un modèle Tripo, posé avec le paysage (main.ts).
   c.obstacles.push({ x: LIEUX.tour.x, z: LIEUX.tour.z, r: 2 });
   // Le pont du m, c'est le pont sur la rivière, sur la route de la fête (monde.ts).
-  // Le mur des mots : un muret de pierres claires avec des plaques.
-  decor(c, LIEUX.murDesMots.x, LIEUX.murDesMots.z, LIEUX.murDesMots.cap, (f) => {
-    f([4.6, 1.8, 0.6], [0, 0.9, 0], 0xd8cfc0);
-    f([4.8, 0.2, 0.8], [0, 1.9, 0], 0xc9bda8);
-    for (let i = 0; i < 6; i++) f([0.6, 0.35, 0.05], [-1.7 + i * 0.68, 1.15 + (i % 2) * 0.4, 0.32], 0xffd96a);
-  });
   c.obstacles.push({ x: LIEUX.murDesMots.x, z: LIEUX.murDesMots.z, r: 2.3 });
+  const [tableau, mur] = await Promise.all(MODELES_DE_LA_DICTEE.map((id) => modele(id)));
+  const poser = (o: THREE.Object3D, l: Lieu): void => {
+    o.position.set(l.x, 0, l.z);
+    // Le devant des modèles est vers +x : ce quart de tour le met face à la caméra.
+    o.rotation.y = l.cap - Math.PI / 2;
+    c.ville.add(o);
+    c.pose(o);
+  };
+  if (tableau) poser(tableau.scene, LIEUX.tableau);
+  if (!mur) return;
+  const premiere = mur.scene.getObjectByName('plaque');
+  if (premiere) {
+    const depart = PLACES_DES_PLAQUES[0]!;
+    plaques = PLACES_DES_PLAQUES.map(({ x, y }) => {
+      const p = premiere.clone();
+      // Dans le modèle, la gauche du mur est vers +z.
+      p.position.z -= x - depart.x;
+      p.position.y += y - depart.y;
+      premiere.parent!.add(p);
+      return p;
+    });
+    premiere.removeFromParent();
+    montrerLesPlaques(c);
+  }
+  poser(mur.scene, LIEUX.murDesMots);
 }
 
 // --- Les séances ---------------------------------------------------------------------------
@@ -103,6 +117,8 @@ function fermerFond(c: Contexte): void {
   fond?.remove();
   fond = null;
   c.occupe(false);
+  // Un mot de plus su pour toujours : sa plaque l'attend déjà sur le mur.
+  montrerLesPlaques(c);
   c.apres?.();
 }
 
@@ -403,15 +419,17 @@ function panneauParent(c: Contexte): Promise<void> {
 /** Ce que l'espace parent peut ouvrir. */
 export interface Dictee {
   ouvrirLaListe(): Promise<void>;
+  /** Le tableau et le mur sont posés. */
+  pret: Promise<void>;
 }
 
 export function installerDictee(c: Contexte): Dictee {
-  construireDecor(c);
+  const pret = construireDecor(c);
   c.points.push(
     { verbe: 'Lire', nom: 'Le tableau des mots', x: LIEUX.tableau.x, z: LIEUX.tableau.z, action: () => void revisionOuConcours(c) },
     { verbe: 'Entrer', nom: PIEGES.double.nom, x: LIEUX.tour.x, z: LIEUX.tour.z, action: () => void lieuDePiege(c, 'double') },
     { verbe: 'Traverser', nom: PIEGES.mbp.nom, x: LIEUX.pont.x - 4.5, z: LIEUX.pont.z, action: () => void lieuDePiege(c, 'mbp') },
     { verbe: 'Regarder', nom: 'Le mur des mots', x: LIEUX.murDesMots.x, z: LIEUX.murDesMots.z, action: () => murDesMots(c) },
   );
-  return { ouvrirLaListe: () => panneauParent(c) };
+  return { ouvrirLaListe: () => panneauParent(c), pret };
 }

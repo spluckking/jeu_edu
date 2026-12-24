@@ -17,14 +17,17 @@ import { creerCommandes } from '../controles/joystick.ts';
 import { garderobeNeuve } from '../recompenses/recompenses.ts';
 import { Atelier } from '../scene/atelier.ts';
 import { choisirPalette } from '../scene/palette.ts';
+import { Gestes } from './gestes.ts';
+import { creerGestes, type NomDeGeste } from './poses.ts';
 import { creerPersonne } from '../scene/personne.ts';
 import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { dire } from '../son/voix.ts';
-import { installerDictee, type PointInteret } from './dictee-ville.ts';
-import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
+import { installerDictee, MODELES_DE_LA_DICTEE, type PointInteret } from './dictee-ville.ts';
+import { aUneQuete, donneursDuJour, etapesDeLaSeance, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
 import { installerVitrine } from './vitrine-ville.ts';
 import { installerOurson } from './ourson-ville.ts';
+import { installerTortue, PHOTO_ROSE } from './tortue-ville.ts';
 import oursonT from '../../content/ville/ourson.json';
 import { aventureAujourdhui, aventurePourLaGazette, demandesVenues } from './aventure-ville.ts';
 import posteT from '../../content/ville/poste.json';
@@ -34,7 +37,9 @@ import { programme } from './programme.ts';
 import { saluerHabitant } from './salut-habitants.ts';
 import sacT from '../../content/ville/sac.json';
 import type { Panier } from './commerce.ts';
-import { carte, remplir } from './interface.ts';
+import { carte, fermerLeMenuDuDessus, remplir } from './interface.ts';
+import { menuSeance, menuSons } from './menus-ville.ts';
+import menusT from '../../content/ville/menus.json';
 import { CASES, casesPrises, nouveauJour, ranger } from './sac.ts';
 import { installerEpicerie, rafraichirHud } from './epicerie-ville.ts';
 import { ajouter as ajouterArgent } from './argent.ts';
@@ -44,7 +49,7 @@ import { installerPepiniere } from './pepiniere-ville.ts';
 import { installerVerger, vergerAttend, type ArbreVendu } from './verger-ville.ts';
 import type { EtapeArbre } from './verger.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, avanceeDevoirs, epreuveDeRose, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, palaisDeRose, palaisFerme, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -56,6 +61,7 @@ import { surveillerModeApp } from '../app/modeApp.ts';
 import { surveillerMiseAJour } from '../app/miseAJour.ts';
 import { bandeauEssai } from '../app/essai.ts';
 import { suivreLeClavier } from '../ui/clavier.ts';
+import { picto, pictoDuVerbe } from '../ui/pictos.ts';
 import { ecrirePrenom } from '../ui/prenom.ts';
 import { avecPrenom, retenirPrenomEcrit } from './prenom-ecrit.ts';
 import { choisirPhoto, lirePhoto, type IdPhoto } from './photos.ts';
@@ -72,11 +78,13 @@ import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import gazetteT from '../../content/ville/gazette.json';
 import { editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
 import { lireLaGazette } from './gazette-vue.ts';
-import { lieuxDeLaCarte, ouvrirCarte, photographierLaVille, type Plan, type QueteCarte } from './carte.ts';
+import { lieuxDeLaCarte, photographierLaVille, type Plan } from './carte.ts';
+import { ouvrirCarte, type QueteCarte } from './carte-ecran.ts';
+import type { Picto } from '../ui/pictos.ts';
 import carteT from '../../content/ville/carte.json';
 import { peutTrier } from './poste.ts';
 import { buissonsCharges, peutPecher } from './riviere.ts';
-import { CADRE_FAMILLE, construirePiece, dedans, ENTREE_INTERIEUR, SORTIE_INTERIEUR, INTERIEUR, PANNEAU_PRENOM, resterDansLaPiece, tapis } from './maison-interieur.ts';
+import { CADRE_FAMILLE, cadrePhoto, construirePiece, dedans, ENTREE_INTERIEUR, SORTIE_INTERIEUR, INTERIEUR, PANNEAU_PRENOM, resterDansLaPiece, tapis } from './maison-interieur.ts';
 import { bruitage, demarrerSon } from '../son/bruitages.ts';
 import { musique, type Piste } from '../son/musique.ts';
 import type { IdStand } from '../scene/fete.ts';
@@ -90,10 +98,12 @@ import meubles from '../../content/ville/meubles.json';
 import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat, type EtatVille } from './etat.ts';
 import { lireSauvegarde } from '../sauvegarde/stockage.ts';
 import { semerGazon } from './gazon.ts';
+import { creerOmbresDouces } from './ombres-douces.ts';
 import { creerTerrain } from './terrain.ts';
 import { modele, preparerLesModeles, precharger } from './modeles.ts';
 import { enneiger, enneigerLeModele } from './neige-posee.ts';
 import { creerTraces } from './traces.ts';
+import { habillerPourLHiver } from './tenue-hiver.ts';
 import { heureDe, lumiereDe, type Lumiere } from './moment.ts';
 import { boucler } from './boucle.ts';
 import { creerLampes } from './lampes.ts';
@@ -140,10 +150,12 @@ const renderer = new THREE.WebGLRenderer({ canvas: el<HTMLCanvasElement>('scene'
 // enregistré. Pas au milieu d'un exercice : dès qu'il est fini (voir la boucle).
 let aRelancer = false;
 renderer.domElement.addEventListener('webglcontextrestored', () => (aRelancer = true));
-// Avant un rechargement, la mémoire graphique est rendue tout de suite : sans ça, l'ancienne ville et
-// la nouvelle y tenaient ensemble, et la tablette fermait la page.
-addEventListener('pagehide', (e) => {
-  if (!e.persisted) renderer.forceContextLoss();
+// Quand on quitte la page, la mémoire graphique est rendue tout de suite : sans ça, l'ancienne ville
+// et la nouvelle y tenaient ensemble, et la tablette fermait Chrome. Même si Chrome garde la page en
+// réserve pour le bouton « retour » (environ 500 Mo chacune) : si on y revient, la ville se relance.
+addEventListener('pagehide', () => renderer.forceContextLoss());
+addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
 });
 const scene = new THREE.Scene();
 const COULEUR_CIEL = HIVER ? 0xdde6ef : palette.ciel.bas;
@@ -253,7 +265,11 @@ scene.add(ville);
 /** Les bâtiments et les arbres qui cachent l'enfant deviennent transparents. */
 const transparence = creerTransparence(renderer, scene, camera, ville);
 ville.add(creerTerrain(280, HIVER));
-if (HIVER) preparerLesModeles((id, g) => enneigerLeModele(id, g.scene));
+if (HIVER)
+  preparerLesModeles((id, g) => {
+    enneigerLeModele(id, g.scene);
+    if (id.startsWith('enfant')) habillerPourLHiver(g);
+  });
 const neige = HIVER ? creerNeige(qualite === 'haute' ? 2600 : 1300) : null;
 if (neige) scene.add(neige.racine);
 // La rivière et l'étang (le plan est dans monde.ts ; les chemins sont peints dans le sol).
@@ -400,9 +416,19 @@ function poserCentre(o: THREE.Object3D, longueur: number, x: number, z: number, 
   o.position.set(x - c.x, -b.min.y, z - c.z);
 }
 
-const melangeurs: THREE.AnimationMixer[] = [];
-/** Les gens de la ville : ils se tournent vers l'enfant quand il s'approche, puis reprennent leur pose. */
-const gens: Array<{ o: THREE.Object3D; face: number; repos: number }> = [];
+/** Les gens de la ville : ils se tournent vers l'enfant quand il s'approche et le saluent, puis
+ *  reprennent leur pose. salut : quand il pourra de nouveau être salué. */
+interface Gens {
+  o: THREE.Object3D;
+  face: number;
+  repos: number;
+  gestes: Gestes;
+  pres: boolean;
+  salut: number;
+}
+const gens: Gens[] = [];
+/** Au-delà, personne ne bouge : on ne le verrait pas. */
+const VUE_DES_GENS = 48;
 /** Pose un habitant devant chez lui, avec son animation d'attente. face : le quart de tour propre à
  *  ce modèle. Rend l'objet, ou null si le modèle manque. */
 async function poserHabitant(id: string, hauteur: number, place: { x: number; z: number; cap: number }, face = 0): Promise<THREE.Object3D | null> {
@@ -412,27 +438,46 @@ async function poserHabitant(id: string, hauteur: number, place: { x: number; z:
   poser(o, 'y', hauteur, place.x, place.z, place.cap + face);
   ville.add(o);
   if (qualite === 'haute') ombrer(o);
-  gens.push({ o, face: FACE_TRIPO + face, repos: o.rotation.y });
   const attente = g.animations.find((a) => /idle/i.test(a.name)) ?? g.animations[0];
-  if (attente) {
-    const m = new THREE.AnimationMixer(o);
-    m.clipAction(attente).play();
-    // Chacun commence à un autre moment : ils ne respirent pas tous ensemble.
-    m.update((gens.length * 0.73) % attente.duration);
-    melangeurs.push(m);
-  }
+  const clips = attente ? [Object.assign(attente.clone(), { name: 'attente' }), ...creerGestes(o, attente, ['saluer', 'applaudir'])] : [];
+  const gestes = new Gestes(o, clips);
+  gens.push({ o, face: FACE_TRIPO + face, repos: o.rotation.y, gestes, pres: false, salut: 0 });
+  gestes.boucle('attente', 0);
+  // Chacun commence à un autre moment : ils ne respirent pas tous ensemble.
+  if (attente) gestes.avancer((gens.length * 0.73) % attente.duration);
   return o;
 }
 /** Tourne de a vers b par le plus court chemin. */
 const versAngle = (a: number, b: number, part: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * part;
-function tournerLesGens(dt: number): void {
+function animerLesGens(dt: number, maintenant: number): void {
   const h = heros.racine.position;
   for (const g of gens) {
     const dx = h.x - g.o.position.x;
     const dz = h.z - g.o.position.z;
-    const voulu = Math.hypot(dx, dz) < 4.5 ? Math.atan2(dx, dz) + g.face : g.repos;
-    g.o.rotation.y = versAngle(g.o.rotation.y, voulu, 1 - Math.exp(-dt * 5));
+    const loin = Math.hypot(dx, dz);
+    if (loin > VUE_DES_GENS) continue;
+    const pres = loin < 4.5;
+    // Il arrive : un signe de la main, pas à chaque passage.
+    if (pres && !g.pres && maintenant > g.salut) {
+      g.salut = maintenant + 40000;
+      g.gestes.unefois('saluer', 0, 0.25);
+    }
+    g.pres = pres;
+    g.o.rotation.y = versAngle(g.o.rotation.y, pres ? Math.atan2(dx, dz) + g.face : g.repos, 1 - Math.exp(-dt * 5));
+    g.gestes.avancer(dt);
   }
+}
+/** Une réussite (des confettis) : il saute de joie, et ceux qui sont tout près applaudissent. Si un
+ *  écran couvre la ville, c'est pour quand elle revient. */
+let aFeter = 0;
+addEventListener('confettis', () => (aFeter = performance.now() + 60000));
+function feter(maintenant: number): void {
+  if (!aFeter) return;
+  if (maintenant < aFeter) {
+    heros.geste?.('joie');
+    for (const g of gens) if (g.pres) g.gestes.unefois('applaudir', 0, 0.25);
+  }
+  aFeter = 0;
 }
 
 // L'épicerie, au bord de la place, face au centre ; l'épicière devant ; le pommier de l'autre côté.
@@ -458,6 +503,7 @@ const habitants: Habitant[] = [];
 const points: PointInteret[] = [];
 
 async function peupler(): Promise<void> {
+  await dictee.pret;
   const maison = await modele('maison-du-personnage');
   if (maison) {
     poser(maison.scene, 'x', 7.5, LIEUX.maison.x, LIEUX.maison.z, LIEUX.maison.cap);
@@ -1092,6 +1138,8 @@ interface Heros {
   animer(temps: number, pas: number, salut: number): void;
   /** Change de tenue (un autre modèle du héros), sans bouger. */
   habiller?(g: GLTF): void;
+  /** Un petit geste joué une fois, s'il est arrêté. */
+  geste?(nom: NomDeGeste, duree?: number): void;
 }
 
 /** Chaque tenue complète est un modèle Tripo (content/modeles/modeles.json, champ « tenue »).
@@ -1123,44 +1171,49 @@ function herosTripo(g: GLTF): Heros {
   const racine = new THREE.Group();
   ville.add(racine);
   let corps = new THREE.Object3D();
-  let m = new THREE.AnimationMixer(corps);
-  let actions: Record<'attente' | 'marche' | 'course', THREE.AnimationAction | null> = { attente: null, marche: null, course: null };
-  let enCours: THREE.AnimationAction | null = null;
+  let gestes = new Gestes(corps, []);
+  let enCours = '';
   const habiller = (h: GLTF): void => {
-    m.stopAllAction();
+    gestes.melangeur.stopAllAction();
     racine.remove(corps);
     corps = h.scene;
+    const clips: THREE.AnimationClip[] = [];
+    const clip = (nom: string, motif: RegExp, retoucher = (c: THREE.AnimationClip): THREE.AnimationClip => c.clone()): void => {
+      const c = h.animations.find((x) => motif.test(x.name));
+      if (c) clips.push(Object.assign(retoucher(c), { name: nom }));
+    };
+    clip('attente', /idle/i);
+    clip('marche', /walk/i);
+    clip('course', /run/i, boucler);
+    clips.push(...creerGestes(corps, clips[0], ['joie', 'ramasser', 'saluer']));
     poser(corps, 'y', 1.75, 0, 0, 0);
     if (qualite === 'haute') ombrer(corps);
     racine.add(corps);
-    m = new THREE.AnimationMixer(corps);
-    const clip = (nom: RegExp, retoucher = (c: THREE.AnimationClip): THREE.AnimationClip => c): THREE.AnimationAction | null => {
-      const c = h.animations.find((a) => nom.test(a.name));
-      return c ? m.clipAction(retoucher(c)) : null;
-    };
-    actions = { attente: clip(/idle/i), marche: clip(/walk/i), course: clip(/run/i, boucler) };
-    enCours = actions.attente;
-    enCours?.play();
+    gestes = new Gestes(corps, clips);
+    enCours = 'attente';
+    gestes.boucle('attente', 0);
   };
   habiller(g);
   let avant = 0;
   return {
     racine,
     habiller,
+    geste(nom, duree) {
+      if (enCours === 'attente') gestes.unefois(nom, duree);
+    },
     animer(temps, pas) {
       const dt = Math.min(0.1, Math.max(0, temps - avant));
       avant = temps;
       // Entre marche et course, un peu de marge : un pouce qui tremble ne fait pas changer sans arrêt.
-      const seuil = enCours === actions.course ? 0.7 : 0.8;
-      const voulue = pas < 0.08 ? actions.attente : pas <= seuil || !actions.course ? actions.marche : actions.course;
-      if (voulue && voulue !== enCours) {
-        voulue.reset().play();
-        if (enCours) voulue.crossFadeFrom(enCours, 0.25, false);
+      const seuil = enCours === 'course' ? 0.7 : 0.8;
+      const voulue = pas < 0.08 ? 'attente' : pas <= seuil || !gestes.a('course') ? 'marche' : 'course';
+      if (voulue !== enCours) {
         enCours = voulue;
+        gestes.boucle(voulue, 0.25);
       }
       // Les pieds suivent la vitesse : pas de glissade quand on avance doucement.
-      if (actions.marche) actions.marche.timeScale = 0.6 + pas * 0.7;
-      m.update(dt);
+      gestes.allure('marche', 0.6 + pas * 0.7);
+      gestes.avancer(dt);
     },
   };
 }
@@ -1177,8 +1230,9 @@ void precharger(
     ...['portail-fete', 'grande-roue', 'forain-roue', 'lampadaire', 'autos-tamponneuses', 'trampoline', 'palais-glaces', 'chaises-volantes'],
     ...Object.keys(FETE.stands).flatMap((id) => [`stand-${id}`, `forain-${id}`]),
     ...FETE.deco.map((d) => d.modele),
-    ...['interieur-lit', 'interieur-armoire', 'interieur-table', 'tour-des-lettres'],
+    ...['interieur-lit', 'interieur-armoire', 'interieur-table', 'tour-des-lettres', 'tortue', 'tortue-objets'],
     ...MODELES_DU_DECOR,
+    ...MODELES_DE_LA_DICTEE,
     ...MODELES_ANIMAUX,
     ...(FETES ? MODELES_NOEL : []),
   ],
@@ -1239,6 +1293,7 @@ const ui = {
   interagir: el<HTMLButtonElement>('interagir'),
   interagirMot: document.querySelector<HTMLSpanElement>('#interagir .interagir-mot') as HTMLSpanElement,
   interagirTexte: el<HTMLSpanElement>('interagir-texte'),
+  interagirPicto: document.querySelector<HTMLSpanElement>('#interagir .interagir-picto') as HTMLSpanElement,
   dialogue: el<HTMLElement>('dialogue'),
   nom: el<HTMLParagraphElement>('dialogue-nom'),
   texte: el<HTMLParagraphElement>('dialogue-texte'),
@@ -1287,12 +1342,15 @@ ui.fermer.addEventListener('click', () => {
 const choixParler = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'choix-parler', hidden: true }));
 const boutonQuete = Object.assign(document.createElement('button'), { type: 'button', className: 'interagir-quete' });
 boutonQuete.innerHTML = '<span class="interagir-quete-signe" aria-hidden="true">!</span><span class="interagir-mot">Quête</span>';
-const boutonDiscuter = Object.assign(document.createElement('button'), { type: 'button', className: 'interagir-discuter', textContent: 'Discuter' });
+const boutonDiscuter = Object.assign(document.createElement('button'), { type: 'button', className: 'interagir-discuter' });
+boutonDiscuter.append(picto('parler'), Object.assign(document.createElement('span'), { className: 'interagir-mot', textContent: 'Discuter' }));
 choixParler.append(boutonQuete, boutonDiscuter);
 let choixPour: PointInteret | null = null;
 ui.interagir.addEventListener('click', () => {
   // Un habitant dit bonjour (sa voix enregistrée), avant le choix ou la conversation.
   if (proche) saluerHabitant(proche.nom);
+  // Un verbe de cueillette ou de jardin : il se penche.
+  if (proche && /cueill|ramass|récolt|plant|arros/i.test(proche.verbe)) heros.geste?.('ramasser');
   if (proche?.quete?.visible()) {
     bruitage.touche();
     choixPour = proche;
@@ -1330,7 +1388,6 @@ const lieuDeLaVille = {
 };
 
 const dictee = installerDictee({
-  atelier,
   ville,
   obstacles,
   points,
@@ -1341,6 +1398,7 @@ const dictee = installerDictee({
     majSeance();
   },
   occupe: occuper,
+  pose: (o) => transparence.ajouter(o),
   // Les écritures partent tout de suite, sans attendre la fin de la séance.
   apres: () => void echanger(),
 });
@@ -1354,6 +1412,7 @@ installerDemandes({
   apresUnChangement: rafraichirHud,
   envoiPossible,
   envoyer: () => envoyerEtAttendre(),
+  ouvrirSeance: () => void ouvrirLaSeance(),
 });
 
 installerJardin({
@@ -1374,6 +1433,8 @@ installerVerger({
 
 installerPepiniere({ points, ...lieuDeLaVille, pepinieriste: PEPINIERISTE });
 
+/** Refait le petit visage de la barre du haut (branché une fois la ville prête). */
+let refaireLePortrait: (() => void) | null = null;
 /** Le héros met la tenue de sa garde-robe (celle de la sauvegarde de la fête, une fois lue). */
 async function rhabiller(): Promise<void> {
   const id = modeleDeLaTenue((sauvegardeDuJeu() as ReturnType<typeof sauvegardeDuJeu> | undefined)?.garderobe.porte);
@@ -1382,6 +1443,7 @@ async function rhabiller(): Promise<void> {
   if (!g) return;
   tenueDuHeros = id;
   heros.habiller(g);
+  refaireLePortrait?.();
 }
 // --- L'ourson perdu : maman ourse à l'orée du bois, l'ourson (endormi au bord de l'étang, puis qui
 // suit l'enfant, puis près de sa maman), et des empreintes là où la trace en cours mène.
@@ -1469,6 +1531,61 @@ installerOurson({
   majScene: majOurson,
 });
 
+// --- Le trésor de Rose : la quête, puis la petite tortue (tortue-ville.ts) ---------------------------
+/** Une petite scène filmée : la caméra va où on lui dit, et la ville continue de vivre derrière. */
+function filmer(image: ((dt: number, t: number, camera: THREE.PerspectiveCamera) => void) | null): void {
+  auManege = image && ((dt, t) => {
+    heros.animer(t, 0, 0);
+    if (!dansLaMaison) {
+      neige?.animer(dt, t, camera.position);
+      monde.animer(t);
+      animerHerbe(t);
+      for (const a of animations) a(t, dt);
+    }
+    if (neige) neige.racine.visible = !dansLaMaison;
+    image(dt, t, camera);
+    transparence.suivre(null, camera.position, dt);
+    if (qualite === 'haute') {
+      soleilSur(heros.racine.position.x, heros.racine.position.z);
+      renderer.shadowMap.needsUpdate = true;
+    }
+    renderer.render(scene, camera);
+  });
+  // La caméra revient d'un coup derrière l'enfant.
+  if (!image) camera.position.copy(suivi.pose(heros.racine, 0).position);
+}
+const tortue = await installerTortue({
+  ville,
+  points,
+  obstacles,
+  ...lieuDeLaVille,
+  apresUnChangement: rafraichirHud,
+  hiver: HIVER,
+  ombres: (o) => {
+    if (qualite === 'haute') ombrer(o);
+  },
+  dansLaMaison: () => dansLaMaison,
+  heros: heros.racine,
+  sol: (x, z) => (dedans(x, z) ? 0.02 : sol(x, z)),
+  filmer,
+  places: {
+    pommier: { x: LIEUX.pommier.x - 0.9, z: LIEUX.pommier.z + 2.1, cap: -0.3 },
+    pont: { x: LIEUX.pont.x + 1.1, z: LIEUX.pont.z - 0.7, cap: 0.3 },
+    tour: { ...devantLeStand({ x: LIEUX.tour.x, z: LIEUX.tour.z, cap: LIEUX.tour.cap + 0.6 }, 3), cap: LIEUX.tour.cap },
+    epicerie: { x: 27.2, z: 11.2, cap: -0.3 },
+    palais: { ...devantLeStand({ ...FETE.maneges.glaces, cap: FETE.maneges.glaces.cap + 0.35 }, 5), cap: FETE.maneges.glaces.cap },
+  },
+  moulin: DECOR.moulin,
+  maison: LIEUX.maison,
+  epreuve: epreuveDeRose,
+  palais: palaisDeRose,
+  palaisFerme,
+  // Une seule chose à la fois : la lettre n'apparaît qu'après la Gazette du jour.
+  peutCommencer: () => gazetteLue() || adresse.has('essai'),
+  nomAliment: (id) => nomDe(id).nom,
+  annoncer: annoncerEnVille,
+});
+
 installerVitrine({
   points,
   ...lieuDeLaVille,
@@ -1529,7 +1646,18 @@ const feteInstallee = installerFete({
   points,
   occupe: occuper,
   forainAttraction: FORAIN_ROUE,
-  portrait: () => `${import.meta.env.BASE_URL}icones/corps-${tenueDuHeros}.webp`,
+  plateau: {
+    moteur: renderer,
+    hiver: HIVER,
+    haute: qualite === 'haute',
+    reflets: scene.environment,
+    heros: () => modele(tenueDuHeros),
+    prendre: (image) => {
+      auManege = image;
+      // La ville revient avec son ombre à elle.
+      renderer.shadowMap.needsUpdate = true;
+    },
+  },
   etat: () => etat.attraction,
   changer: (e) => {
     etat.attraction = e;
@@ -1579,10 +1707,11 @@ void feteInstallee.then(() => {
   installerParent(
     () => !occupe && !enDialogue,
     [
-      { titre: 'Les mots de la semaine', ouvrir: () => dictee.ouvrirLaListe() },
-      { titre: 'Statistiques de la dictée', ouvrir: () => statistiquesDictee(etat.dictee) },
+      { titre: 'Les mots de la semaine', groupe: 'La dictée', ouvrir: () => dictee.ouvrirLaListe() },
+      { titre: 'Statistiques de la dictée', groupe: 'La dictée', ouvrir: () => statistiquesDictee(etat.dictee) },
       {
         titre: 'Les écritures à vérifier',
+        groupe: 'La dictée',
         ouvrir: () =>
           ecrituresDuSoir((x, juste) => {
             etat.dictee = aRevoirApres(corrigerEssai(etat.dictee, x.mot, x.id, juste, 'parent'), x, juste);
@@ -1594,18 +1723,21 @@ void feteInstallee.then(() => {
         // Avant l'évaluation de sciences : toute la leçon du corps, tout de suite, sur cette tablette.
         // L'espace parent se ferme avant : l'enfant ne le retrouve pas à la fin.
         titre: 'Révision complète du corps',
+        groupe: 'Révisions et journée',
         pourEnfant: true,
         ouvrir: () => revisionCompleteDuCorps(),
       },
       {
         // Les types et formes de phrases, la forme négative, la ponctuation (évaluation de grammaire).
         titre: 'Révision complète de la grammaire',
+        groupe: 'Révisions et journée',
         pourEnfant: true,
         ouvrir: () => revisionCompleteDeLaGrammaire(),
       },
       {
         // Tous les mots de la semaine, sans aide, au tableau des mots (le concours d'écriture).
         titre: 'Refaire la dictée de toute la semaine',
+        groupe: 'La dictée',
         ouvrir: () => {
           const n = etat.dictee.mots.length;
           if (!n) return void alert('Il n’y a pas encore de liste de mots cette semaine.');
@@ -1618,6 +1750,7 @@ void feteInstallee.then(() => {
       {
         // La Gazette à relire et les exercices de la fête à refaire ; ce qui a été gagné reste.
         titre: 'Refaire la journée d’aujourd’hui',
+        groupe: 'Révisions et journée',
         ouvrir: () => {
           if (!confirm('Refaire la journée ? La Gazette sera à relire et les exercices de la fête à refaire. L’argent gagné reste, et la prime du reporter ne se regagne pas.')) return;
           refaireLesExercicesDuJour();
@@ -1626,17 +1759,17 @@ void feteInstallee.then(() => {
           return sauverEtat(etat).then(() => location.reload());
         },
       },
-      { titre: 'Tester les voix', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
-      { titre: 'L’hiver dans la ville', ouvrir: reglerHiver },
-      { titre: 'Les statistiques', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },
-      { titre: 'Les propositions du rêve (quêtes, demandes)', ouvrir: () => ouvrirPropositions({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
-      { titre: 'Le sujet de la prochaine grande quête', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
-      { titre: 'La photo de l’enfant', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },
-      { titre: 'La photo de famille', ouvrir: () => void choisirPhoto('famille').then((b) => b && mettreDansLeCadre('famille', b)) },
+      { titre: 'Tester les voix', groupe: 'Photos et réglages de la ville', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
+      { titre: 'L’hiver dans la ville', groupe: 'Photos et réglages de la ville', ouvrir: reglerHiver },
+      { titre: 'Les statistiques', groupe: 'Résultats et histoire', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },
+      { titre: 'Les propositions du rêve (quêtes, demandes)', groupe: 'Résultats et histoire', ouvrir: () => ouvrirPropositions({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
+      { titre: 'Le sujet de la prochaine grande quête', groupe: 'Résultats et histoire', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
+      { titre: 'La photo de l’enfant', groupe: 'Photos et réglages de la ville', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },
+      { titre: 'La photo de famille', groupe: 'Photos et réglages de la ville', ouvrir: () => void choisirPhoto('famille').then((b) => b && mettreDansLeCadre('famille', b)) },
       // Les résultats de l'enfant au Golem Express, le temps de jeu par jour et le sens du pilotage.
-      { titre: golemT.parent.titre, ouvrir: () => resultatsDuGolem() },
+      { titre: golemT.parent.titre, groupe: 'Résultats et histoire', ouvrir: () => resultatsDuGolem() },
       // Les jeux en essai (stands, manèges, Golem Express) : une page à part, qui ramène à la ville.
-      { titre: 'Les essais de la fête (Golem Express…)', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
+      { titre: 'Les essais de la fête (Golem Express…)', groupe: 'Photos et réglages de la ville', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
     ],
     // La copie de secours garde aussi la ville (dictée, argent, projets, prénom…).
     { lire: () => structuredClone(etat), remplacer: remplacerEtat },
@@ -1890,7 +2023,10 @@ function promenade(dt: number): number {
   ui.interagir.hidden = !proche;
   if (proche) {
     // Réécrit seulement s'il change : à chaque image, le navigateur referait la mise en page.
-    if (ui.interagirMot.textContent !== proche.verbe) ui.interagirMot.textContent = proche.verbe;
+    if (ui.interagirMot.textContent !== proche.verbe) {
+      ui.interagirMot.textContent = proche.verbe;
+      ui.interagirPicto.replaceChildren(picto(pictoDuVerbe(proche.verbe)));
+    }
     if (ui.interagirTexte.textContent !== proche.nom) ui.interagirTexte.textContent = proche.nom;
   }
   // Le choix « Quête » / « Discuter » reste tant qu'on est devant le même habitant.
@@ -2032,6 +2168,16 @@ addEventListener('visibilitychange', () => {
 const boiteFps = adresse.has('fps') ? document.body.appendChild(Object.assign(document.createElement('p'), { className: 'compteur-fps' })) : null;
 let images = 0;
 let debutFps = performance.now();
+function compterLesImages(): void {
+  if (!boiteFps) return;
+  images++;
+  const ecoule = performance.now() - debutFps;
+  if (ecoule <= 1000) return;
+  boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles · résolution ${resolution.toFixed(2)}`;
+  document.body.dataset.ips = String((images * 1000) / ecoule);
+  images = 0;
+  debutFps = performance.now();
+}
 
 const horloge = new THREE.Timer();
 /** Les petits « ! » des quêtes : branchés une fois la ville prête (voir animerMarques). */
@@ -2039,8 +2185,10 @@ let animerLesMarques: ((t: number, maintenant: number) => void) | null = null;
 /** Les écrans qui couvrent la ville (exercices, stands, carte, Gazette, espace parent, manèges…) :
  *  derrière eux, la ville ne bouge pas, donc on ne la redessine pas (la tablette chauffe moins, et
  *  le stylet répond mieux). L'image d'avant reste affichée. */
-const ECRANS_PAR_DESSUS = '.exercice-fond, .carte-fond, .gazette-fond, .parent-fond, .photo-fond, .vitrine-fond, .pause-fond, .stand-ville:not([hidden])';
+const ECRANS_PAR_DESSUS = '.exercice-fond, .detente-fond, .carte-fond, .gazette-fond, .parent-fond, .photo-fond, .vitrine-fond, .pause-fond, .stand-ville:not([hidden])';
 let ecranParDessus = false;
+/** Le manège ouvert, qui dessine à la place de la ville. */
+let auManege: ((dt: number, t: number) => void) | null = null;
 let villePrete = false;
 let imagesDepuisVerification = 0;
 let imageNumero = 0;
@@ -2063,6 +2211,13 @@ renderer.setAnimationLoop((maintenant) => {
   }
   // Pendant le chargement, l'écran d'attente cache la ville : inutile de la dessiner.
   if (!villePrete) return;
+  if (auManege) {
+    // Un manège de la fête prend tout l'écran (voir detente/jeux.ts) : la ville attend derrière.
+    ajusterResolution(performance.now());
+    auManege(dt, t);
+    compterLesImages();
+    return;
+  }
   if (ecranParDessus) {
     sonDeLEndroit(performance.now());
     // La mesure de la fluidité reprendra au retour dans la ville.
@@ -2080,8 +2235,9 @@ renderer.setAnimationLoop((maintenant) => {
   }
   bruitDesPas();
   suivreOurson(dt);
-  tournerLesGens(dt);
-  for (const m of melangeurs) m.update(dt);
+  tortue.animer(dt);
+  animerLesGens(dt, performance.now());
+  feter(performance.now());
   monde.animer(t);
   animerHerbe(t);
   animerRoue(dt);
@@ -2122,16 +2278,7 @@ renderer.setAnimationLoop((maintenant) => {
   lampes.suivre(heros.racine.position.x, heros.racine.position.z, dt);
   if (Math.floor(t * 3) !== Math.floor((t - dt) * 3)) verifierLeSac();
   animerLesMarques?.(t, performance.now());
-  if (boiteFps) {
-    images++;
-    const ecoule = performance.now() - debutFps;
-    if (ecoule > 1000) {
-      boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles · résolution ${resolution.toFixed(2)}`;
-      document.body.dataset.ips = String((images * 1000) / ecoule);
-      images = 0;
-      debutFps = performance.now();
-    }
-  }
+  compterLesImages();
 });
 
 await peupler();
@@ -2154,6 +2301,8 @@ addEventListener(
   },
   { capture: true },
 );
+// Le même geste ferme le menu ouvert (le sac, la carte, la séance du jour…).
+addEventListener('popstate', () => void fermerLeMenuDuDessus());
 
 // --- La maison : on y entre par la porte, en fondu ; on ressort par le paillasson ---------------
 /** La porte de la maison, côté ville. */
@@ -2212,6 +2361,12 @@ async function poserInterieur(): Promise<void> {
   const piece = construirePiece();
   ville.add(piece.piece);
   cadres = piece.cadres;
+  // La photo de Rose et de sa tortue, au mur de gauche, une fois le trésor trouvé.
+  const rose = cadrePhoto(1.24, 0.93);
+  rose.objet.position.set(PHOTO_ROSE.x, 1.55, PHOTO_ROSE.z);
+  rose.objet.rotation.y = Math.PI / 2;
+  ville.add(rose.objet);
+  tortue.photoDeRose(rose);
   for (const id of ['enfant', 'famille'] as const) void lirePhoto(id).then((b) => mettreDansLeCadre(id, b));
   const meubles: Array<{ id: string; longueur: number; x: number; z: number; cap: number; r: number }> = [
     { id: 'interieur-lit', longueur: 2.3, x: -2.9, z: -1.7, cap: 0, r: 1.1 },
@@ -2449,8 +2604,10 @@ function portraitDuHeros(): string | null {
   const cote = Math.min(toile.width, toile.height) * 0.62;
   const sortie = Object.assign(document.createElement('canvas'), { width: 160, height: 160 });
   const g = sortie.getContext('2d');
+  g?.drawImage(toile, (toile.width - cote) / 2, (toile.height - cote) / 2, cote, cote, 0, 0, 160, 160);
+  // On remet la ville à l'écran : derrière la carte, elle ne se redessine pas, et le magenta restait.
+  renderer.render(scene, camera);
   if (!g) return null;
-  g.drawImage(toile, (toile.width - cote) / 2, (toile.height - cote) / 2, cote, cote, 0, 0, 160, 160);
   const image = g.getImageData(0, 0, 160, 160);
   const px = image.data;
   for (let i = 0; i < px.length; i += 4) {
@@ -2465,24 +2622,41 @@ function portraitDuHeros(): string | null {
   return sortie.toDataURL('image/png');
 }
 const boutonCarte = document.body.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'bouton-carte', ariaLabel: 'Carte' }));
-boutonCarte.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Carte</span>';
+boutonCarte.innerHTML = `<img src="${import.meta.env.BASE_URL}icones/plan.svg" alt="" width="34" height="34" /><span>Carte</span>`;
 boutonCarte.addEventListener('click', () => {
   if (occupe || enDialogue) return;
   bruitage.touche();
   void ouvrirLaCarte();
 });
+const boutonSons = document.body.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'bouton-sons', ariaLabel: menusT.sons.titre }));
+boutonSons.innerHTML = `<img src="${import.meta.env.BASE_URL}icones/son.svg" alt="" width="34" height="34" />`;
+boutonSons.addEventListener('click', () => {
+  if (occupe || enDialogue) return;
+  bruitage.touche();
+  occuper(true);
+  void menuSons().then(() => occuper(false));
+});
+/** « Séance du jour », en haut de l'écran : ce qui reste à faire ; « Voir » le montre sur la carte. */
+async function ouvrirLaSeance(): Promise<void> {
+  if (occupe || enDialogue) return;
+  occuper(true);
+  const viser = await menuSeance(etapesDeLaSeance(), quetesPourLaCarte());
+  occuper(false);
+  if (viser) await ouvrirLaCarte(false, viser);
+}
 /** Toutes les quêtes à montrer sur la carte : les longues (celles de la semaine, le chantier) et
  *  celles du jour (demandes des habitants, courrier, pêche, mûres, potager, révision, stands). */
+const PICTO_LONGUES: Partial<Record<string, Picto>> = { attraction: 'fete', mots: 'crayon', annonces: 'parler' };
 function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   const Q = carteT.quetes;
   const jour = aujourdhuiVille();
   const liste: QueteCarte[] = quetesDuJour()
     .filter((q) => !q.faite)
-    .map((q) => ({ ...(q.lieu === 'fete' ? FORAIN_ROUE : LIEUX.tableau), titre: q.titre, texte: q.phrases.join(' '), longue: true, hauteur: q.lieu === 'fete' ? 2.7 : 3.2 }));
+    .map((q): QueteCarte => ({ ...(q.lieu === 'fete' ? FORAIN_ROUE : LIEUX.tableau), titre: q.titre, texte: q.phrases.join(' '), longue: true, picto: PICTO_LONGUES[q.id] ?? 'etoile', hauteur: q.lieu === 'fete' ? 2.7 : 3.2 }));
   const lieuChantier = etat.projets.enCours ? LIEUX_PROJETS[etat.projets.enCours] : undefined;
-  if (lieuChantier && !etat.projets.termine) liste.push({ ...lieuChantier, ...Q.chantier, longue: true, hauteur: 5 });
-  const duJour = (lieu: { x: number; z: number }, q: { titre: string; texte: string }, hauteur = 2.6): void => {
-    liste.push({ x: lieu.x, z: lieu.z, titre: q.titre, texte: q.texte, longue: false, hauteur });
+  if (lieuChantier && !etat.projets.termine) liste.push({ ...lieuChantier, ...Q.chantier, longue: true, picto: 'marteau', hauteur: 5 });
+  const duJour = (lieu: { x: number; z: number }, q: { titre: string; texte: string }, picto: Picto, hauteur = 2.6): void => {
+    liste.push({ x: lieu.x, z: lieu.z, titre: q.titre, texte: q.texte, longue: false, picto, hauteur });
   };
   const habitants: Array<{ id: string; nom: string; lieu: { x: number; z: number }; elle: boolean }> = [
     { id: 'epiciere', nom: 'L’épicière', lieu: EPICIERE, elle: true },
@@ -2492,21 +2666,22 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   for (const h of habitants) {
     if (!aUneQuete(h.id)) continue;
     const q = h.elle ? Q.demandeF : Q.demande;
-    duJour(h.lieu, { titre: q.titre, texte: q.texte.replace('{nom}', h.nom) });
+    duJour(h.lieu, { titre: q.titre, texte: q.texte.replace('{nom}', h.nom) }, 'coeur');
   }
-  if (peutTrier(etat.poste, jour)) duJour(POSTIERE, Q.courrier);
-  if (peutPecher(etat.riviere, jour)) duJour(LIEUX.ponton, Q.peche, 1.6);
-  if (buissonsCharges(etat.riviere, jour).length) duJour(BUISSONS_MURES[0] ?? LIEUX.ponton, Q.mures, 1.8);
-  if (etat.parcelles.some((p) => p.graine && !p.arrosages.includes(jour))) duJour(LIEUX.potager, Q.potager, 1.6);
-  if (vergerAttend(etat, jour)) duJour(LIEUX.verger, Q.verger, 1.6);
+  if (peutTrier(etat.poste, jour)) duJour(POSTIERE, Q.courrier, 'trier');
+  if (peutPecher(etat.riviere, jour)) duJour(LIEUX.ponton, Q.peche, 'pecher', 1.6);
+  if (buissonsCharges(etat.riviere, jour).length) duJour(BUISSONS_MURES[0] ?? LIEUX.ponton, Q.mures, 'cueillir', 1.8);
+  if (etat.parcelles.some((p) => p.graine && !p.arrosages.includes(jour))) duJour(LIEUX.potager, Q.potager, 'planter', 1.6);
+  if (vergerAttend(etat, jour)) duJour(LIEUX.verger, Q.verger, 'arbre', 1.6);
   const q = etat.dictee.quotidien;
-  if (etat.dictee.mots.length && (!(q.jour === jour && q.fini) || concoursAFaire(etat.dictee, jour))) duJour(LIEUX.tableau, Q.revision, 3.2);
+  if (etat.dictee.mots.length && (!(q.jour === jour && q.fini) || concoursAFaire(etat.dictee, jour))) duJour(LIEUX.tableau, Q.revision, 'crayon', 3.2);
   // Sur la carte, un seul repère pour la fête ; dans la ville, un au-dessus de chaque forain à aider.
   if (!toutFini()) {
-    if (pourLaCarte) duJour(LIEUX.fete, Q.stands);
-    else for (const id of Object.keys(FETE.stands) as IdStand[]) if (!standFini(id)) duJour(devantLeStand(FETE.stands[id]), Q.stands);
+    if (pourLaCarte) duJour(LIEUX.fete, Q.stands, 'jouer');
+    else for (const id of Object.keys(FETE.stands) as IdStand[]) if (!standFini(id)) duJour(devantLeStand(FETE.stands[id]), Q.stands, 'jouer');
   }
-  if (quai?.ouvert()) duJour(FETE.quai.embarquer, quaiT.carte, 3.1);
+  if (quai?.ouvert()) duJour(FETE.quai.embarquer, quaiT.carte, 'naviguer', 3.1);
+  liste.push(...tortue.quetes(pourLaCarte).map((x): QueteCarte => ({ ...x, picto: 'tortue' })));
   return liste;
 }
 
@@ -2574,8 +2749,8 @@ function preparerLePlan(lieux = lieuxDeLaCarte(etat.projets.construits.includes(
 }
 
 /** Ouvre la carte, avec un repère sur chaque quête de la semaine pas encore finie ; deLoin : sur
- *  toute la ville (depuis la Gazette). */
-function ouvrirLaCarte(deLoin = false): Promise<void> {
+ *  toute la ville (depuis la Gazette) ; viser : sur cette quête (depuis la séance du jour). */
+function ouvrirLaCarte(deLoin = false, viser?: QueteCarte): Promise<void> {
   const avant = commandes.actives;
   commandes.actives = false;
   const p = dansLaMaison ? LIEUX.maison : heros.racine.position;
@@ -2583,15 +2758,25 @@ function ouvrirLaCarte(deLoin = false): Promise<void> {
   // Le personnage en miniature (il peut avoir changé de tenue) ; dans la maison, il n'y en a pas
   // de photo à faire hors de la ville : on garde la dernière.
   if (!dansLaMaison || !portrait) portrait = portraitDuHeros();
+  montrerLePortrait();
   const plan = planDeLaVille ?? preparerLePlan(lieux);
-  return ouvrirCarte(plan, lieux, { x: p.x, z: p.z, portrait }, quetesPourLaCarte(), { deLoin }).then(() => {
+  return ouvrirCarte(plan, lieux, { x: p.x, z: p.z, portrait }, quetesPourLaCarte(), { deLoin, viser }).then(() => {
     commandes.actives = avant;
   });
 }
 
 // Le prénom du personnage : demandé à la première arrivée, affiché en haut de l'écran ; il se
 // change dans la maison.
-const pastillePrenom = Object.assign(document.createElement('p'), { className: 'hud-prenom', textContent: etat.prenom });
+const pastillePrenom = Object.assign(document.createElement('p'), { className: 'hud-prenom' });
+const visage = Object.assign(document.createElement('span'), { className: 'hud-visage', hidden: true });
+const prenomAffiche = Object.assign(document.createElement('span'), { className: 'hud-prenom-mot', textContent: etat.prenom });
+pastillePrenom.append(visage, prenomAffiche);
+/** Le visage du personnage à côté de son prénom, avec la tenue qu'il porte. */
+function montrerLePortrait(): void {
+  if (!portrait) return;
+  visage.style.backgroundImage = `url(${portrait})`;
+  visage.hidden = false;
+}
 (document.querySelector('.hud-ville') ?? document.body).prepend(pastillePrenom);
 async function choisirPrenom(): Promise<void> {
   const avant = commandes.actives;
@@ -2601,7 +2786,7 @@ async function choisirPrenom(): Promise<void> {
   if (!prenom) return;
   etat.prenom = prenom;
   retenirPrenomEcrit(prenom);
-  pastillePrenom.textContent = prenom;
+  prenomAffiche.textContent = prenom;
   void sauverEtat(etat);
 }
 /** Prépare tout ce qui servira en promenade : ce qui se cache derrière un bâtiment, ce qui n'est pas
@@ -2628,6 +2813,8 @@ function preparerLaPromenade(): void {
   transparence.toutPreparer(() => renderer.render(scene, deHaut));
   if (qualite === 'haute') etendre(OMBRE);
 }
+// Tout est posé : une ombre douce au pied de chaque chose.
+if (qualite === 'haute') ville.add(creerOmbresDouces(obstacles, HIVER));
 // La photo de la carte, pendant le chargement (voir preparerLePlan). Elle dessine toute la ville :
 // les shaders et les textures sont prêts pour la première image.
 eclairerLeMoment(true);
@@ -2636,6 +2823,11 @@ soleilSur(heros.racine.position.x, heros.racine.position.z);
 renderer.shadowMap.needsUpdate = true;
 preparerLePlan();
 preparerLaPromenade();
+refaireLePortrait = () => {
+  portrait = portraitDuHeros() ?? portrait;
+  montrerLePortrait();
+};
+refaireLePortrait();
 soleilSur(heros.racine.position.x, heros.racine.position.z);
 renderer.shadowMap.needsUpdate = true;
 villePrete = true;
@@ -2677,15 +2869,21 @@ if (adresse.has('essai')) {
         vueFixe = v.length === 6 ? (v as [number, number, number, number, number, number]) : null;
       },
       grandDefi: essaiGrandDefi,
+      /** Les lieux où l'on peut agir : un menu s'ouvre d'un coup, sans y marcher (captures). */
+      points,
       tour: () => void faireUnTour(),
       prenom: () => void choisirPrenom(),
       gazette: () => void ouvrirLaGazette(),
       liste: () => dictee.ouvrirLaListe(),
       stand: (id: IdStand) => ouvrirStand(id),
+      manege: (id: IdManege, niveau?: number) => void tourDeManege(id, niveau),
       /** L'état de la ville (celui de l'essai, jamais enregistré avec la vraie partie). */
       etat,
       /** Le moteur et la scène, pour mesurer la fluidité et la mémoire. */
       moteur: { renderer, scene, camera },
+      /** Le trésor de Rose : va à cette étape (6 : la petite tortue est adoptée), puis « S'occuper ». */
+      tortue: (etape: number, coeurs?: number) => tortue.aller(etape, coeurs),
+      soins: () => tortue.soins(),
       donner: (produit: string, n: number) => {
         etat.panier = { ...etat.panier, [produit]: (etat.panier[produit] ?? 0) + n };
       },

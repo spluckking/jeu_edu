@@ -18,6 +18,7 @@ import { aider } from './projets.ts';
 import { bouton, carte, creer, icone, majuscule, piece, remplir, texteALire } from './interface.ts';
 import type { EtatVille } from './etat.ts';
 import { brouillonDisponible } from './brouillon.ts';
+import { pastilleEtape, type EtapeSeance } from './menus-ville.ts';
 import { boutonGardien, texteCodeDuJour } from './gardien.ts';
 import { devoirsFinis, type AvanceeDevoirs } from './depot.ts';
 
@@ -35,6 +36,8 @@ export interface ContexteDemandes {
   envoiPossible?(): boolean;
   /** Envoie le travail du jour et dit s'il est parti (20 s d'attente au plus). */
   envoyer?(): Promise<boolean>;
+  /** L'enfant a touché la séance du jour, en haut de l'écran. */
+  ouvrirSeance(): void;
 }
 
 /** Une demande d'habitant : celles du jeu, celles du rêve (validées), la tâche de la grande quête. */
@@ -122,7 +125,23 @@ function remarques(v: { manque: Ligne[]; trop: Ligne[]; inutiles: string[] }, be
 let ctx: ContexteDemandes | null = null;
 let pastille: HTMLElement | null = null;
 
-/** La séance du jour, en haut de l'écran : les mots, puis les demandes. */
+/** Les étapes de la séance du jour : les devoirs envoyés aujourd'hui (seulement ce jour-là), les
+ *  mots, puis les demandes. */
+export function etapesDeLaSeance(): EtapeSeance[] {
+  if (!ctx) return [];
+  const jour = aujourdhui();
+  const e = ctx.etat();
+  const d = duJour(e.demandes, jour);
+  const faites = d.ids.filter((id) => d.faites.includes(id)).length;
+  const dev = devoirs();
+  return [
+    ...(dev.total ? [{ nom: T.seanceDevoirs, picto: 'lire' as const, fait: devoirsFinis(dev), compte: `${dev.faits}/${dev.total}` }] : []),
+    { nom: T.seanceMots, picto: 'crayon', fait: motsFaits(e, jour), compte: '' },
+    { nom: T.seanceDemandes, picto: 'coeur', fait: faites === d.ids.length, compte: `${faites}/${d.ids.length}` },
+  ];
+}
+
+/** La séance du jour, en haut de l'écran ; la toucher ouvre son menu. */
 export function majSeance(): void {
   if (!ctx) return;
   const jour = aujourdhui();
@@ -133,15 +152,14 @@ export function majSeance(): void {
   }
   const d = duJour(e.demandes, jour);
   const mots = motsFaits(e, jour);
-  const faites = d.ids.filter((id) => d.faites.includes(id)).length;
   const dev = devoirs();
-  pastille.replaceChildren(
-    creer('span', 'seance-titre', T.seance),
-    // Les devoirs envoyés aujourd'hui d'abord (seulement ce jour-là).
-    ...(dev.total ? [creer('span', `seance-etape${devoirsFinis(dev) ? ' faite' : ''}`, `${T.seanceDevoirs} ${dev.faits}/${dev.total}`)] : []),
-    creer('span', `seance-etape${mots ? ' faite' : ''}`, `${T.seanceMots} ${mots ? '✓' : ''}`),
-    creer('span', `seance-etape${faites === d.ids.length ? ' faite' : ''}`, `${T.seanceDemandes} ${faites}/${d.ids.length}`),
-  );
+  const ouvrirLaSeance = bouton('seance-bouton', '');
+  ouvrirLaSeance.append(creer('span', 'seance-titre', T.seance), ...etapesDeLaSeance().map(pastilleEtape));
+  ouvrirLaSeance.addEventListener('click', () => {
+    bruitage.touche();
+    ctx?.ouvrirSeance();
+  });
+  pastille.replaceChildren(ouvrirLaSeance);
   // Séance finie et appli gardienne réglée : de quoi ouvrir ses applis, jusqu'au soir.
   if (devoirsFinis(dev) && seanceFinie(mots, d)) {
     const p = pastille;

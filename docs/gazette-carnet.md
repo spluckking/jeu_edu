@@ -44,6 +44,11 @@ sauvegarde de la ville).
   un autre).
 - **Le pépiniériste** : vend les jeunes arbres du verger, près de la grande route.
 - **Le boulanger** : arrive quand la boulangerie est construite (grand projet).
+- **Rose** : elle habitait la maison de l'enfant, il y a très longtemps. Partie vivre de l'autre côté de
+  la mer, elle a laissé une lettre, des énigmes et sa tortue. On ne la rencontre pas.
+- **La vieille tortue** : celle de Rose. Elle vit près du moulin et dort tout l'hiver dans la paille.
+- **La petite tortue** : l'enfant choisit son nom et s'occupe d'elle, dans l'enclos de sa maison.
+  Ne pas en parler dans la Gazette avant que l'enfant l'ait trouvée.
 
 ## Ce qui s'est passé
 

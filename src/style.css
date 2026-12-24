@@ -7,9 +7,9 @@
   --papier: #fff8ee;
   --papier-voile: rgba(255, 248, 238, 0.95);
   --rouge: #f27a8e;
-  --rouge-fonce: #d65c72;
+  --rouge-fonce: #cf5169;
   /* Sous le texte blanc des boutons : assez foncé pour se lire (contraste 3,7:1, gros texte gras). */
-  --rouge-bouton: #d65c72;
+  --rouge-bouton: #cf5169;
   --rouge-bouton-ombre: #a9405a;
   --jaune: #ffc94a;
   --bleu: #6aa8ef;
@@ -19,6 +19,16 @@
   --vert-fonce: #3a7d1c;
   --orange-pale: #fff0d6;
   --ombre: 0 10px 28px rgba(58, 47, 74, 0.22), 0 2px 6px rgba(58, 47, 74, 0.12);
+  /* Le relief « jouet en bois peint » : un liseré clair, un bord caramel, une tranche en dessous. */
+  --bord: #e6cd9f;
+  --tranche: #cfa971;
+  --papier-peint: linear-gradient(180deg, #fffdf8 0%, #fff6e7 100%);
+  --relief: 0 0 0 3px #fffdf8, 0 0 0 6px var(--bord), 0 7px 0 6px var(--tranche), 0 24px 46px rgba(52, 34, 18, 0.36);
+  --relief-petit: inset 0 2px 0 #fff, 0 0 0 2px var(--bord), 0 4px 0 2px var(--tranche), 0 9px 16px rgba(52, 34, 18, 0.2);
+  /* Une tuile à toucher : blanche, avec sa tranche ; et enfoncée. */
+  --tuile: inset 0 0 0 2px #f0e0c2, 0 5px 0 #dfc69b, 0 9px 14px rgba(52, 34, 18, 0.12);
+  --tuile-enfoncee: inset 0 0 0 2px #f0e0c2, 0 1px 0 #dfc69b;
+  --bandeau: linear-gradient(180deg, #ffe08c 0%, #ffcd55 100%);
   --rebond: cubic-bezier(0.34, 1.56, 0.64, 1);
   --police: 'Andika', system-ui, sans-serif;
 }
@@ -82,28 +92,54 @@ svg {
 .bouton-principal,
 .bouton-secondaire {
   min-height: 64px;
-  padding: 12px 28px;
-  border-radius: 22px;
+  padding: 10px 30px 12px;
+  border-radius: 24px;
   font-size: 1.5rem;
   font-weight: 700;
-  transition: transform 0.15s var(--rebond), box-shadow 0.15s;
+  transition: transform 0.12s var(--rebond), box-shadow 0.12s, filter 0.12s;
 }
 
+/* Le haut plus clair, comme un bonbon ; sous le texte, le rouge reste assez foncé pour se lire. */
 .bouton-principal {
-  background: var(--rouge-bouton);
+  background: linear-gradient(180deg, #e0657c 0%, #cf5169 46%, #c2455e 100%);
   color: white;
-  box-shadow: 0 6px 0 var(--rouge-bouton-ombre), var(--ombre);
+  text-shadow: 0 2px 0 rgba(120, 28, 52, 0.38);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.38), inset 0 0 0 2px rgba(122, 30, 54, 0.22), 0 6px 0 #a03752, 0 13px 20px rgba(110, 32, 52, 0.28);
 }
 
 .bouton-secondaire {
-  background: white;
-  box-shadow: 0 5px 0 #e3dccd, var(--ombre);
+  background: linear-gradient(180deg, #ffffff 0%, #fff5e3 100%);
+  box-shadow: inset 0 0 0 2px #ecd9b6, 0 6px 0 #d9bd8e, 0 12px 18px rgba(52, 34, 18, 0.16);
 }
 
 .bouton-principal:active,
 .bouton-secondaire:active {
-  transform: translateY(4px) scale(0.97);
-  box-shadow: 0 2px 0 var(--rouge-fonce);
+  transform: translateY(5px);
+}
+
+.bouton-principal:active {
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 2px rgba(122, 30, 54, 0.22), 0 1px 0 #a03752;
+}
+
+.bouton-secondaire:active {
+  box-shadow: inset 0 0 0 2px #ecd9b6, 0 1px 0 #d9bd8e;
+}
+
+/* Pas encore possible : le bouton est à plat et pâle, sans relief à enfoncer. */
+.bouton-principal:disabled,
+.bouton-secondaire:disabled {
+  transform: none;
+  box-shadow: inset 0 0 0 2px rgba(120, 90, 50, 0.12);
+  filter: saturate(0.35);
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Un pictogramme à côté d'un mot. */
+.picto {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
 }
 
 .bouton-rond {
@@ -112,9 +148,9 @@ svg {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: var(--papier-voile);
+  background: var(--papier-peint);
   font-size: 30px;
-  box-shadow: var(--ombre);
+  box-shadow: var(--relief-petit);
   transition: transform 0.15s var(--rebond);
 }
 
@@ -183,8 +219,8 @@ svg {
   width: min(460px, 44vw);
   padding: 18px 20px 20px;
   border-radius: 32px;
-  background: var(--papier-voile);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   animation: glisse 0.5s var(--rebond);
 }
 
@@ -210,10 +246,15 @@ svg {
   min-height: 56px;
   padding: 8px 18px 8px 12px;
   border-radius: 20px;
-  background: white;
+  background: linear-gradient(180deg, #ffffff 0%, #fff5e3 100%);
   font-size: 1.2rem;
   font-weight: 700;
-  box-shadow: 0 4px 0 #e3dccd;
+  box-shadow: inset 0 0 0 2px #ecd9b6, 0 5px 0 #d9bd8e;
+}
+
+.bouton-retour:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 0 0 2px #ecd9b6, 0 1px 0 #d9bd8e;
 }
 
 .bouton-retour svg {
@@ -403,7 +444,7 @@ svg {
   padding: 0;
   border-radius: 14px;
   font-size: 1.6rem;
-  box-shadow: 0 4px 0 #e3dccd;
+  box-shadow: var(--tuile);
 }
 
 .clavier.lettres button.accent {
@@ -465,22 +506,22 @@ svg {
 .clavier button {
   min-height: 56px;
   border-radius: 20px;
-  background: white;
+  background: linear-gradient(180deg, #ffffff 0%, #fff7ea 100%);
   font-size: 2rem;
   font-weight: 700;
-  box-shadow: 0 5px 0 #e3dccd;
+  box-shadow: var(--tuile);
   transition: transform 0.12s var(--rebond), box-shadow 0.12s;
 }
 
 .clavier button:active {
   transform: translateY(4px);
-  box-shadow: 0 1px 0 #e3dccd;
+  box-shadow: var(--tuile-enfoncee);
 }
 
 .clavier .valider {
-  background: var(--vert);
+  background: linear-gradient(180deg, #76b843 0%, #4f9524 100%);
   color: white;
-  box-shadow: 0 5px 0 #4ea832;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), 0 5px 0 #3b7418, 0 9px 14px rgba(52, 34, 18, 0.12);
 }
 
 .clavier .valider:disabled {
@@ -641,9 +682,9 @@ svg {
   width: min(820px, calc(100% - 40px));
   max-height: calc(100% - 40px);
   padding: 28px 32px;
-  border-radius: 36px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  border-radius: 32px;
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   text-align: center;
   animation: apparaitre 0.4s var(--rebond);
 }
@@ -668,7 +709,7 @@ svg {
   background: white;
   font-size: 1.15rem;
   font-weight: 700;
-  box-shadow: 0 5px 0 #e3dccd;
+  box-shadow: var(--tuile);
 }
 
 .lot.porte {
@@ -919,10 +960,10 @@ svg {
   width: 150px;
   height: 150px;
   margin: -75px 0 0 -75px;
-  border: 4px solid rgba(255, 255, 255, 0.85);
+  border: 5px solid rgba(255, 253, 248, 0.92);
   border-radius: 50%;
-  background: rgba(255, 250, 240, 0.4);
-  box-shadow: 0 6px 18px rgba(58, 47, 74, 0.2);
+  background: radial-gradient(circle, rgba(255, 250, 240, 0.18) 45%, rgba(255, 250, 240, 0.5) 100%);
+  box-shadow: 0 0 0 2px rgba(207, 169, 113, 0.75), 0 8px 20px rgba(52, 34, 18, 0.24);
   pointer-events: none;
 }
 
@@ -934,74 +975,131 @@ svg {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 66px;
-  height: 66px;
+  width: 70px;
+  height: 70px;
   border-radius: 50%;
-  background: var(--papier);
-  box-shadow: 0 5px 0 #ead9c2;
+  background: radial-gradient(circle at 38% 28%, #ffffff 0 12%, #fff6e4 45%, #f3dfb8 100%);
+  box-shadow: 0 0 0 2px var(--bord), 0 6px 0 1px var(--tranche), 0 12px 16px rgba(52, 34, 18, 0.24);
   transform: translate(-50%, -50%);
 }
 
 .interagir {
   position: fixed;
-  right: calc(28px + env(safe-area-inset-right));
-  bottom: calc(40px + env(safe-area-inset-bottom));
+  right: calc(24px + env(safe-area-inset-right));
+  bottom: calc(36px + env(safe-area-inset-bottom));
   z-index: 2;
-  display: flex;
-  flex-direction: column;
+  /* Le pictogramme à gauche, sur deux lignes : le verbe, puis ce que c'est. */
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: center;
-  min-width: 170px;
-  padding: 14px 26px;
-  border-radius: 32px;
-  background: var(--rouge-bouton);
+  justify-content: center;
+  column-gap: 14px;
+  min-width: 190px;
+  max-width: min(420px, 56vw);
+  min-height: 92px;
+  padding: 12px 28px 14px 14px;
+  border-radius: 34px;
+  background: linear-gradient(180deg, #e0657c 0%, #cf5169 46%, #c2455e 100%);
   color: white;
-  box-shadow: 0 7px 0 var(--rouge-fonce), var(--ombre);
+  text-align: left;
+  text-shadow: 0 2px 0 rgba(120, 28, 52, 0.38);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.38), 0 0 0 4px #fffdf8, 0 8px 0 4px #a03752, 0 20px 26px rgba(80, 24, 40, 0.34);
   animation: apparaitre 0.35s var(--rebond);
 }
 
 .interagir:active {
-  transform: translateY(4px);
+  transform: translateY(6px);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.28), 0 0 0 4px #fffdf8, 0 2px 0 4px #a03752;
+}
+
+.interagir-picto {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.interagir-picto .picto {
+  width: 38px;
+  height: 38px;
 }
 
 .interagir-mot {
   font-size: 1.8rem;
   font-weight: 700;
+  line-height: 1.15;
+}
+
+.interagir-mot:has(+ .interagir-texte:empty) {
+  grid-row: 1 / span 2;
 }
 
 .interagir-texte {
-  font-size: 1.05rem;
-  opacity: 0.95;
+  font-size: 1.1rem;
+  line-height: 1.2;
 }
 
 /* --- Stands de détente ----------------------------------------------------------------- */
+
+/* Un manège en 3D prend tout l'écran : ici, seulement ses textes et son bouton, par-dessus. */
+.detente-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  touch-action: none;
+}
+
+/* Le temps de monter le décor : un voile clair, qui s'efface quand tout est prêt. */
+.detente-fond::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#bfe4ff, #e9f6ff 62%, #fff8ea);
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+
+.detente-fond.pret::before {
+  opacity: 0;
+}
 
 .detente {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: min(1100px, calc(100% - 32px));
-  height: calc(100% - 32px);
-  padding: 18px 24px;
-  border-radius: 32px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  gap: 4px;
+  max-width: min(760px, 100%);
+  padding: 10px 26px 12px;
+  border-radius: 26px;
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   text-align: center;
+  pointer-events: none;
 }
 
-.detente-scene {
-  position: relative;
-  flex: 1;
-  width: 100%;
-  min-height: 0;
+.detente .lecture-titre,
+.detente .lecture-texte {
+  margin: 0;
+  font-size: 1.25rem;
 }
 
-.detente-toile {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 22px;
-  touch-action: none;
+.detente .lecture-titre {
+  font-size: 1.6rem;
+}
+
+/* Les commandes de la ville se cachent pendant ce temps. */
+.au-manege > :is(.zone-joystick, .zone-regard, .courir, .interagir, .choix-parler, .hud-ville, .bouton-parent-ville, .bouton-carte, .bouton-sons) {
+  visibility: hidden;
 }
 
 /* Le prochain cadeau du manège : une phrase et une barre qui se remplit. */
@@ -1038,7 +1136,7 @@ svg {
 
 .detente-cadeau {
   position: absolute;
-  top: 18px;
+  top: 24%;
   left: 50%;
   translate: -50% 0;
   padding: 14px 26px;
@@ -1496,9 +1594,9 @@ svg {
   width: min(720px, calc(100% - 48px));
   max-height: calc(100% - 18vh);
   padding: 30px 36px;
-  border-radius: 36px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  border-radius: 32px;
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   text-align: center;
   transform: translate(-50%, -50%);
   animation: carte 0.5s var(--rebond);
@@ -1552,7 +1650,7 @@ svg {
   background: white;
   font-size: 1.7rem;
   font-weight: 700;
-  box-shadow: 0 5px 0 #e3dccd;
+  box-shadow: var(--tuile);
   transition: transform 0.15s var(--rebond), background 0.2s;
 }
 
@@ -1649,7 +1747,8 @@ svg {
 
 /* Tablette en portrait : le panneau passe en bas. */
 @media (orientation: portrait) {
-  .stand {
+  .stand,
+  .stand.large {
     top: auto;
     left: calc(16px + env(safe-area-inset-left));
     width: auto;
