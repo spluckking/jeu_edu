@@ -13,7 +13,7 @@ import type { PointInteret } from './dictee-ville.ts';
 import { aUneQuete, nomDe, parlerA } from './demandes-ville.ts';
 import { enMots, type Ligne } from './demandes.ts';
 import type { EtatVille } from './etat.ts';
-import { bouton, carte, creer, icone, majuscule, piece, remplir, texteALire } from './interface.ts';
+import { bouton, carte, creer, icone, majuscule, ouvrirMenu, piece, remplir, texteALire } from './interface.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { CASES, casesPrises } from './sac.ts';
 import { voirSac } from './sac-vue.ts';
@@ -68,10 +68,10 @@ function installerHud(c: ContexteEpicerie): void {
   majHud(c);
 }
 
-function ouvrir(c: ContexteEpicerie): HTMLElement {
+function ouvrir(c: ContexteEpicerie, calculs = true): HTMLElement {
   c.occupe(true);
-  // Des calculs (payer, rendre, compter) : le brouillon est là.
-  brouillonDisponible(true);
+  // Des calculs (payer, rendre, compter) : le brouillon est là. Pas pour regarder son sac.
+  if (calculs) brouillonDisponible(true);
   const f = creer('div', 'exercice-fond');
   document.body.append(f);
   return f;
@@ -84,17 +84,22 @@ function fermer(c: ContexteEpicerie, f: HTMLElement): void {
 }
 
 async function voirPorteMonnaie(c: ContexteEpicerie): Promise<void> {
-  const f = ouvrir(c);
   const e = c.etat();
-  const rangee = creer('div', 'rangee-argent');
-  for (const v of pieces(e.porteMonnaie)) rangee.append(piece(v));
-  await carte(f, T.porteMonnaie, euros(total(e.porteMonnaie)), ['D’accord !'], [rangee]);
-  fermer(c, f);
+  c.occupe(true);
+  await new Promise<void>((ok) =>
+    ouvrirMenu(T.porteMonnaie, 'menu-argent', ok, () => {
+      const rangee = creer('div', 'rangee-argent');
+      for (const v of pieces(e.porteMonnaie)) rangee.append(piece(v));
+      return [creer('p', 'total-argent', euros(total(e.porteMonnaie))), ...(rangee.childElementCount ? [rangee] : [])];
+    }),
+  );
+  c.occupe(false);
+  majHud(c);
 }
 
 /** Le sac à dos (sac-vue.ts) : 8 cases ; on peut y jeter des objets. */
 async function voirPanier(c: ContexteEpicerie): Promise<void> {
-  const f = ouvrir(c);
+  const f = ouvrir(c, false);
   await voirSac(
     f,
     () => c.etat().panier,

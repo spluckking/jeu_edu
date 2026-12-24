@@ -173,12 +173,42 @@ function jouer(id: string, force = 0.9, hauteur = 1): boolean {
   return true;
 }
 
-/** Volumes séparés réglés par le parent (0 à 1). */
+/** Volumes séparés réglés par le parent (0 à 1) ; 0 aussi pour ce que l'enfant a coupé. */
 export const volumes = { bruitages: 1, musique: 1 };
+export type SorteDeSon = keyof typeof volumes;
+const demandes = { bruitages: 1, musique: 1 };
+
+/** Ce que l'enfant coupe lui-même (menu « Les sons ») : une préférence de la tablette, à part de la
+ *  sauvegarde. Les voix n'en font pas partie : il en a besoin pour les exercices. */
+const CLE_COUPES = 'jeu-edu:sons-coupes';
+const coupes = new Set<string>(lireCoupes());
+function lireCoupes(): string[] {
+  try {
+    return (localStorage.getItem(CLE_COUPES) ?? '').split(',').filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+function appliquerVolumes(): void {
+  for (const k of ['bruitages', 'musique'] as const) volumes[k] = coupes.has(k) ? 0 : demandes[k];
+}
 
 export function reglerVolumes(bruitages: number, musique: number): void {
-  volumes.bruitages = Math.max(0, Math.min(1, bruitages));
-  volumes.musique = Math.max(0, Math.min(1, musique));
+  demandes.bruitages = Math.max(0, Math.min(1, bruitages));
+  demandes.musique = Math.max(0, Math.min(1, musique));
+  appliquerVolumes();
+}
+
+export const sonCoupe = (k: SorteDeSon): boolean => coupes.has(k);
+export function couperSon(k: SorteDeSon, oui: boolean): void {
+  if (oui) coupes.add(k);
+  else coupes.delete(k);
+  try {
+    localStorage.setItem(CLE_COUPES, [...coupes].join(','));
+  } catch {
+    // Pas de stockage : le choix vaut pour cette fois.
+  }
+  appliquerVolumes();
 }
 
 /** La sortie son commune (null tant que l'enfant n'a pas touché l'écran). Le muet y coupe tout. */

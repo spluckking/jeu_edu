@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Le haut-parleur du bouton « Les sons ». -->
+  <path d="M8 24h11l15-13v44L19 42H8a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3z" fill="#4f86c9"/>
+  <path d="M8 24h11l15-13v20H5v-4a3 3 0 0 1 3-3z" fill="#74abea"/>
+  <path d="M42 23a13 13 0 0 1 0 19" fill="none" stroke="#f0a02c" stroke-width="5" stroke-linecap="round"/>
+  <path d="M50 14a25 25 0 0 1 0 37" fill="none" stroke="#ffc94a" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -4,7 +4,6 @@
   "titre": "La carte",
   "aide": "Glisse ton doigt sur la carte pour lire le nom des lieux.",
   "ici": "Tu es ici",
-  "legende": "! orange : quête longue. ! bleu : quête du jour. Touche un ! pour lire la quête.",
   "longue": "Quête longue",
   "duJour": "Quête du jour",
   "quetes": {

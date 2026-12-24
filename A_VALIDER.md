@@ -4,11 +4,11 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
 
 **Comment s'en servir**
 
-- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 57**), l'endroit où il s'affiche et la phrase exacte.
+- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 58**), l'endroit où il s'affiche et la phrase exacte.
 - Une fois validé, le point passe tel quel dans `docs/archives/textes-valides.md`, et `"valide"` passe à `true` dans le JSON.
 - Les numéros ne changent jamais : `DECISIONS.md` et le code les citent.
 
-**En attente** : les points 31, 33 et 41 ci-dessous. Leurs textes sont déjà dans le jeu.
+**En attente** : les points 31, 33, 41 et 57 ci-dessous. Les textes des points 31, 33 et 41 sont déjà dans le jeu.
 
 **Anciens points sans validation écrite**, gardés dans l'archive : 9 (noms des cadeaux des manèges) et 11 (noms des lieux de piège, phrases du concours d'écriture). Ces textes sont encore dans le jeu.
 
@@ -27,3 +27,8 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
    - à la fin : « Du premier coup : 2 sur 3. », « Prime du reporter : 2 € ! Tu as très bien lu. », « Demain, trouve tout du premier coup : la prime du reporter t’attend ! », « La prime du reporter se gagne au premier questionnaire du jour. À demain ! ».
 
 41. **Lire avant de répondre, et refaire la journée** (`src/memoire/attention.ts`, `src/ui/attention.ts`, `src/essais/stand-vue.ts`, `src/ville/fete-ville.ts`, `src/ville/gazette-vue.ts`) : demandé par le parent le 6 décembre 2026, principe validé. Une réponse fausse donnée en moins de 1 s + 0,25 s par mot de la question compte « au hasard » ; deux d'affilée, les réponses se cachent le temps de relire (3 s au moins, 0,4 s par mot). Dans les ateliers, une réponse au hasard ne compte pas et ajoute une question (au plus autant que la partie). 5 réponses justes du premier coup d'affilée : 50 centimes. La Gazette ouvre ses questions après un temps de lecture (3 mots par seconde, 2 minutes au plus). Espace parent : « Refaire la journée d'aujourd'hui » (Gazette à relire, exercices de la fête à refaire ; l'argent gagné reste, la prime du reporter ne se regagne pas ; les révisions de mots et de tables, la dictée et les demandes ne changent pas). Textes déjà montrés au parent : « Lis bien la question avant de répondre. », le bonus « Bravo, lecteur attentif ! 5 bonnes réponses du premier coup : tu gagnes 50 centimes. ». **À valider**, les autres : « Tu as répondu trop vite : une question de plus. », « Lis d’abord le journal… », et la confirmation du parent « Refaire la journée ? La Gazette sera à relire et les exercices de la fête à refaire. L’argent gagné reste, et la prime du reporter ne se regagne pas. ».
+
+57. **Les menus « Séance du jour » et « Les sons »** (`content/ville/menus.json`) : interface plus soignée demandée par le parent le 24 décembre 2026, **fait dans le programme**. Les titres et les phrases des quêtes sont ceux de la carte, déjà dans le jeu. **À valider**, les textes nouveaux :
+   - en touchant « Séance du jour », en haut de l'écran : « Voici ce que tu peux faire aujourd’hui. », le bouton « Voir » (il montre l'endroit sur la carte), et quand tout est fini : « Bravo, tu as tout fini pour aujourd’hui ! Tu peux te promener comme tu veux. » ;
+   - en touchant le haut-parleur, à côté de la carte : « Les sons », « La musique », « Les bruits », « Oui », « Non », « Les voix restent toujours là pour t’aider. » ;
+   - la croix qui ferme un menu : « Fermer » (dit seulement par un lecteur d'écran).

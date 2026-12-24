@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import T from '../../content/ville/carte.json';
 import { LIEUX as PIEGES } from '../dictee/pieges.ts';
 import { bruitage } from '../son/bruitages.ts';
+import { picto } from '../ui/pictos.ts';
+import { teteDeMenu } from './interface.ts';
 import { BORDS, BUISSONS_MURES, DECOR, ETANG, LIEUX } from './monde.ts';
 
 export interface LieuCarte {
@@ -227,13 +229,14 @@ export interface QueteCarte {
 /** quetes : les quêtes en cours, chacune marquée d'un repère ; un toucher sur le repère ouvre sa
  *  fiche, qui reste affichée (dans un coin de la carte) jusqu'à ce qu'on la ferme.
  *  ici.portrait : le personnage en miniature (image), posé à sa place.
- *  deLoin : ouvrir sur toute la ville (depuis la Gazette). */
+ *  deLoin : ouvrir sur toute la ville (depuis la Gazette).
+ *  viser : ouvrir sur cette quête, sa fiche déjà là (depuis « Séance du jour »). */
 export function ouvrirCarte(
   plan: Plan,
   lieux: readonly LieuCarte[],
   ici: { x: number; z: number; portrait: string | null },
   quetes: ReadonlyArray<QueteCarte> = [],
-  options: { deLoin?: boolean } = {},
+  options: { deLoin?: boolean; viser?: QueteCarte } = {},
 ): Promise<void> {
   return new Promise((fini) => {
     // pr : pixels de l'image par pixel d'écran. De près (7 pixels d'écran par mètre), on voit le
@@ -242,7 +245,6 @@ export function ouvrirCarte(
     let deLoin = options.deLoin ?? false;
     const fond = Object.assign(document.createElement('div'), { className: 'carte-fond' });
     const boite = Object.assign(document.createElement('div'), { className: 'carte-boite' });
-    const titre = Object.assign(document.createElement('p'), { className: 'carte-titre-ville', textContent: T.titre });
     const aide = Object.assign(document.createElement('p'), { className: 'carte-aide', textContent: T.aide });
     const vue = Object.assign(document.createElement('div'), { className: 'carte-vue' });
     const calque = Object.assign(document.createElement('div'), { className: 'carte-calque' });
@@ -273,7 +275,8 @@ export function ouvrirCarte(
     fiche.hidden = true;
     const ficheTitre = Object.assign(document.createElement('p'), { className: 'carte-fiche-titre' });
     const ficheTexte = Object.assign(document.createElement('p'), { className: 'carte-fiche-texte' });
-    const ficheFermer = Object.assign(document.createElement('button'), { type: 'button', className: 'carte-fiche-fermer', textContent: '×', ariaLabel: 'Fermer' });
+    const ficheFermer = Object.assign(document.createElement('button'), { type: 'button', className: 'carte-fiche-fermer', ariaLabel: 'Fermer' });
+    ficheFermer.append(picto('fermer'));
     const ficheSorte = Object.assign(document.createElement('p'), { className: 'carte-fiche-sorte' });
     fiche.append(ficheFermer, ficheSorte, ficheTitre, ficheTexte);
     const marques = quetes.map((q) => {
@@ -355,20 +358,24 @@ export function ouvrirCarte(
     });
     calque.addEventListener('pointermove', montrer);
 
-    const fermer = Object.assign(document.createElement('button'), { type: 'button', className: 'bouton-principal', textContent: 'Fermer' });
-    fermer.addEventListener('click', () => {
-      bruitage.touche();
+    const tete = teteDeMenu(T.titre, () => {
       fond.remove();
       fini();
     });
     const loin = Object.assign(document.createElement('button'), { type: 'button', className: 'bouton-secondaire', textContent: T.deLoin });
     const actions = Object.assign(document.createElement('div'), { className: 'carte-actions' });
-    actions.append(loin, fermer);
-    const legende = Object.assign(document.createElement('p'), { className: 'carte-aide carte-legende', textContent: T.legende });
-    boite.append(titre, aide, ...(quetes.length ? [legende] : []), vue, actions);
+    // La légende : les deux sortes de quêtes, avec leur repère, à côté du bouton.
+    const legende = Object.assign(document.createElement('p'), { className: 'carte-legende' });
+    for (const [sorte, nom] of [['longue', T.longue], ['du-jour', T.duJour]] as const) {
+      if (!quetes.some((q) => q.longue === (sorte === 'longue'))) continue;
+      legende.append(Object.assign(document.createElement('span'), { className: `carte-legende-signe ${sorte}`, textContent: '!' }), Object.assign(document.createElement('span'), { textContent: nom }));
+    }
+    actions.append(...(quetes.length ? [legende] : []), loin);
+    boite.append(tete, aide, vue, actions);
     fond.append(boite);
     document.body.append(fond);
-    /** Change d'échelle, puis met l'enfant au milieu de la fenêtre. */
+    /** Change d'échelle, puis met l'enfant (ou la quête visée) au milieu de la fenêtre. */
+    let centre: { x: number; z: number } = options.viser ?? ici;
     const echelle = (): void => {
       const r = { width: vue.offsetWidth, height: vue.offsetHeight };
       pr = deLoin ? Math.max(plan.toile.width / r.width, plan.toile.height / r.height) : plan.ppm / ZOOM;
@@ -378,7 +385,7 @@ export function ouvrirCarte(
       Object.assign(calque.style, { width: `${W}px`, height: `${H}px` });
       for (const p of reperes) Object.assign(p.e.style, ou(p.x, p.z));
       bulle.hidden = true;
-      const c = plan.versCarte(ici.x, ici.z);
+      const c = plan.versCarte(centre.x, centre.z);
       calque.style.transition = 'none';
       placer(c.x / pr - r.width / 2, c.y / pr - r.height / 2);
       requestAnimationFrame(() => requestAnimationFrame(() => (calque.style.transition = '')));
@@ -387,10 +394,12 @@ export function ouvrirCarte(
     loin.addEventListener('click', () => {
       bruitage.touche();
       deLoin = !deLoin;
+      centre = ici;
       echelle();
     });
     echelle();
     // Depuis la Gazette, la première quête est déjà ouverte.
-    if (options.deLoin && marques[0]) marques[0].dispatchEvent(new PointerEvent('pointerdown'));
+    const premiere = options.viser ? marques[quetes.findIndex((q) => q.titre === options.viser?.titre && q.x === options.viser.x && q.z === options.viser.z)] : options.deLoin ? marques[0] : undefined;
+    premiere?.dispatchEvent(new PointerEvent('pointerdown'));
   });
 }

@@ -11,27 +11,28 @@ body.ville #scene {
 .dialogue {
   position: fixed;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  bottom: calc(30px + env(safe-area-inset-bottom));
   z-index: 5;
   translate: -50% 0;
   width: min(780px, calc(100% - 32px));
-  padding: 22px 28px 20px;
+  padding: 26px 30px 22px;
   border-radius: 30px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   animation: apparaitre 0.35s var(--rebond);
 }
 
 .dialogue-nom {
   position: absolute;
-  top: -18px;
-  left: 26px;
+  top: -26px;
+  left: 28px;
   margin: 0;
-  padding: 6px 18px;
+  padding: 7px 24px 9px;
   border-radius: 999px;
-  background: var(--jaune);
+  background: var(--bandeau);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 0 0 3px #fffdf8, 0 0 0 5px #dca63a, 0 5px 0 5px #c48d28;
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.3rem;
 }
 
 .dialogue-texte {
@@ -55,7 +56,7 @@ body.ville #scene {
 .dialogue-aide {
   margin: 0 0 12px;
   color: var(--encre-douce);
-  font-size: 0.95rem;
+  font-size: 1.1rem;
 }
 
 .dialogue .bouton-principal {
@@ -83,32 +84,113 @@ body.ville #scene {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(58, 47, 74, 0.35);
+  /* Plus sombre sur les bords : le regard va à la carte. */
+  background: radial-gradient(circle at 50% 45%, rgba(52, 38, 48, 0.34), rgba(40, 26, 30, 0.62));
+  animation: fond-arrive 0.22s ease-out;
 }
 
 .exercice {
+  --marge-x: 30px;
+  --marge-haut: 26px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
   width: min(860px, 100%);
-  max-height: calc(100% - 16px);
+  max-height: calc(100% - 26px);
   overflow: auto;
-  padding: 26px 30px;
+  padding: var(--marge-haut) var(--marge-x) 26px;
   border-radius: 32px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   text-align: center;
   animation: apparaitre 0.35s var(--rebond);
 }
 
+/* Une carte plus haute que l'écran défile, mais ses boutons restent toujours sous les yeux. */
+.exercice > .exercice-actions:last-child {
+  position: sticky;
+  z-index: 2;
+  bottom: -26px;
+  align-self: stretch;
+  margin: 0 calc(-1 * var(--marge-x)) -26px;
+  padding: 12px var(--marge-x) 26px;
+  background: linear-gradient(180deg, rgba(255, 247, 233, 0), #fff7e9 14px);
+}
+
+@keyframes fond-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Le panneau d'un stand contient aussi un « exercice » : là, pas de carte dans la carte, et les
+   touches prennent toute la largeur. */
+.stand > .exercice {
+  align-items: stretch;
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  animation: none;
+}
+
+/* Le bandeau de titre : tout en haut de la carte, d'un bord à l'autre ; il reste quand on défile. */
+.exercice > .exercice-titre:first-child,
+.menu-tete {
+  position: sticky;
+  z-index: 3;
+  top: calc(-1 * var(--marge-haut));
+  align-self: stretch;
+  margin: calc(-1 * var(--marge-haut)) calc(-1 * var(--marge-x)) 6px;
+  padding: 13px var(--marge-x) 14px;
+  background: var(--bandeau);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 3px 0 #e3ab3b, 0 6px 12px rgba(120, 80, 20, 0.12);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.menu-tete {
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  padding-inline: 88px;
+}
+/* La croix : ronde, en haut à droite de chaque menu, assez grande pour un doigt d'enfant. */
+.fermer-croix {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e0657c 0%, #c2455e 100%);
+  color: white;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 0 0 3px #fffdf8, 0 4px 0 3px #a03752;
+  translate: 0 -52%;
+}
+.fermer-croix:active {
+  translate: 0 calc(-52% + 3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 0 0 3px #fffdf8, 0 1px 0 3px #a03752;
+}
+.fermer-croix .picto {
+  width: 28px;
+  height: 28px;
+  stroke-width: 3.6;
+}
+
 .exercice-rang {
   position: absolute;
-  top: 14px;
+  z-index: 4;
+  top: 16px;
   right: 20px;
   margin: 0;
-  color: var(--encre-douce);
+  color: var(--encre);
   font-weight: 700;
 }
 
@@ -208,12 +290,12 @@ body.ville #scene {
 }
 
 .tuile {
-  min-width: 64px;
-  height: 64px;
+  min-width: 66px;
+  height: 66px;
   border: 0;
-  border-radius: 16px;
-  background: var(--jaune);
-  box-shadow: 0 5px 0 #e3a92e;
+  border-radius: 18px;
+  background: var(--bandeau);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 5px 0 #d79c2f, 0 9px 14px rgba(52, 34, 18, 0.14);
   color: var(--encre);
   font: 700 2rem var(--police);
 }
@@ -274,8 +356,8 @@ body.ville #scene {
   padding: 10px 16px;
   border: 0;
   border-radius: 12px;
-  background: #ffe7a1;
-  box-shadow: 0 4px 0 #e3c063;
+  background: linear-gradient(180deg, #fff0bf, #ffe093);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 4px 0 #d9b04c;
   color: var(--encre);
   font: 700 1.3rem var(--police);
 }
@@ -283,6 +365,33 @@ body.ville #scene {
 .parent-liste {
   width: 100%;
   font: 1rem monospace;
+}
+/* Les champs du parent : arrondis comme le reste, et assez hauts pour un doigt. */
+textarea.parent-liste,
+.exercice.parent :is(select, input[type='file']) {
+  box-sizing: border-box;
+  border: 2px solid #ecd9b6;
+  border-radius: 16px;
+  background: white;
+  color: var(--encre);
+}
+textarea.parent-liste {
+  padding: 14px 16px;
+  line-height: 1.5;
+}
+.exercice.parent :is(select, input[type='file']) {
+  min-height: 48px;
+  padding: 8px 14px;
+  font: 1.1rem var(--police);
+}
+.exercice.parent input[type='file']::file-selector-button {
+  margin-right: 12px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffe9c2;
+  color: var(--encre);
+  font: 700 1rem var(--police);
 }
 
 .parent-ligne {
@@ -297,35 +406,46 @@ body.ville #scene {
 /* Le porte-monnaie et le panier, toujours visibles en haut à gauche. */
 .hud-ville {
   position: fixed;
-  top: calc(14px + env(safe-area-inset-top));
-  left: 16px;
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(18px + env(safe-area-inset-left));
   z-index: 4;
   display: flex;
   /* Sur un écran étroit (portrait), elle passe à la ligne au lieu de glisser sous « Carte ». */
   flex-wrap: wrap;
-  max-width: calc(100% - 190px);
-  gap: 10px;
+  max-width: calc(100% - 254px);
+  gap: 14px 10px;
 }
 
 .hud-argent,
 .hud-panier {
-  min-width: 96px;
-  height: 52px;
-  padding: 0 16px 0 52px;
+  min-width: 104px;
+  height: 56px;
+  padding: 0 18px 2px 60px;
   border: 0;
   border-radius: 999px;
-  background: var(--papier) no-repeat 12px center / 30px 30px;
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  background-repeat: no-repeat;
+  box-shadow: var(--relief-petit);
   color: var(--encre);
-  font: 700 1.3rem var(--police);
+  font: 700 1.4rem var(--police);
+  transition: transform 0.12s var(--rebond);
 }
 
 .hud-argent {
-  background-image: radial-gradient(circle at 50% 50%, #f6d36b 0 52%, #c9a33a 53% 64%, transparent 65%);
+  background: url('/icones/piece.svg') no-repeat 12px center / 38px 38px, var(--papier-peint);
 }
 
 .hud-panier {
-  background-image: url('/icones/sac-a-dos.svg');
+  background: url('/icones/sac-a-dos.svg') no-repeat 12px center / 38px 38px, var(--papier-peint);
+}
+
+/* Tout ce qui se touche en haut de l'écran s'enfonce sous le doigt. */
+.hud-argent:active,
+.hud-panier:active,
+.seance-bouton:active,
+.bouton-carte:active,
+.bouton-sons:active {
+  transform: translateY(3px);
 }
 
 .texte-a-lire .mot {
@@ -338,18 +458,24 @@ body.ville #scene {
 
 /* Le bouton 🔊 devant une consigne : il la lit en entier. */
 .texte-a-lire .ecouter-tout {
-  min-width: 44px;
-  min-height: 44px;
-  margin: 0 8px 0 0;
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 12px 4px 0;
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--bleu);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
-  font-size: 1.3rem;
-  line-height: 44px;
+  background: linear-gradient(180deg, #82b9f5 0%, #4c8ede 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #3469ab;
+  color: white;
+  font-size: 1.15rem;
   vertical-align: middle;
   cursor: pointer;
+}
+.texte-a-lire .ecouter-tout:active {
+  translate: 0 3px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 1px 0 #3469ab;
 }
 
 .texte-a-lire .mot.entendu {
@@ -360,7 +486,7 @@ body.ville #scene {
 .legende {
   margin: 14px 0 4px;
   color: var(--encre-douce);
-  font-size: 0.95rem;
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
@@ -381,20 +507,21 @@ body.ville #scene {
 }
 
 .comptoir {
-  background: #f3e2c6;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
+  background: linear-gradient(180deg, #e9cfa3, #f1dcb6);
+  box-shadow: inset 0 3px 8px rgba(90, 55, 20, 0.26);
 }
 
 .caisse {
-  background: #e7efe0;
+  background: linear-gradient(180deg, #d3e2c4, #e2edd6);
+  box-shadow: inset 0 3px 8px rgba(50, 80, 30, 0.2);
 }
 
 .piece,
 .billet {
   border: 0;
   color: var(--encre);
-  font: 700 1.05rem var(--police);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+  font: 700 1.2rem var(--police);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
   cursor: pointer;
   transition: translate 0.15s;
 }
@@ -405,40 +532,43 @@ body.ville #scene {
 }
 
 .piece {
-  width: 62px;
-  height: 62px;
+  width: 66px;
+  height: 66px;
   border-radius: 50%;
+  /* Le listel qui brille, l'épaisseur de la pièce, son ombre. */
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5), inset 0 -4px 6px rgba(80, 55, 10, 0.25), 0 4px 0 #93815a, 0 8px 12px rgba(52, 34, 18, 0.25);
 }
 
-/* 1 € : centre doré, couronne argentée ; 2 € : l'inverse. */
+/* Comme les vraies : 1 €, centre argenté et couronne dorée ; 2 €, l'inverse. */
 .argent-100 {
-  background: radial-gradient(circle, #f2cf63 0 58%, #cfd3d8 59%);
+  background: radial-gradient(circle at 42% 38%, #ffffff 0, #e3e8ec 34%, #c9d0d7 57%, #f7d673 58%, #dba63a 100%);
 }
 
 .argent-200 {
-  width: 68px;
-  height: 68px;
-  background: radial-gradient(circle, #d9dde2 0 58%, #eac65a 59%);
+  width: 74px;
+  height: 74px;
+  background: radial-gradient(circle at 42% 38%, #ffeeb0 0, #f5cf5c 34%, #e2b03a 57%, #eef1f4 58%, #b4bcc5 100%);
 }
 
 .billet {
-  width: 104px;
-  height: 58px;
+  width: 118px;
+  height: 66px;
   border-radius: 8px;
-  outline: 2px dashed rgba(255, 255, 255, 0.55);
-  outline-offset: -7px;
+  /* Un cadre clair, et la bande brillante des vrais billets. */
+  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.4), inset -26px 0 0 rgba(255, 255, 255, 0.28), 0 4px 0 rgba(70, 60, 50, 0.45), 0 8px 12px rgba(52, 34, 18, 0.22);
+  font-size: 1.4rem;
 }
 
 .argent-500 {
-  background: #c9c2b8;
+  background: linear-gradient(120deg, #d9d4cb, #b3aca1);
 }
 
 .argent-1000 {
-  background: #f0a08e;
+  background: linear-gradient(120deg, #f7b9aa, #e58a77);
 }
 
 .argent-2000 {
-  background: #92b7e6;
+  background: linear-gradient(120deg, #acccf2, #77a3dc);
 }
 
 .grille-produits {
@@ -455,15 +585,21 @@ body.ville #scene {
   gap: 4px;
   padding: 10px 8px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 22px;
   background: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 0 0 2px #f3e6cf;
   color: var(--encre);
   font: 1.1rem var(--police);
 }
 
 button.produit {
+  box-shadow: var(--tuile);
   cursor: pointer;
+  transition: transform 0.12s var(--rebond), box-shadow 0.12s;
+}
+button.produit:active {
+  transform: translateY(4px);
+  box-shadow: var(--tuile-enfoncee);
 }
 
 .produit-icone {
@@ -476,7 +612,8 @@ button.produit {
 .etiquette-prix {
   padding: 2px 12px;
   border-radius: 999px;
-  background: var(--jaune);
+  background: var(--bandeau);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 2px 0 #d79c2f;
   font-weight: 700;
 }
 
@@ -502,8 +639,8 @@ button.produit {
   margin: 0;
   padding: 14px 24px;
   border-radius: 999px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   font-size: 1.3rem;
   animation: apparaitre 0.3s var(--rebond);
   pointer-events: none;
@@ -525,29 +662,208 @@ button.produit {
 .hud-seance {
   display: flex;
   align-items: center;
+  gap: 10px;
+}
+
+.seance-bouton {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  height: 52px;
-  padding: 0 16px;
+  height: 56px;
+  padding: 0 8px 2px 16px;
   border-radius: 999px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
-  font-size: 1rem;
+  background: var(--papier-peint);
+  box-shadow: var(--relief-petit);
+  font-size: 1.12rem;
+  transition: transform 0.12s var(--rebond);
 }
 
 .seance-titre {
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .seance-etape {
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px 6px 9px;
   border-radius: 999px;
-  background: var(--orange-pale);
+  background: #ffe9c2;
+  box-shadow: inset 0 0 0 2px #f3d293;
+  white-space: nowrap;
+}
+.seance-etape .picto {
+  color: #a8641b;
 }
 
+/* Fait : vert, avec une coche (pas seulement la couleur). */
 .seance-etape.faite {
   background: var(--vert-pale);
-  color: #3f7a1f;
+  box-shadow: inset 0 0 0 2px #b4dc92;
+  color: #35691a;
   font-weight: 700;
+}
+.seance-etape.faite .picto {
+  color: #3f8a1c;
+  stroke-width: 3.6;
+}
+
+/* Le menu « Séance du jour » : les étapes en haut, puis ce qu'il reste à faire, une ligne chacun. */
+.seance-etapes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  font-size: 1.3rem;
+}
+.seance-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-self: stretch;
+  padding-bottom: 4px;
+}
+.seance-quete {
+  --sorte: #2a72b5;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px 14px;
+  border-radius: 24px;
+  background: white;
+  box-shadow: inset 0 0 0 2px #f0e0c2, 0 4px 10px rgba(52, 34, 18, 0.08);
+  text-align: left;
+}
+.seance-quete.longue {
+  --sorte: #c9501f;
+}
+.seance-quete-signe,
+.carte-legende-signe {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--sorte);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 0 0 3px white, 0 3px 8px 2px rgba(52, 34, 18, 0.25);
+  color: white;
+  font: 700 1.7rem/1 var(--police);
+}
+.seance-quete p {
+  margin: 0;
+}
+.seance-quete-sorte {
+  color: var(--sorte);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.seance-quete-titre {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.exercice .seance-quete-texte {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+.bouton-voir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 20px 10px 14px;
+  font-size: 1.25rem;
+}
+.bouton-voir .picto {
+  color: var(--rouge-bouton);
+}
+
+/* Un menu plus long que l'écran défile sous le doigt. */
+.menu {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+/* Le menu « Les sons » : un interrupteur par ligne ; « Oui » ou « Non » est écrit à côté. */
+.menu-sons {
+  width: min(560px, 100%);
+}
+.interrupteur {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  align-self: stretch;
+  min-height: 84px;
+  padding: 10px 20px 14px;
+  border-radius: 26px;
+  background: white;
+  box-shadow: var(--tuile);
+  font-size: 1.45rem;
+  font-weight: 700;
+  text-align: left;
+}
+.interrupteur:active {
+  transform: translateY(3px);
+}
+.interrupteur-picto {
+  width: 40px;
+  height: 40px;
+  color: #a8641b;
+}
+.interrupteur-piste {
+  position: relative;
+  width: 88px;
+  height: 48px;
+  border-radius: 999px;
+  background: #d9cdb8;
+  box-shadow: inset 0 3px 6px rgba(52, 34, 18, 0.28);
+  transition: background 0.2s;
+}
+.interrupteur-piste::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 28%, #fff 0 20%, #fbeed6 100%);
+  box-shadow: 0 3px 6px rgba(52, 34, 18, 0.35);
+  transition: translate 0.22s var(--rebond);
+}
+.interrupteur[aria-checked='true'] .interrupteur-piste {
+  background: linear-gradient(180deg, #6cb53a, #8fd158);
+}
+.interrupteur[aria-checked='true'] .interrupteur-piste::after {
+  translate: 40px 0;
+}
+.interrupteur[aria-checked='false'] :is(.interrupteur-picto, .interrupteur-etat) {
+  opacity: 0.55;
+}
+
+/* Le porte-monnaie : le total bien visible, puis les pièces et les billets. */
+.menu-argent {
+  width: min(680px, 100%);
+}
+.total-argent {
+  margin: 4px 0 0;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.menu-argent .rangee-argent {
+  gap: 14px;
+  padding: 18px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #a56f45, #8b5933);
+  box-shadow: inset 0 4px 10px rgba(40, 20, 5, 0.45), inset 0 0 0 3px #7a4b29;
+}
+.menu-argent .piece,
+.menu-argent .billet {
+  pointer-events: none;
 }
 
 /* Le code du jour, à recopier dans l'appli gardienne. */
@@ -578,8 +894,8 @@ a.lien-gardien {
   min-height: 120px;
   padding: 8px;
   border-radius: 18px;
-  background: #f3e2c6;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
+  background: linear-gradient(180deg, #e9cfa3, #f1dcb6);
+  box-shadow: inset 0 3px 8px rgba(90, 55, 20, 0.26);
 }
 
 .produit.lot .produit-icone {
@@ -669,7 +985,7 @@ a.lien-gardien {
   padding: 8px;
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 0 0 2px #f3e6cf;
   transition: background 0.3s;
 }
 
@@ -722,7 +1038,8 @@ a.lien-gardien {
   align-self: stretch;
   padding: 8px;
   border-radius: 18px;
-  background: #f3e2c6;
+  background: linear-gradient(180deg, #e9cfa3, #f1dcb6);
+  box-shadow: inset 0 3px 8px rgba(90, 55, 20, 0.26);
 }
 
 .enveloppe {
@@ -733,7 +1050,7 @@ a.lien-gardien {
   border: 0;
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1);
+  box-shadow: var(--tuile);
   color: var(--encre);
   font: 1.25rem var(--police);
   cursor: pointer;
@@ -755,6 +1072,7 @@ a.lien-gardien {
 
 .rangee-casiers {
   display: flex;
+  margin-top: 10px;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
@@ -769,14 +1087,14 @@ a.lien-gardien {
   height: 84px;
   border: 0;
   border-radius: 14px;
-  background: #c99a6b;
-  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.15);
+  background: linear-gradient(180deg, #b07a48, #c99a6b);
+  box-shadow: inset 0 6px 10px rgba(50, 25, 5, 0.4), 0 0 0 3px #8b5933;
   color: #fff;
   cursor: pointer;
 }
 
 .casier.rempli {
-  background: #a9c97a;
+  background: linear-gradient(180deg, #7fae4a, #a4cf72);
 }
 
 .casier-lettre {
@@ -795,8 +1113,8 @@ a.lien-gardien {
   height: 22px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--orange-pale);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: #efdfc2;
+  box-shadow: inset 0 3px 6px rgba(90, 55, 20, 0.25);
 }
 
 .barre-projet-plein {
@@ -835,7 +1153,7 @@ a.lien-gardien {
 .courir {
   position: fixed;
   right: calc(28px + env(safe-area-inset-right));
-  bottom: calc(165px + env(safe-area-inset-bottom));
+  bottom: calc(160px + env(safe-area-inset-bottom));
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -844,9 +1162,9 @@ a.lien-gardien {
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.88);
-  color: var(--texte, #3a2f28);
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15), var(--ombre);
+  background: var(--papier-peint);
+  color: var(--encre);
+  box-shadow: inset 0 3px 0 #fff, 0 0 0 3px var(--bord), 0 6px 0 3px var(--tranche), 0 14px 20px rgba(52, 34, 18, 0.26);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -856,7 +1174,9 @@ a.lien-gardien {
   display: none;
 }
 .courir[aria-pressed='true'] {
-  background: var(--jaune, #ffd27a);
+  background: var(--bandeau);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 0 0 3px #dca63a, 0 3px 0 3px #c48d28;
+  transform: translateY(3px);
 }
 .courir:active {
   transform: translateY(3px);
@@ -866,7 +1186,7 @@ a.lien-gardien {
   height: 40px;
 }
 .courir-mot {
-  font-size: 1rem;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
@@ -874,16 +1194,28 @@ a.lien-gardien {
 .hud-prenom {
   display: flex;
   align-items: center;
-  height: 52px;
+  gap: 10px;
+  height: 56px;
   margin: 0;
-  padding: 0 18px;
+  padding: 0 20px 2px;
   border-radius: 999px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: inset 0 2px 0 #fff, 0 0 0 2px var(--bord), 0 6px 14px rgba(52, 34, 18, 0.18);
   color: var(--encre);
-  font: 700 1.3rem var(--police);
+  font: 700 1.4rem var(--police);
 }
-.hud-prenom:empty {
+.hud-prenom:has(.hud-visage:not([hidden])) {
+  padding-left: 6px;
+}
+/* Le visage du personnage, dans un médaillon. */
+.hud-visage {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #bfe2f7 no-repeat 50% 12% / 210%;
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #7fb9de;
+}
+.hud-prenom:has(.hud-prenom-mot:empty) {
   display: none;
 }
 
@@ -924,8 +1256,8 @@ a.lien-gardien {
   max-height: calc(100dvh - 32px);
   padding: 18px 18px 12px;
   border-radius: 28px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   animation: photo-grandit 0.45s var(--rebond, ease-out);
 }
 @keyframes photo-grandit {
@@ -1001,24 +1333,37 @@ a.lien-gardien {
 /* Le bouton de la carte, en haut à droite. */
 .bouton-carte {
   position: fixed;
-  top: calc(14px + env(safe-area-inset-top));
-  right: calc(16px + env(safe-area-inset-right));
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(18px + env(safe-area-inset-right));
   z-index: 4;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 52px;
-  padding: 0 18px 0 14px;
+  height: 56px;
+  padding: 0 20px 2px 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief-petit);
   color: var(--encre);
-  font: 700 1.2rem var(--police);
+  font: 700 1.3rem var(--police);
+  transition: transform 0.12s var(--rebond);
 }
-.bouton-carte svg {
-  width: 28px;
-  height: 28px;
+/* « Les sons », rond, à gauche de la carte. */
+.bouton-sons {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(170px + env(safe-area-inset-right));
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--papier-peint);
+  box-shadow: var(--relief-petit);
+  transition: transform 0.12s var(--rebond);
 }
 
 /* La carte de la ville, en grand. */
@@ -1032,38 +1377,36 @@ a.lien-gardien {
   background: rgba(40, 30, 22, 0.7);
 }
 .carte-boite {
+  --marge-x: 16px;
+  --marge-haut: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   /* Jamais plus haute que l'écran (dans Chrome, il ne reste parfois que 600 px) : la carte rétrécit,
-     le bouton « Fermer » reste visible. */
-  max-height: calc(100dvh - 24px);
+     la croix et les boutons restent visibles. */
+  max-height: calc(100dvh - 36px);
   box-sizing: border-box;
-  gap: 8px;
-  padding: 12px 16px 14px;
-  border-radius: 24px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  gap: 10px;
+  padding: var(--marge-haut) var(--marge-x) 16px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   animation: photo-grandit 0.35s var(--rebond, ease-out);
-}
-.carte-titre-ville {
-  margin: 0;
-  color: var(--encre);
-  font: 700 1.5rem var(--police);
 }
 .carte-aide {
   margin: 0;
   color: var(--encre);
-  font: 1rem var(--police);
+  font: 1.15rem var(--police);
 }
 .carte-vue {
   position: relative;
-  width: min(92vw, 1100px);
+  width: min(91vw, 1100px);
   flex: 0 1 calc(100dvh - 190px);
   min-height: 160px;
-  border-radius: 12px;
+  border-radius: 18px;
   overflow: hidden;
-  box-shadow: inset 0 0 0 3px #a8774a;
+  box-shadow: 0 0 0 4px #a8774a, 0 0 0 6px #7f552f;
   background: #cfe3b0;
 }
 .carte-calque {
@@ -1089,8 +1432,8 @@ a.lien-gardien {
   height: 64px;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 250, 240, 0.92);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief-petit);
   color: var(--encre);
 }
 .carte-fleche svg {
@@ -1149,8 +1492,8 @@ a.lien-gardien {
   transform: translate(-50%, calc(-100% - 14px));
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: 0 0 0 3px #fffdf8, 0 0 0 5px var(--bord), 0 8px 16px rgba(52, 34, 18, 0.35);
   color: var(--encre);
   font: 700 1.15rem var(--police);
   white-space: nowrap;
@@ -1201,7 +1544,10 @@ a.lien-gardien {
 }
 .carte-actions {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 28px;
 }
 .carte-fleche[hidden] {
   display: none;
@@ -1287,7 +1633,7 @@ a.lien-gardien {
 }
 .gazette-date {
   margin: 2px 0 0;
-  font: italic 1rem Georgia, serif;
+  font: italic 1.1rem Georgia, serif;
 }
 .gazette-corps {
   display: grid;
@@ -1304,7 +1650,7 @@ a.lien-gardien {
 }
 .gazette-rubrique {
   margin: 6px 0 2px;
-  font: 700 0.95rem var(--police);
+  font: 700 1.05rem var(--police);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #8a5f38;
@@ -1373,7 +1719,7 @@ a.lien-gardien {
 }
 .gazette-numero {
   margin: 0;
-  font: 700 0.95rem var(--police);
+  font: 700 1.1rem var(--police);
   color: #8a5f38;
 }
 .gazette-question {
@@ -1390,7 +1736,7 @@ a.lien-gardien {
   font-size: 1.25rem;
 }
 .gazette-choix.juste {
-  background: #b8e6a8;
+  background: linear-gradient(180deg, #c9eeba, #b0e09d);
 }
 .gazette-choix.faux {
   opacity: 0.45;
@@ -1403,6 +1749,34 @@ a.lien-gardien {
 }
 .gazette-bravo {
   font: 700 1.4rem/1.4 var(--police);
+}
+/* Tablette debout : le journal prend toute la largeur, les questions et les boutons sont dessous. */
+@media (orientation: portrait) {
+  .gazette-corps {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .gazette-article {
+    padding-right: 6px;
+    border-right: 0;
+  }
+  .gazette-cote {
+    max-height: 44dvh;
+    padding: 16px 4px 12px;
+    border-top: 3px double #2e2620;
+  }
+  .gazette-cote:not(:has(p, .gazette-choix-liste)) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+  }
+  .gazette-choix-liste {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px 12px;
+  }
 }
 /* Une bulle de quête sur la carte : plus longue, sur plusieurs lignes. */
 .carte-bulle.quete {
@@ -1442,14 +1816,14 @@ a.lien-gardien {
 }
 .carte-fiche {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  left: 16px;
+  bottom: 16px;
   z-index: 4;
   max-width: min(420px, 70%);
-  padding: 12px 40px 12px 16px;
-  border-radius: 16px;
-  background: rgba(255, 250, 240, 0.97);
-  box-shadow: var(--ombre);
+  padding: 12px 64px 14px 18px;
+  border-radius: 20px;
+  background: var(--papier-peint);
+  box-shadow: 0 0 0 3px #fffdf8, 0 0 0 5px var(--bord), 0 10px 22px rgba(52, 34, 18, 0.4);
   color: var(--encre);
 }
 .carte-fiche[hidden] {
@@ -1457,24 +1831,25 @@ a.lien-gardien {
 }
 .carte-fiche-titre {
   margin: 0 0 4px;
-  font: 700 1.2rem var(--police);
+  font: 700 1.3rem var(--police);
 }
 .carte-fiche-texte {
   margin: 0;
-  font: 1.05rem/1.4 var(--police);
+  font: 1.15rem/1.4 var(--police);
 }
 .carte-fiche-fermer {
   position: absolute;
-  top: 6px;
+  top: 8px;
   right: 8px;
-  /* 44 px : la taille conseillée pour un doigt d'enfant. */
-  width: 44px;
-  height: 44px;
-  border: 0;
+  display: grid;
+  place-items: center;
+  /* 46 px : la taille conseillée pour un doigt d'enfant. */
+  width: 46px;
+  height: 46px;
+  padding: 0;
   border-radius: 50%;
-  background: transparent;
+  background: #ffe9c2;
   color: var(--encre);
-  font: 700 1.4rem var(--police);
 }
 
 /* Après « Parler », quand l'habitant a une quête : le choix entre « Quête » et « Discuter ». */
@@ -1484,7 +1859,7 @@ a.lien-gardien {
   bottom: calc(40px + env(safe-area-inset-bottom));
   z-index: 2;
   display: flex;
-  gap: 14px;
+  gap: 22px;
   animation: apparaitre 0.3s var(--rebond);
 }
 .choix-parler[hidden] {
@@ -1494,23 +1869,28 @@ a.lien-gardien {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 84px;
+  min-height: 88px;
   padding: 12px 24px 12px 14px;
   border: 0;
   border-radius: 32px;
   /* Assez foncé pour le texte blanc (4:1, gros texte gras). */
-  background: #d4582a;
+  background: linear-gradient(180deg, #e2703f 0%, #d4582a 45%, #c44d21 100%);
   color: white;
-  box-shadow: 0 7px 0 #9e3d17, var(--ombre);
+  text-shadow: 0 2px 0 rgba(110, 40, 10, 0.4);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 0 0 4px #fffdf8, 0 8px 0 4px #9e3d17, 0 20px 26px rgba(80, 34, 14, 0.34);
 }
 .interagir-discuter {
-  min-height: 84px;
-  padding: 12px 26px;
+  min-height: 88px;
+  padding: 12px 28px 14px 22px;
   border: 0;
   border-radius: 32px;
-  background: var(--rouge);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(180deg, #e0657c 0%, #cf5169 46%, #c2455e 100%);
   color: white;
-  box-shadow: 0 7px 0 var(--rouge-fonce), var(--ombre);
+  text-shadow: 0 2px 0 rgba(120, 28, 52, 0.38);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.38), 0 0 0 4px #fffdf8, 0 8px 0 4px #a03752, 0 20px 26px rgba(80, 24, 40, 0.34);
   font: 700 1.8rem var(--police);
 }
 .interagir-discuter:active,
@@ -1520,11 +1900,12 @@ a.lien-gardien {
 .interagir-quete-signe {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: white;
-  color: #f0703c;
+  text-shadow: none;
+  color: #c44d21;
   font: 800 1.6rem var(--police);
 }
 
@@ -1541,17 +1922,30 @@ a.lien-gardien {
 }
 .carte-fiche-sorte {
   margin: 0 0 2px;
-  font: 700 0.85rem var(--police);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #3b8fd9;
+  font: 700 1.05rem var(--police);
+  color: #2a72b5;
 }
 .carte-fiche.longue .carte-fiche-sorte {
-  color: #f0703c;
+  color: #c9501f;
 }
 .carte-legende {
-  font-size: 0.9rem;
-  opacity: 0.85;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 700 1.1rem var(--police);
+}
+.carte-legende-signe {
+  --sorte: #2a72b5;
+  width: 34px;
+  height: 34px;
+  font-size: 1.3rem;
+}
+.carte-legende-signe.longue {
+  --sorte: #d4582a;
+}
+.carte-legende-signe:not(:first-child) {
+  margin-left: 14px;
 }
 
 /* --- L'écriture au stylet : une bande de cahier à grands carreaux (Seyès) ---------------------- */
@@ -1623,7 +2017,7 @@ a.lien-gardien {
 .ecriture-etiquette {
   min-width: 70px;
   color: #8a5f38;
-  font: 700 1rem var(--police);
+  font: 700 1.1rem var(--police);
 }
 /* La comparaison de fin de concours : une ligne par mot. */
 .comparaisons {
@@ -1653,8 +2047,8 @@ a.lien-gardien {
   border: 0;
   border-radius: 14px;
   background: white;
-  box-shadow: var(--ombre);
-  font: 700 1rem var(--police);
+  box-shadow: var(--tuile);
+  font: 700 1.15rem var(--police);
 }
 .choix-petit.choisi {
   background: #ffd27a;
@@ -1746,9 +2140,10 @@ a.lien-gardien {
   padding: 6px 16px;
   border: 0;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.06);
+  background: linear-gradient(180deg, #ffffff, #fff5e3);
+  box-shadow: inset 0 0 0 2px #ecd9b6, 0 4px 0 #d9bd8e;
   color: var(--encre);
-  font: 700 1rem var(--police);
+  font: 700 1.1rem var(--police);
 }
 
 /* --- Le brouillon : un onglet sur le bord gauche, une feuille à petits carreaux ------------------ */
@@ -1760,12 +2155,39 @@ a.lien-gardien {
   padding: 14px 10px;
   border: 0;
   border-radius: 0 14px 14px 0;
-  background: #fff6c8;
-  box-shadow: var(--ombre);
+  background: linear-gradient(180deg, #fffbe0, #fff0ad);
+  box-shadow: inset 0 0 0 2px #ecd481, 0 6px 14px rgba(52, 34, 18, 0.26);
   color: var(--encre);
-  font: 700 1rem var(--police);
+  font: 700 1.1rem var(--police);
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+}
+.brouillon-onglet .picto {
+  rotate: 90deg;
+  margin-bottom: 6px;
+}
+/* Tablette debout, les cartes prennent toute la largeur : l'onglet se range en bas, couché. */
+@media (orientation: portrait) {
+  .brouillon-onglet:not(.ouvert) {
+    top: auto;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    left: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 12px 14px;
+    border-radius: 999px;
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+  .brouillon-onglet:not(.ouvert) .picto {
+    rotate: none;
+    margin: 0;
+  }
+  /* Un stand occupe le bas de l'écran, avec ses touches : l'onglet se pose juste au-dessus. */
+  body:has(.stand:not([hidden])) .brouillon-onglet:not(.ouvert) {
+    bottom: calc(60vh + 34px + env(safe-area-inset-bottom));
+  }
 }
 .brouillon-onglet[hidden] {
   display: none;
@@ -1842,50 +2264,73 @@ a.lien-gardien {
 /* --- Le sac à dos : 8 cases ------------------------------------------------------------------- */
 .sac-grille {
   display: grid;
-  grid-template-columns: repeat(4, 96px);
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 150px));
+  gap: 14px;
+  align-self: stretch;
   justify-content: center;
+  padding: 18px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #e08a45, #cf7430);
+  box-shadow: inset 0 4px 10px rgba(80, 30, 0, 0.4), inset 0 0 0 3px #b4602180;
 }
 .sac-case {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 128px;
+  padding: 8px 4px;
   border: 0;
-  border-radius: 18px;
-  background: #efe3cc;
-  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.06);
+  border-radius: 20px;
+  background: rgba(110, 50, 10, 0.28);
+  box-shadow: inset 0 4px 8px rgba(70, 28, 0, 0.35);
 }
 .sac-case.pleine {
-  background: #fffaf0;
-  box-shadow: var(--ombre);
+  background: linear-gradient(180deg, #ffffff 0%, #fff4e0 100%);
+  box-shadow: inset 0 0 0 2px #f0e0c2, 0 5px 0 #9d5420, 0 9px 12px rgba(60, 25, 5, 0.25);
+  transition: transform 0.12s var(--rebond);
+}
+.sac-case.pleine:active {
+  transform: translateY(4px);
 }
 .sac-case .produit-icone {
-  width: 62px;
-  height: 62px;
+  width: 72px;
+  height: 72px;
 }
 .sac-nombre {
   position: absolute;
-  right: 8px;
-  bottom: 4px;
+  top: -8px;
+  right: -6px;
+  min-width: 38px;
+  padding: 3px 8px 4px;
+  border-radius: 999px;
+  background: var(--bandeau);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 0 0 3px #fffdf8, 0 3px 6px 2px rgba(60, 25, 5, 0.3);
   color: var(--encre);
-  font: 800 1.2rem var(--police);
+  font: 700 1.2rem/1.2 var(--police);
+}
+.sac-nom {
+  max-width: 100%;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.15;
 }
 .sac-compte {
   margin: 0;
   color: var(--encre-douce);
-  font: 700 1rem var(--police);
+  font: 700 1.15rem var(--police);
 }
 .sac-apercu {
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 700 1.4rem var(--police);
+  font: 700 1.8rem var(--police);
 }
 .sac-apercu .produit-icone {
-  width: 80px;
-  height: 80px;
+  width: 120px;
+  height: 120px;
 }
 
 /* --- La pêche à la canne -------------------------------------------------------------------- */
@@ -2007,7 +2452,7 @@ a.lien-gardien {
   border: 3px solid transparent;
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  box-shadow: var(--tuile);
 }
 
 .canne-poisson:disabled {
@@ -2175,8 +2620,8 @@ a.lien-gardien {
   border: 0;
   border-bottom: 10px solid #b9824f;
   border-radius: 18px 18px 46px 46px;
-  background: #f3d9b1;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  background: linear-gradient(180deg, #f8e4c3, #ecca97);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), 0 6px 12px rgba(52, 34, 18, 0.2);
   color: var(--encre);
   font: 1.2rem var(--police);
   cursor: pointer;
@@ -2194,7 +2639,7 @@ a.lien-gardien {
 }
 
 .consigne-douce {
-  font-size: 1rem;
+  font-size: 1.15rem;
   opacity: 0.85;
 }
 
@@ -2211,7 +2656,7 @@ a.lien-gardien {
   border: 0;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  box-shadow: var(--tuile);
   color: var(--encre);
   font: 700 1.4rem var(--police);
   cursor: pointer;
@@ -2266,7 +2711,17 @@ a.lien-gardien {
 /* Une vieille lettre : du papier jauni. */
 .papier-rose .exercice {
   background: radial-gradient(circle at 30% 20%, #fff6dc, #f4e2b6 78%, #e6cb94);
-  box-shadow: inset 0 0 46px rgba(160, 110, 50, 0.28), var(--ombre);
+  box-shadow: inset 0 0 46px rgba(160, 110, 50, 0.28), 0 0 0 3px #fff3d2, 0 0 0 6px #d6b271, 0 7px 0 6px #b58a4b, 0 24px 46px rgba(52, 34, 18, 0.36);
+}
+/* La rangée de boutons laisse voir le vieux papier. */
+.papier-rose .exercice > .exercice-actions:last-child {
+  background: none;
+}
+/* Pas de bandeau sur une vieille lettre : son titre est écrit dessus. */
+.papier-rose .exercice > .exercice-titre:first-child {
+  background: none;
+  box-shadow: none;
+  margin-bottom: -6px;
 }
 
 .photo-rose {
@@ -2419,7 +2874,7 @@ a.lien-gardien {
   border: 0;
   border-radius: 18px;
   background: white;
-  box-shadow: 0 4px 0 #e3dccd;
+  box-shadow: var(--tuile);
 }
 .code-touche b {
   color: var(--encre);
@@ -2474,9 +2929,12 @@ a.lien-gardien {
 .film-rose {
   place-items: end center;
   background: none;
+  padding-bottom: 26px;
 }
 .film-rose .exercice {
-  padding: 16px 26px 18px;
+  --marge-x: 26px;
+  --marge-haut: 16px;
+  padding: var(--marge-haut) var(--marge-x) 18px;
   animation: apparaitre 0.4s var(--rebond);
 }
 
@@ -2500,8 +2958,8 @@ a.lien-gardien {
   width: min(760px, 100%);
   padding: 12px 26px 14px;
   border-radius: 28px;
-  background: var(--papier);
-  box-shadow: var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: var(--relief);
   text-align: center;
 }
 .tortue-tete {
@@ -2553,7 +3011,7 @@ a.lien-gardien {
   flex-wrap: wrap;
   align-items: stretch;
   justify-content: center;
-  gap: 10px;
+  gap: 16px;
 }
 .tortue-bouton {
   position: relative;
@@ -2566,8 +3024,8 @@ a.lien-gardien {
   padding: 6px 4px 8px;
   border: 0;
   border-radius: 26px;
-  background: var(--papier);
-  box-shadow: 0 5px 0 #e3dccd, var(--ombre);
+  background: var(--papier-peint);
+  box-shadow: inset 0 2px 0 #fff, 0 0 0 3px var(--bord), 0 6px 0 3px var(--tranche), 0 14px 20px rgba(52, 34, 18, 0.26);
   color: var(--encre);
   font: 700 1.15rem var(--police);
   transition: transform 0.15s var(--rebond), opacity 0.2s;
@@ -2653,7 +3111,7 @@ a.lien-gardien {
   border: 0;
   border-radius: 22px;
   background: white;
-  box-shadow: 0 4px 0 #e3dccd;
+  box-shadow: var(--tuile);
   color: var(--encre);
   font: 700 1.1rem var(--police);
 }

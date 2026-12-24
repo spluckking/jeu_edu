@@ -31,8 +31,9 @@ export interface OptionsEspace {
   remplacer(s: Sauvegarde): Promise<void>;
   /** Les réglages de la ville (mots de la semaine, photos, statistiques…) : un bouton chacun.
    *  S'il rend une promesse, l'espace parent se cache pendant le réglage et revient à sa fermeture.
-   *  pourEnfant : une séance pour l'enfant ; l'espace parent se ferme avant (il ne revient pas). */
-  ville?: Array<{ titre: string; ouvrir(): void | Promise<unknown>; pourEnfant?: boolean }>;
+   *  pourEnfant : une séance pour l'enfant ; l'espace parent se ferme avant (il ne revient pas).
+   *  groupe : le thème sous lequel il est rangé. */
+  ville?: Array<{ titre: string; groupe?: string; ouvrir(): void | Promise<unknown>; pourEnfant?: boolean }>;
   /** L'état de la ville, pour la copie de secours (absent : la copie ne contient que les stands). */
   etatVille?: { lire(): unknown; remplacer(brut: unknown): Promise<void> };
 }
@@ -445,8 +446,12 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
   const boutonsSecours = el('div', 'lecture-boutons');
   boutonsSecours.append(exporter, importer);
 
-  const ville = el('div', 'lecture-boutons parent-ville');
+  // Un paragraphe de boutons par thème, dans l'ordre où les thèmes arrivent.
+  const groupes = new Map<string, HTMLElement>();
   for (const v of o.ville ?? []) {
+    const theme = v.groupe ?? 'MiniVille';
+    const ville = groupes.get(theme) ?? el('div', 'lecture-boutons parent-ville');
+    groupes.set(theme, ville);
     const b = el('button', 'bouton-secondaire', v.titre);
     b.addEventListener('click', async () => {
       // Un réglage qui rend une promesse a sa propre fenêtre : l'espace parent se cache jusqu'à sa
@@ -482,7 +487,7 @@ function construire(o: OptionsEspace, fermer: () => void, cacher: (oui: boolean)
   panneau.append(
     tete,
     ...(o.mettreAJour ? [section('Mise à jour du jeu', maj, majMessage)] : []),
-    ...(o.ville?.length ? [section('MiniVille', ville)] : []),
+    ...[...groupes].map(([theme, boutons]) => section(theme, boutons)),
     section('Progression', resume, tableau),
     section('Éléments fragiles', liste),
     section('Dernier rêve', reve),

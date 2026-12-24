@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Le plan plié du bouton « Carte ». -->
+  <path d="M5 16l18-7 18 7 18-7v41l-18 7-18-7-18 7z" fill="#a9763f"/>
+  <path d="M5 13l18-7v41L5 54z" fill="#cfe8a6"/>
+  <path d="M23 6l18 7v41l-18-7z" fill="#b4d987"/>
+  <path d="M41 13l18-7v41l-18 7z" fill="#cfe8a6"/>
+  <path d="M5 37c9-7 13-2 18-6s9 6 18 3 11-8 18-9v8c-7 1-10 8-18 9s-13-7-18-3-9 0-18 6z" fill="#7cc3ee"/>
+  <path d="M46 9c-6 0-10 4.300-10 9.700C36 26 46 35 46 35s10-9 10-16.300C56 13.300 52 9 46 9z" fill="#e2566f"/>
+  <circle cx="46" cy="18.500" r="4" fill="#fff"/>
+</svg>

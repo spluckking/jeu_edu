@@ -24,7 +24,7 @@ import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { dire } from '../son/voix.ts';
 import { installerDictee, MODELES_DE_LA_DICTEE, type PointInteret } from './dictee-ville.ts';
-import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
+import { aUneQuete, donneursDuJour, etapesDeLaSeance, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
 import { installerVitrine } from './vitrine-ville.ts';
 import { installerOurson } from './ourson-ville.ts';
 import { installerTortue, PHOTO_ROSE } from './tortue-ville.ts';
@@ -37,7 +37,9 @@ import { programme } from './programme.ts';
 import { saluerHabitant } from './salut-habitants.ts';
 import sacT from '../../content/ville/sac.json';
 import type { Panier } from './commerce.ts';
-import { carte, remplir } from './interface.ts';
+import { carte, fermerLeMenuDuDessus, remplir } from './interface.ts';
+import { menuSeance, menuSons } from './menus-ville.ts';
+import menusT from '../../content/ville/menus.json';
 import { CASES, casesPrises, nouveauJour, ranger } from './sac.ts';
 import { installerEpicerie, rafraichirHud } from './epicerie-ville.ts';
 import { ajouter as ajouterArgent } from './argent.ts';
@@ -59,6 +61,7 @@ import { surveillerModeApp } from '../app/modeApp.ts';
 import { surveillerMiseAJour } from '../app/miseAJour.ts';
 import { bandeauEssai } from '../app/essai.ts';
 import { suivreLeClavier } from '../ui/clavier.ts';
+import { picto, pictoDuVerbe } from '../ui/pictos.ts';
 import { ecrirePrenom } from '../ui/prenom.ts';
 import { avecPrenom, retenirPrenomEcrit } from './prenom-ecrit.ts';
 import { choisirPhoto, lirePhoto, type IdPhoto } from './photos.ts';
@@ -1288,6 +1291,7 @@ const ui = {
   interagir: el<HTMLButtonElement>('interagir'),
   interagirMot: document.querySelector<HTMLSpanElement>('#interagir .interagir-mot') as HTMLSpanElement,
   interagirTexte: el<HTMLSpanElement>('interagir-texte'),
+  interagirPicto: document.querySelector<HTMLSpanElement>('#interagir .interagir-picto') as HTMLSpanElement,
   dialogue: el<HTMLElement>('dialogue'),
   nom: el<HTMLParagraphElement>('dialogue-nom'),
   texte: el<HTMLParagraphElement>('dialogue-texte'),
@@ -1336,7 +1340,8 @@ ui.fermer.addEventListener('click', () => {
 const choixParler = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'choix-parler', hidden: true }));
 const boutonQuete = Object.assign(document.createElement('button'), { type: 'button', className: 'interagir-quete' });
 boutonQuete.innerHTML = '<span class="interagir-quete-signe" aria-hidden="true">!</span><span class="interagir-mot">Quête</span>';
-const boutonDiscuter = Object.assign(document.createElement('button'), { type: 'button', className: 'interagir-discuter', textContent: 'Discuter' });
+const boutonDiscuter = Object.assign(document.createElement('button'), { type: 'button', className: 'interagir-discuter' });
+boutonDiscuter.append(picto('parler'), Object.assign(document.createElement('span'), { className: 'interagir-mot', textContent: 'Discuter' }));
 choixParler.append(boutonQuete, boutonDiscuter);
 let choixPour: PointInteret | null = null;
 ui.interagir.addEventListener('click', () => {
@@ -1405,6 +1410,7 @@ installerDemandes({
   apresUnChangement: rafraichirHud,
   envoiPossible,
   envoyer: () => envoyerEtAttendre(),
+  ouvrirSeance: () => void ouvrirLaSeance(),
 });
 
 installerJardin({
@@ -1425,6 +1431,8 @@ installerVerger({
 
 installerPepiniere({ points, ...lieuDeLaVille, pepinieriste: PEPINIERISTE });
 
+/** Refait le petit visage de la barre du haut (branché une fois la ville prête). */
+let refaireLePortrait: (() => void) | null = null;
 /** Le héros met la tenue de sa garde-robe (celle de la sauvegarde de la fête, une fois lue). */
 async function rhabiller(): Promise<void> {
   const id = modeleDeLaTenue((sauvegardeDuJeu() as ReturnType<typeof sauvegardeDuJeu> | undefined)?.garderobe.porte);
@@ -1433,6 +1441,7 @@ async function rhabiller(): Promise<void> {
   if (!g) return;
   tenueDuHeros = id;
   heros.habiller(g);
+  refaireLePortrait?.();
 }
 // --- L'ourson perdu : maman ourse à l'orée du bois, l'ourson (endormi au bord de l'étang, puis qui
 // suit l'enfant, puis près de sa maman), et des empreintes là où la trace en cours mène.
@@ -1696,10 +1705,11 @@ void feteInstallee.then(() => {
   installerParent(
     () => !occupe && !enDialogue,
     [
-      { titre: 'Les mots de la semaine', ouvrir: () => dictee.ouvrirLaListe() },
-      { titre: 'Statistiques de la dictée', ouvrir: () => statistiquesDictee(etat.dictee) },
+      { titre: 'Les mots de la semaine', groupe: 'La dictée', ouvrir: () => dictee.ouvrirLaListe() },
+      { titre: 'Statistiques de la dictée', groupe: 'La dictée', ouvrir: () => statistiquesDictee(etat.dictee) },
       {
         titre: 'Les écritures à vérifier',
+        groupe: 'La dictée',
         ouvrir: () =>
           ecrituresDuSoir((x, juste) => {
             etat.dictee = aRevoirApres(corrigerEssai(etat.dictee, x.mot, x.id, juste, 'parent'), x, juste);
@@ -1711,18 +1721,21 @@ void feteInstallee.then(() => {
         // Avant l'évaluation de sciences : toute la leçon du corps, tout de suite, sur cette tablette.
         // L'espace parent se ferme avant : l'enfant ne le retrouve pas à la fin.
         titre: 'Révision complète du corps',
+        groupe: 'Révisions et journée',
         pourEnfant: true,
         ouvrir: () => revisionCompleteDuCorps(),
       },
       {
         // Les types et formes de phrases, la forme négative, la ponctuation (évaluation de grammaire).
         titre: 'Révision complète de la grammaire',
+        groupe: 'Révisions et journée',
         pourEnfant: true,
         ouvrir: () => revisionCompleteDeLaGrammaire(),
       },
       {
         // Tous les mots de la semaine, sans aide, au tableau des mots (le concours d'écriture).
         titre: 'Refaire la dictée de toute la semaine',
+        groupe: 'La dictée',
         ouvrir: () => {
           const n = etat.dictee.mots.length;
           if (!n) return void alert('Il n’y a pas encore de liste de mots cette semaine.');
@@ -1735,6 +1748,7 @@ void feteInstallee.then(() => {
       {
         // La Gazette à relire et les exercices de la fête à refaire ; ce qui a été gagné reste.
         titre: 'Refaire la journée d’aujourd’hui',
+        groupe: 'Révisions et journée',
         ouvrir: () => {
           if (!confirm('Refaire la journée ? La Gazette sera à relire et les exercices de la fête à refaire. L’argent gagné reste, et la prime du reporter ne se regagne pas.')) return;
           refaireLesExercicesDuJour();
@@ -1743,17 +1757,17 @@ void feteInstallee.then(() => {
           return sauverEtat(etat).then(() => location.reload());
         },
       },
-      { titre: 'Tester les voix', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
-      { titre: 'L’hiver dans la ville', ouvrir: reglerHiver },
-      { titre: 'Les statistiques', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },
-      { titre: 'Les propositions du rêve (quêtes, demandes)', ouvrir: () => ouvrirPropositions({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
-      { titre: 'Le sujet de la prochaine grande quête', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
-      { titre: 'La photo de l’enfant', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },
-      { titre: 'La photo de famille', ouvrir: () => void choisirPhoto('famille').then((b) => b && mettreDansLeCadre('famille', b)) },
+      { titre: 'Tester les voix', groupe: 'Photos et réglages de la ville', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
+      { titre: 'L’hiver dans la ville', groupe: 'Photos et réglages de la ville', ouvrir: reglerHiver },
+      { titre: 'Les statistiques', groupe: 'Résultats et histoire', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },
+      { titre: 'Les propositions du rêve (quêtes, demandes)', groupe: 'Résultats et histoire', ouvrir: () => ouvrirPropositions({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
+      { titre: 'Le sujet de la prochaine grande quête', groupe: 'Résultats et histoire', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
+      { titre: 'La photo de l’enfant', groupe: 'Photos et réglages de la ville', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },
+      { titre: 'La photo de famille', groupe: 'Photos et réglages de la ville', ouvrir: () => void choisirPhoto('famille').then((b) => b && mettreDansLeCadre('famille', b)) },
       // Les résultats de l'enfant au Golem Express, le temps de jeu par jour et le sens du pilotage.
-      { titre: golemT.parent.titre, ouvrir: () => resultatsDuGolem() },
+      { titre: golemT.parent.titre, groupe: 'Résultats et histoire', ouvrir: () => resultatsDuGolem() },
       // Les jeux en essai (stands, manèges, Golem Express) : une page à part, qui ramène à la ville.
-      { titre: 'Les essais de la fête (Golem Express…)', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
+      { titre: 'Les essais de la fête (Golem Express…)', groupe: 'Photos et réglages de la ville', ouvrir: () => location.assign(`${import.meta.env.BASE_URL}essais-fete.html`) },
     ],
     // La copie de secours garde aussi la ville (dictée, argent, projets, prénom…).
     { lire: () => structuredClone(etat), remplacer: remplacerEtat },
@@ -2007,7 +2021,10 @@ function promenade(dt: number): number {
   ui.interagir.hidden = !proche;
   if (proche) {
     // Réécrit seulement s'il change : à chaque image, le navigateur referait la mise en page.
-    if (ui.interagirMot.textContent !== proche.verbe) ui.interagirMot.textContent = proche.verbe;
+    if (ui.interagirMot.textContent !== proche.verbe) {
+      ui.interagirMot.textContent = proche.verbe;
+      ui.interagirPicto.replaceChildren(picto(pictoDuVerbe(proche.verbe)));
+    }
     if (ui.interagirTexte.textContent !== proche.nom) ui.interagirTexte.textContent = proche.nom;
   }
   // Le choix « Quête » / « Discuter » reste tant qu'on est devant le même habitant.
@@ -2282,6 +2299,8 @@ addEventListener(
   },
   { capture: true },
 );
+// Le même geste ferme le menu ouvert (le sac, la carte, la séance du jour…).
+addEventListener('popstate', () => void fermerLeMenuDuDessus());
 
 // --- La maison : on y entre par la porte, en fondu ; on ressort par le paillasson ---------------
 /** La porte de la maison, côté ville. */
@@ -2583,8 +2602,10 @@ function portraitDuHeros(): string | null {
   const cote = Math.min(toile.width, toile.height) * 0.62;
   const sortie = Object.assign(document.createElement('canvas'), { width: 160, height: 160 });
   const g = sortie.getContext('2d');
+  g?.drawImage(toile, (toile.width - cote) / 2, (toile.height - cote) / 2, cote, cote, 0, 0, 160, 160);
+  // On remet la ville à l'écran : derrière la carte, elle ne se redessine pas, et le magenta restait.
+  renderer.render(scene, camera);
   if (!g) return null;
-  g.drawImage(toile, (toile.width - cote) / 2, (toile.height - cote) / 2, cote, cote, 0, 0, 160, 160);
   const image = g.getImageData(0, 0, 160, 160);
   const px = image.data;
   for (let i = 0; i < px.length; i += 4) {
@@ -2599,12 +2620,28 @@ function portraitDuHeros(): string | null {
   return sortie.toDataURL('image/png');
 }
 const boutonCarte = document.body.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'bouton-carte', ariaLabel: 'Carte' }));
-boutonCarte.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Carte</span>';
+boutonCarte.innerHTML = `<img src="${import.meta.env.BASE_URL}icones/plan.svg" alt="" width="34" height="34" /><span>Carte</span>`;
 boutonCarte.addEventListener('click', () => {
   if (occupe || enDialogue) return;
   bruitage.touche();
   void ouvrirLaCarte();
 });
+const boutonSons = document.body.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'bouton-sons', ariaLabel: menusT.sons.titre }));
+boutonSons.innerHTML = `<img src="${import.meta.env.BASE_URL}icones/son.svg" alt="" width="34" height="34" />`;
+boutonSons.addEventListener('click', () => {
+  if (occupe || enDialogue) return;
+  bruitage.touche();
+  occuper(true);
+  void menuSons().then(() => occuper(false));
+});
+/** « Séance du jour », en haut de l'écran : ce qui reste à faire ; « Voir » le montre sur la carte. */
+async function ouvrirLaSeance(): Promise<void> {
+  if (occupe || enDialogue) return;
+  occuper(true);
+  const viser = await menuSeance(etapesDeLaSeance(), quetesPourLaCarte());
+  occuper(false);
+  if (viser) await ouvrirLaCarte(false, viser);
+}
 /** Toutes les quêtes à montrer sur la carte : les longues (celles de la semaine, le chantier) et
  *  celles du jour (demandes des habitants, courrier, pêche, mûres, potager, révision, stands). */
 function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
@@ -2709,8 +2746,8 @@ function preparerLePlan(lieux = lieuxDeLaCarte(etat.projets.construits.includes(
 }
 
 /** Ouvre la carte, avec un repère sur chaque quête de la semaine pas encore finie ; deLoin : sur
- *  toute la ville (depuis la Gazette). */
-function ouvrirLaCarte(deLoin = false): Promise<void> {
+ *  toute la ville (depuis la Gazette) ; viser : sur cette quête (depuis la séance du jour). */
+function ouvrirLaCarte(deLoin = false, viser?: QueteCarte): Promise<void> {
   const avant = commandes.actives;
   commandes.actives = false;
   const p = dansLaMaison ? LIEUX.maison : heros.racine.position;
@@ -2718,15 +2755,25 @@ function ouvrirLaCarte(deLoin = false): Promise<void> {
   // Le personnage en miniature (il peut avoir changé de tenue) ; dans la maison, il n'y en a pas
   // de photo à faire hors de la ville : on garde la dernière.
   if (!dansLaMaison || !portrait) portrait = portraitDuHeros();
+  montrerLePortrait();
   const plan = planDeLaVille ?? preparerLePlan(lieux);
-  return ouvrirCarte(plan, lieux, { x: p.x, z: p.z, portrait }, quetesPourLaCarte(), { deLoin }).then(() => {
+  return ouvrirCarte(plan, lieux, { x: p.x, z: p.z, portrait }, quetesPourLaCarte(), { deLoin, viser }).then(() => {
     commandes.actives = avant;
   });
 }
 
 // Le prénom du personnage : demandé à la première arrivée, affiché en haut de l'écran ; il se
 // change dans la maison.
-const pastillePrenom = Object.assign(document.createElement('p'), { className: 'hud-prenom', textContent: etat.prenom });
+const pastillePrenom = Object.assign(document.createElement('p'), { className: 'hud-prenom' });
+const visage = Object.assign(document.createElement('span'), { className: 'hud-visage', hidden: true });
+const prenomAffiche = Object.assign(document.createElement('span'), { className: 'hud-prenom-mot', textContent: etat.prenom });
+pastillePrenom.append(visage, prenomAffiche);
+/** Le visage du personnage à côté de son prénom, avec la tenue qu'il porte. */
+function montrerLePortrait(): void {
+  if (!portrait) return;
+  visage.style.backgroundImage = `url(${portrait})`;
+  visage.hidden = false;
+}
 (document.querySelector('.hud-ville') ?? document.body).prepend(pastillePrenom);
 async function choisirPrenom(): Promise<void> {
   const avant = commandes.actives;
@@ -2736,7 +2783,7 @@ async function choisirPrenom(): Promise<void> {
   if (!prenom) return;
   etat.prenom = prenom;
   retenirPrenomEcrit(prenom);
-  pastillePrenom.textContent = prenom;
+  prenomAffiche.textContent = prenom;
   void sauverEtat(etat);
 }
 /** Prépare tout ce qui servira en promenade : ce qui se cache derrière un bâtiment, ce qui n'est pas
@@ -2773,6 +2820,11 @@ soleilSur(heros.racine.position.x, heros.racine.position.z);
 renderer.shadowMap.needsUpdate = true;
 preparerLePlan();
 preparerLaPromenade();
+refaireLePortrait = () => {
+  portrait = portraitDuHeros() ?? portrait;
+  montrerLePortrait();
+};
+refaireLePortrait();
 soleilSur(heros.racine.position.x, heros.racine.position.z);
 renderer.shadowMap.needsUpdate = true;
 villePrete = true;
@@ -2814,6 +2866,8 @@ if (adresse.has('essai')) {
         vueFixe = v.length === 6 ? (v as [number, number, number, number, number, number]) : null;
       },
       grandDefi: essaiGrandDefi,
+      /** Les lieux où l'on peut agir : un menu s'ouvre d'un coup, sans y marcher (captures). */
+      points,
       tour: () => void faireUnTour(),
       prenom: () => void choisirPrenom(),
       gazette: () => void ouvrirLaGazette(),

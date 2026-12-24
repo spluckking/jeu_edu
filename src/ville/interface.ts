@@ -4,6 +4,7 @@
 import { avecPrenom } from './prenom-ecrit.ts';
 import { bruitage } from '../son/bruitages.ts';
 import { dire } from '../son/voix.ts';
+import { picto } from '../ui/pictos.ts';
 import { euros } from './argent.ts';
 import { aEntendre, decouper } from './mots.ts';
 
@@ -36,7 +37,8 @@ export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'
   const p = creer('p', classe);
   const morceaux = decouper(avecPrenom(texte));
   if (ecouter && morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
-    const b = bouton('ecouter-tout', '🔊');
+    const b = bouton('ecouter-tout', '');
+    b.append(picto('ecouter'));
     b.setAttribute('aria-label', 'Écouter toute la phrase');
     b.addEventListener('click', () => {
       bruitage.touche();
@@ -81,6 +83,45 @@ export const icone = (id: string, prefixe = 'icone-'): HTMLImageElement => {
     img.addEventListener('error', () => (img.src = `${import.meta.env.BASE_URL}icones/icone-${secours}.webp`), { once: true });
   return img;
 };
+
+/** L'en-tête d'un menu : son titre dans le bandeau, et la croix qui le ferme. */
+export function teteDeMenu(titre: string, fermer: () => void): HTMLElement {
+  const tete = creer('div', 'menu-tete');
+  const x = bouton('fermer-croix', '');
+  x.append(picto('fermer'));
+  x.setAttribute('aria-label', 'Fermer');
+  x.addEventListener('click', () => {
+    bruitage.touche();
+    fermer();
+  });
+  tete.append(creer('p', 'exercice-titre', titre), x);
+  return tete;
+}
+
+/** Ouvre un menu par-dessus la ville. La croix, un toucher à côté ou le geste « retour » de la
+ *  tablette le ferment. contenu reçoit de quoi le fermer lui-même. */
+export function ouvrirMenu(titre: string, classe: string, ferme: () => void, contenu: (fermer: () => void) => HTMLElement[]): void {
+  const f = creer('div', 'exercice-fond menu-fond');
+  const fermer = (): void => {
+    if (!f.isConnected) return;
+    f.remove();
+    ferme();
+  };
+  const s = creer('section', `exercice menu ${classe}`);
+  s.append(teteDeMenu(titre, fermer), ...contenu(fermer));
+  f.append(s);
+  f.addEventListener('click', (e) => {
+    if (e.target === f) fermer();
+  });
+  document.body.append(f);
+}
+
+/** Le geste « retour » de la tablette : il ferme le menu du dessus, s'il a une croix. */
+export function fermerLeMenuDuDessus(): boolean {
+  const x = [...document.querySelectorAll<HTMLButtonElement>('.fermer-croix')].filter((b) => b.offsetParent !== null).at(-1);
+  x?.click();
+  return Boolean(x);
+}
 
 /** Une carte avec un titre, un texte à lire et des boutons ; renvoie le bouton touché. */
 export function carte(f: HTMLElement, titre: string, texte: string, boutons: string[], contenu: HTMLElement[] = []): Promise<number> {

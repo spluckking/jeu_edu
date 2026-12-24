@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- La pièce du porte-monnaie, en haut de l'écran. -->
+  <ellipse cx="32" cy="35" rx="27" ry="26" fill="#b9791f"/>
+  <circle cx="32" cy="31" r="27" fill="#f2b632"/>
+  <circle cx="32" cy="31" r="21" fill="#ffd96b"/>
+  <path d="M15 24a19 19 0 0 1 17-13" fill="none" stroke="#fff4c9" stroke-width="4" stroke-linecap="round"/>
+  <path d="M32 18l4 8.300 9 1.200-6.600 6.300 1.700 9L32 38.400l-8.100 4.400 1.700-9-6.600-6.300 9-1.200z" fill="#e39a22"/>
+</svg>
