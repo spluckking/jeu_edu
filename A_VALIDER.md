@@ -8,7 +8,7 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
 - Une fois validé, le point passe tel quel dans `docs/archives/textes-valides.md`, et `"valide"` passe à `true` dans le JSON.
 - Les numéros ne changent jamais : `DECISIONS.md` et le code les citent.
 
-**En attente** : les points 31, 33, 41 et 57 ci-dessous. Les textes des points 31, 33 et 41 sont déjà dans le jeu.
+**En attente** : les points 31, 33, 41, 57 et 58 ci-dessous. Les textes des points 31, 33 et 41 sont déjà dans le jeu.
 
 **Anciens points sans validation écrite**, gardés dans l'archive : 9 (noms des cadeaux des manèges) et 11 (noms des lieux de piège, phrases du concours d'écriture). Ces textes sont encore dans le jeu.
 
@@ -32,3 +32,7 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
    - en touchant « Séance du jour », en haut de l'écran : « Voici ce que tu peux faire aujourd’hui. », le bouton « Voir » (il montre l'endroit sur la carte), et quand tout est fini : « Bravo, tu as tout fini pour aujourd’hui ! Tu peux te promener comme tu veux. » ;
    - en touchant le haut-parleur, à côté de la carte : « Les sons », « La musique », « Les bruits », « Oui », « Non », « Les voix restent toujours là pour t’aider. » ;
    - la croix qui ferme un menu : « Fermer » (dit seulement par un lecteur d'écran).
+58. **La nouvelle carte** (`content/ville/carte.json`) : carte refaite à la demande du parent le 24 décembre 2026, **fait dans le programme**. Les noms des lieux, les quêtes et les boutons « Autour de moi » et « Toute la ville » ne changent pas. **À valider**, les textes nouveaux :
+   - la consigne : « Touche une quête pour voir où aller. » (à la place de « Glisse ton doigt sur la carte pour lire le nom des lieux. » : les noms sont maintenant écrits sur la carte) ;
+   - les deux titres de la liste : « Quêtes longues », « Quêtes du jour » ;
+   - dits seulement par un lecteur d'écran : « Voir de plus près », « Voir de plus loin », « Fermer la quête ».

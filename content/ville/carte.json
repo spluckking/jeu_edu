@@ -1,11 +1,13 @@
 {
-  "_lisez-moi": "La carte de la ville : le titre, l'aide, et le nom de chaque lieu quand on passe le doigt dessus. Les noms des lieux des mots de dictée (la tour, le pont) viennent de src/dictee/pieges.ts. valide=false : textes à relire (A_VALIDER.md).",
-  "valide": true,
+  "_lisez-moi": "La carte de la ville : le titre, l'aide, les boutons, les quêtes et le nom de chaque lieu, écrit sur la carte. Les noms des lieux des mots de dictée (la tour, le pont) viennent de src/dictee/pieges.ts. valide=false : textes à relire (A_VALIDER.md, point 58 : aide, longues, duJourPluriel, plus, moins, fermerFiche ; les autres sont validés).",
+  "valide": false,
   "titre": "La carte",
-  "aide": "Glisse ton doigt sur la carte pour lire le nom des lieux.",
+  "aide": "Touche une quête pour voir où aller.",
   "ici": "Tu es ici",
   "longue": "Quête longue",
   "duJour": "Quête du jour",
+  "longues": "Quêtes longues",
+  "duJourPluriel": "Quêtes du jour",
   "quetes": {
     "chantier": { "titre": "Le chantier", "texte": "Le chantier attend des récoltes, des euros et des coups de main. Va voir ce qu’il manque !" },
     "demande": { "titre": "Une demande", "texte": "{nom} a besoin de toi. Va le voir et touche « Quête »." },
@@ -20,6 +22,9 @@
   },
   "deLoin": "Toute la ville",
   "dePres": "Autour de moi",
+  "plus": "Voir de plus près",
+  "moins": "Voir de plus loin",
+  "fermerFiche": "Fermer la quête",
   "lieux": {
     "maison": "Ta maison",
     "potager": "Ton potager",

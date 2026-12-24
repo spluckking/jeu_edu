@@ -7,7 +7,7 @@ import T from '../../content/ville/menus.json';
 import { bruitage, couperSon, sonCoupe, type SorteDeSon } from '../son/bruitages.ts';
 import { musique } from '../son/musique.ts';
 import { picto, type Picto } from '../ui/pictos.ts';
-import type { QueteCarte } from './carte.ts';
+import { signeDeQuete, type QueteCarte } from './carte-ecran.ts';
 import { bouton, creer, ouvrirMenu, texteALire } from './interface.ts';
 
 /** Une étape de la séance : les devoirs, les mots, les demandes. */
@@ -46,9 +46,7 @@ export function menuSeance(etapes: readonly EtapeSeance[], quetes: readonly Quet
           choisie = q;
           fermer();
         });
-        const signe = creer('span', 'seance-quete-signe', '!');
-        signe.setAttribute('aria-hidden', 'true');
-        ligne.append(signe, mots, voir);
+        ligne.append(signeDeQuete(q), mots, voir);
         liste.append(ligne);
       }
       return [rangee, texteALire(T.journee.aide), liste];

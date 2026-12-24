@@ -78,7 +78,9 @@ import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import gazetteT from '../../content/ville/gazette.json';
 import { editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
 import { lireLaGazette } from './gazette-vue.ts';
-import { lieuxDeLaCarte, ouvrirCarte, photographierLaVille, type Plan, type QueteCarte } from './carte.ts';
+import { lieuxDeLaCarte, photographierLaVille, type Plan } from './carte.ts';
+import { ouvrirCarte, type QueteCarte } from './carte-ecran.ts';
+import type { Picto } from '../ui/pictos.ts';
 import carteT from '../../content/ville/carte.json';
 import { peutTrier } from './poste.ts';
 import { buissonsCharges, peutPecher } from './riviere.ts';
@@ -2644,16 +2646,17 @@ async function ouvrirLaSeance(): Promise<void> {
 }
 /** Toutes les quêtes à montrer sur la carte : les longues (celles de la semaine, le chantier) et
  *  celles du jour (demandes des habitants, courrier, pêche, mûres, potager, révision, stands). */
+const PICTO_LONGUES: Partial<Record<string, Picto>> = { attraction: 'fete', mots: 'crayon', annonces: 'parler' };
 function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   const Q = carteT.quetes;
   const jour = aujourdhuiVille();
   const liste: QueteCarte[] = quetesDuJour()
     .filter((q) => !q.faite)
-    .map((q) => ({ ...(q.lieu === 'fete' ? FORAIN_ROUE : LIEUX.tableau), titre: q.titre, texte: q.phrases.join(' '), longue: true, hauteur: q.lieu === 'fete' ? 2.7 : 3.2 }));
+    .map((q): QueteCarte => ({ ...(q.lieu === 'fete' ? FORAIN_ROUE : LIEUX.tableau), titre: q.titre, texte: q.phrases.join(' '), longue: true, picto: PICTO_LONGUES[q.id] ?? 'etoile', hauteur: q.lieu === 'fete' ? 2.7 : 3.2 }));
   const lieuChantier = etat.projets.enCours ? LIEUX_PROJETS[etat.projets.enCours] : undefined;
-  if (lieuChantier && !etat.projets.termine) liste.push({ ...lieuChantier, ...Q.chantier, longue: true, hauteur: 5 });
-  const duJour = (lieu: { x: number; z: number }, q: { titre: string; texte: string }, hauteur = 2.6): void => {
-    liste.push({ x: lieu.x, z: lieu.z, titre: q.titre, texte: q.texte, longue: false, hauteur });
+  if (lieuChantier && !etat.projets.termine) liste.push({ ...lieuChantier, ...Q.chantier, longue: true, picto: 'marteau', hauteur: 5 });
+  const duJour = (lieu: { x: number; z: number }, q: { titre: string; texte: string }, picto: Picto, hauteur = 2.6): void => {
+    liste.push({ x: lieu.x, z: lieu.z, titre: q.titre, texte: q.texte, longue: false, picto, hauteur });
   };
   const habitants: Array<{ id: string; nom: string; lieu: { x: number; z: number }; elle: boolean }> = [
     { id: 'epiciere', nom: 'L’épicière', lieu: EPICIERE, elle: true },
@@ -2663,22 +2666,22 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   for (const h of habitants) {
     if (!aUneQuete(h.id)) continue;
     const q = h.elle ? Q.demandeF : Q.demande;
-    duJour(h.lieu, { titre: q.titre, texte: q.texte.replace('{nom}', h.nom) });
+    duJour(h.lieu, { titre: q.titre, texte: q.texte.replace('{nom}', h.nom) }, 'coeur');
   }
-  if (peutTrier(etat.poste, jour)) duJour(POSTIERE, Q.courrier);
-  if (peutPecher(etat.riviere, jour)) duJour(LIEUX.ponton, Q.peche, 1.6);
-  if (buissonsCharges(etat.riviere, jour).length) duJour(BUISSONS_MURES[0] ?? LIEUX.ponton, Q.mures, 1.8);
-  if (etat.parcelles.some((p) => p.graine && !p.arrosages.includes(jour))) duJour(LIEUX.potager, Q.potager, 1.6);
-  if (vergerAttend(etat, jour)) duJour(LIEUX.verger, Q.verger, 1.6);
+  if (peutTrier(etat.poste, jour)) duJour(POSTIERE, Q.courrier, 'trier');
+  if (peutPecher(etat.riviere, jour)) duJour(LIEUX.ponton, Q.peche, 'pecher', 1.6);
+  if (buissonsCharges(etat.riviere, jour).length) duJour(BUISSONS_MURES[0] ?? LIEUX.ponton, Q.mures, 'cueillir', 1.8);
+  if (etat.parcelles.some((p) => p.graine && !p.arrosages.includes(jour))) duJour(LIEUX.potager, Q.potager, 'planter', 1.6);
+  if (vergerAttend(etat, jour)) duJour(LIEUX.verger, Q.verger, 'arbre', 1.6);
   const q = etat.dictee.quotidien;
-  if (etat.dictee.mots.length && (!(q.jour === jour && q.fini) || concoursAFaire(etat.dictee, jour))) duJour(LIEUX.tableau, Q.revision, 3.2);
+  if (etat.dictee.mots.length && (!(q.jour === jour && q.fini) || concoursAFaire(etat.dictee, jour))) duJour(LIEUX.tableau, Q.revision, 'crayon', 3.2);
   // Sur la carte, un seul repère pour la fête ; dans la ville, un au-dessus de chaque forain à aider.
   if (!toutFini()) {
-    if (pourLaCarte) duJour(LIEUX.fete, Q.stands);
-    else for (const id of Object.keys(FETE.stands) as IdStand[]) if (!standFini(id)) duJour(devantLeStand(FETE.stands[id]), Q.stands);
+    if (pourLaCarte) duJour(LIEUX.fete, Q.stands, 'jouer');
+    else for (const id of Object.keys(FETE.stands) as IdStand[]) if (!standFini(id)) duJour(devantLeStand(FETE.stands[id]), Q.stands, 'jouer');
   }
-  if (quai?.ouvert()) duJour(FETE.quai.embarquer, quaiT.carte, 3.1);
-  liste.push(...tortue.quetes(pourLaCarte));
+  if (quai?.ouvert()) duJour(FETE.quai.embarquer, quaiT.carte, 'naviguer', 3.1);
+  liste.push(...tortue.quetes(pourLaCarte).map((x): QueteCarte => ({ ...x, picto: 'tortue' })));
   return liste;
 }
 
