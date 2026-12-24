@@ -847,6 +847,53 @@ export async function tourDeManege(id: IdManege, niveau?: number): Promise<void>
   musique.arreter();
 }
 
+// --- Les énigmes de Rose (tortue-ville.ts) -------------------------------------------------------
+/** Ouvrir une boîte de Rose : n questions d'un atelier, au palier de l'enfant. Vrai quand les n
+ *  questions ont eu leur réponse, juste ou corrigée ; faux s'il est sorti avant. */
+export async function epreuveDeRose(f: HTMLElement, id: string, n: number, titre: string, sortie: string): Promise<boolean> {
+  const atelier = STANDS_ESSAI.find((a) => a.id === id);
+  if (!atelier) return true;
+  let faites = 0;
+  await jouerAtelier(f, atelier, {
+    titre,
+    n,
+    focus: [],
+    niveau: (rang) => (rang === 0 ? niveauAtelier(id) : palierAJouer(maitriseDe(sauvegarde, id), paliersDe(id), Math.random).palier),
+    sortie,
+    noter: (question, r) => {
+      if (!r.auHasard) faites++;
+      sauvegarde.journal.push({ instant: new Date().toISOString(), stand: 'rose', manche: 'ville', element: id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
+      noterMaitrise(id, r.premierCoup && !r.aide, question.palier > niveauAtelier(id));
+      sauver();
+    },
+  });
+  return faites >= n;
+}
+/** Le palais n'ouvre, comme les autres manèges, que quand les forains ont fini : ce qu'on dit alors. */
+export const palaisFerme = (): string | null => (toutFini() ? null : fete.manegesFermes);
+/** Traverser une fois le palais des glaces : vrai si l'enfant a trouvé la sortie. cadeau : ce que dit
+ *  la carte à la sortie. */
+export async function palaisDeRose(cadeau: { titre: string; texte: string }): Promise<boolean> {
+  let sorti = false;
+  const suivi = suiviDetente('glaces');
+  musique.demarrer('glaces');
+  await jouerDetente(
+    'glaces',
+    {
+      ...suivi,
+      avancer() {
+        suivi.avancer();
+        if (sorti) return null;
+        sorti = true;
+        return cadeau;
+      },
+    },
+    ctx.plateau,
+  );
+  musique.arreter();
+  return sorti;
+}
+
 // --- Installation --------------------------------------------------------------------------------
 export async function installerFete(c: ContexteFete): Promise<void> {
   ctx = c;

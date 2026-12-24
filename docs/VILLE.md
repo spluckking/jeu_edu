@@ -109,3 +109,24 @@ difficulté : `essai.manege('glaces', 9)` dans la console de `ville.html?essai`.
 - Les personnages regardent vers +x. Un modèle exporté de travers s'ajoute à `DE_COTE` (`modeles.ts`).
 - La tablette ferme Chrome au-delà de 1,5 Go de mémoire graphique. La ville en prend environ 0,8 Go,
   0,9 Go avec les manèges ; elle la rend dès qu'on quitte la page.
+
+## Le trésor de Rose et la petite tortue (24 décembre 2026)
+
+Règles : `src/ville/tortue.ts` (testées). Quête et rencontre : `tortue-ville.ts`. Soins : `tortue-soins.ts`.
+Textes : `content/ville/tortue.json`. Modèles : `scripts/blender/tortue.py`.
+
+| Étape | Où | Ce que fait l'enfant |
+|---|---|---|
+| lettre | sous le tapis de la maison | lire, garder le premier jeton |
+| 1 à 4 | pommier, pont, tour des lettres doubles, épicerie | deviner le lieu, puis 3 questions d'un atelier (fractions, mesures, phrases, monnaie) à son palier |
+| 5 | palais des glaces | traverser le palais (ouvert quand les forains ont fini) |
+| message | carnet de Rose | décoder MOULIN, un dessin par lettre |
+| coffre | moulin | écrire TORTUE avec les jetons, à l'aide des indices |
+
+- Deux boîtes par jour au plus. Le jeu ne nomme jamais le lieu : l'énigme se relit sur la carte et dans
+  le carnet.
+- La petite tortue : quatre soins et une envie par jour donnent des cœurs ; avec eux, elle grandit et
+  reçoit des accessoires choisis par l'enfant. Un soin refait le même jour reste permis, sans cœur.
+- Une absence ne lui fait rien : ni faim, ni maladie, ni cœur perdu. Elle est contente de revoir l'enfant.
+- La voix enregistrée dit « ta tortue » à la place du nom choisi (`aVoix`).
+- Essais : `essai.tortue(0 à 6, cœurs)` et `essai.soins()` dans la console de `ville.html?essai`.

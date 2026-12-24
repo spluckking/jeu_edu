@@ -28,7 +28,7 @@ const COUCHES: Record<string, Couche> = {
 };
 /** Pas de neige dessus : les gens et les animaux, l'intérieur de la maison, ce qui se cueille, les
  *  manèges en marche. */
-const SANS = /^(enfant|forain|epiciere|postiere|boulanger$|pepinieriste|maman|ourson|interieur|pomme$|mures|cadeaux|bonhomme|canard|chat$|ecureuil|lapin|rouge-gorge|pousse|carottes|tomates|auto-tamponneuse|barriere-autos|trampoline-jeu|glaces-jeu|chaises-jeu)/;
+const SANS = /^(enfant|forain|epiciere|postiere|boulanger$|pepinieriste|maman|ourson|interieur|pomme$|mures|cadeaux|bonhomme|canard|chat$|ecureuil|lapin|rouge-gorge|pousse|carottes|tomates|auto-tamponneuse|barriere-autos|trampoline-jeu|glaces-jeu|chaises-jeu|tortue)/;
 
 /** Pose la neige sur les matériaux de ce modèle (une fois par fichier : les copies les partagent). */
 export function enneigerLeModele(id: string, racine: THREE.Object3D): void {

@@ -51,6 +51,7 @@ const NOMS_STANDS: Record<string, string> = {
   chantier: 'Défis du chantier',
   horloge: 'Horloge',
   peche: 'Pêche aux canards',
+  rose: 'Énigmes de Rose',
 };
 
 /** Le code : 4 chiffres, choisi la première fois. Se résout à vrai si la porte s'ouvre. */

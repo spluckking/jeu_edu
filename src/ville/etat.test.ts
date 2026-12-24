@@ -24,7 +24,7 @@ describe('état de la ville', () => {
 
   it('reprend une sauvegarde de la version 1 sans argent ni panier', () => {
     const e = lireEtat({ version: 1, position: { x: 1, z: 2, cap: 0 }, lus: ['forain-accueil'] });
-    expect(e.version).toBe(15);
+    expect(e.version).toBe(16);
     expect(e.sol).toEqual([]);
     expect(e.gazette).toEqual({ valideLe: '', premiere: '', histoiresLues: [], chronique: [], lecons: {}, essaiLe: '' });
     expect(e.prenom).toBe('');
@@ -67,6 +67,15 @@ describe('état de la ville', () => {
     expect(lireEtat({ version: 12, prenom: 'x' }).verger).toEqual([null, null, null, null]);
     const arbre = { espece: 'arbre-pommier', arrosages: ['2026-12-14'], cueilli: null };
     expect(lireEtat({ version: 13, verger: [null, arbre] }).verger).toEqual([null, arbre, null, null]);
+  });
+
+  it('une ville de la version 15 garde tout, et la lettre de Rose l’attend', () => {
+    const avant = { ...etatNeuf(), version: 15, prenom: 'Zoé', porteMonnaie: { 200: 3 }, meubles: ['meuble-banc'], ourson: { etape: 6, jour: '2026-12-18', ceJour: 1 } } as Record<string, unknown>;
+    delete avant.tortue;
+    expect(natureDeLEtat(avant)).toBe('connu');
+    expect(lireEtat(avant)).toEqual({ ...avant, version: 16, tortue: etatNeuf().tortue });
+    const tortue = { ...etatNeuf().tortue, etape: 6, nom: 'Pistache', adoptee: '2027-01-10', coeurs: 12 };
+    expect(lireEtat({ ...etatNeuf(), tortue }).tortue).toEqual(tortue);
   });
 
   it('ne jamais écraser une partie que ce code ne sait pas relire', () => {

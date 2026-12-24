@@ -207,8 +207,9 @@ export class Eclats {
   private readonly q = new THREE.Quaternion();
   private readonly s = new THREE.Vector3();
 
-  constructor(nombre = 90) {
-    this.racine = new THREE.InstancedMesh(formeEtoile(0.5, 0.15), new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.08 }), nombre);
+  /** forme : ce qui jaillit (des étoiles, ou les gouttes du bain de la tortue). */
+  constructor(nombre = 90, forme: THREE.BufferGeometry = formeEtoile(0.5, 0.15)) {
+    this.racine = new THREE.InstancedMesh(forme, new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.08 }), nombre);
     this.racine.frustumCulled = false;
     this.grains = Array.from({ length: nombre }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), tour: 0, vie: 0, taille: 0 }));
     for (let i = 0; i < nombre; i++) this.racine.setColorAt(i, new THREE.Color(0xffffff));

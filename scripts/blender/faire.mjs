@@ -10,10 +10,11 @@
 // tournent en même temps (deux au plus : la mémoire de la carte graphique du PC est petite).
 
 import { execFile } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
+import sharp from 'sharp';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, quantize, resample, weld } from '@gltf-transform/functions';
 
@@ -53,6 +54,9 @@ const lancer = (id) =>
     });
   });
 
+// Les petites images dessinées par un script (« vignette » dans tortue.py) vont avec les icônes.
+const VIGNETTES = join(BRUTS, 'icones');
+rmSync(VIGNETTES, { recursive: true, force: true });
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const file = [...ids];
 await Promise.all(
@@ -69,3 +73,5 @@ await Promise.all(
     }
   }),
 );
+if (!essai && existsSync(VIGNETTES))
+  for (const f of readdirSync(VIGNETTES)) await sharp(join(VIGNETTES, f)).webp({ quality: 86 }).toFile(join(RACINE, 'public', 'icones', f.replace('.png', '.webp')));

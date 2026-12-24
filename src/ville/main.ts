@@ -27,6 +27,7 @@ import { installerDictee, MODELES_DE_LA_DICTEE, type PointInteret } from './dict
 import { aUneQuete, donneursDuJour, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
 import { installerVitrine } from './vitrine-ville.ts';
 import { installerOurson } from './ourson-ville.ts';
+import { installerTortue, PHOTO_ROSE } from './tortue-ville.ts';
 import oursonT from '../../content/ville/ourson.json';
 import { aventureAujourdhui, aventurePourLaGazette, demandesVenues } from './aventure-ville.ts';
 import posteT from '../../content/ville/poste.json';
@@ -46,7 +47,7 @@ import { installerPepiniere } from './pepiniere-ville.ts';
 import { installerVerger, vergerAttend, type ArbreVendu } from './verger-ville.ts';
 import type { EtapeArbre } from './verger.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, avanceeDevoirs, epreuveDeRose, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, palaisDeRose, palaisFerme, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -78,7 +79,7 @@ import { lieuxDeLaCarte, ouvrirCarte, photographierLaVille, type Plan, type Quet
 import carteT from '../../content/ville/carte.json';
 import { peutTrier } from './poste.ts';
 import { buissonsCharges, peutPecher } from './riviere.ts';
-import { CADRE_FAMILLE, construirePiece, dedans, ENTREE_INTERIEUR, SORTIE_INTERIEUR, INTERIEUR, PANNEAU_PRENOM, resterDansLaPiece, tapis } from './maison-interieur.ts';
+import { CADRE_FAMILLE, cadrePhoto, construirePiece, dedans, ENTREE_INTERIEUR, SORTIE_INTERIEUR, INTERIEUR, PANNEAU_PRENOM, resterDansLaPiece, tapis } from './maison-interieur.ts';
 import { bruitage, demarrerSon } from '../son/bruitages.ts';
 import { musique, type Piste } from '../son/musique.ts';
 import type { IdStand } from '../scene/fete.ts';
@@ -1224,7 +1225,7 @@ void precharger(
     ...['portail-fete', 'grande-roue', 'forain-roue', 'lampadaire', 'autos-tamponneuses', 'trampoline', 'palais-glaces', 'chaises-volantes'],
     ...Object.keys(FETE.stands).flatMap((id) => [`stand-${id}`, `forain-${id}`]),
     ...FETE.deco.map((d) => d.modele),
-    ...['interieur-lit', 'interieur-armoire', 'interieur-table', 'tour-des-lettres'],
+    ...['interieur-lit', 'interieur-armoire', 'interieur-table', 'tour-des-lettres', 'tortue', 'tortue-objets'],
     ...MODELES_DU_DECOR,
     ...MODELES_DE_LA_DICTEE,
     ...MODELES_ANIMAUX,
@@ -1517,6 +1518,61 @@ installerOurson({
   maman: LIEUX.ourse,
   places: PLACES_OURSON,
   majScene: majOurson,
+});
+
+// --- Le trésor de Rose : la quête, puis la petite tortue (tortue-ville.ts) ---------------------------
+/** Une petite scène filmée : la caméra va où on lui dit, et la ville continue de vivre derrière. */
+function filmer(image: ((dt: number, t: number, camera: THREE.PerspectiveCamera) => void) | null): void {
+  auManege = image && ((dt, t) => {
+    heros.animer(t, 0, 0);
+    if (!dansLaMaison) {
+      neige?.animer(dt, t, camera.position);
+      monde.animer(t);
+      animerHerbe(t);
+      for (const a of animations) a(t, dt);
+    }
+    if (neige) neige.racine.visible = !dansLaMaison;
+    image(dt, t, camera);
+    transparence.suivre(null, camera.position, dt);
+    if (qualite === 'haute') {
+      soleilSur(heros.racine.position.x, heros.racine.position.z);
+      renderer.shadowMap.needsUpdate = true;
+    }
+    renderer.render(scene, camera);
+  });
+  // La caméra revient d'un coup derrière l'enfant.
+  if (!image) camera.position.copy(suivi.pose(heros.racine, 0).position);
+}
+const tortue = await installerTortue({
+  ville,
+  points,
+  obstacles,
+  ...lieuDeLaVille,
+  apresUnChangement: rafraichirHud,
+  hiver: HIVER,
+  ombres: (o) => {
+    if (qualite === 'haute') ombrer(o);
+  },
+  dansLaMaison: () => dansLaMaison,
+  heros: heros.racine,
+  sol: (x, z) => (dedans(x, z) ? 0.02 : sol(x, z)),
+  filmer,
+  places: {
+    pommier: { x: LIEUX.pommier.x - 0.9, z: LIEUX.pommier.z + 2.1, cap: -0.3 },
+    pont: { x: LIEUX.pont.x + 1.1, z: LIEUX.pont.z - 0.7, cap: 0.3 },
+    tour: { ...devantLeStand({ x: LIEUX.tour.x, z: LIEUX.tour.z, cap: LIEUX.tour.cap + 0.6 }, 3), cap: LIEUX.tour.cap },
+    epicerie: { x: 27.2, z: 11.2, cap: -0.3 },
+    palais: { ...devantLeStand({ ...FETE.maneges.glaces, cap: FETE.maneges.glaces.cap + 0.35 }, 5), cap: FETE.maneges.glaces.cap },
+  },
+  moulin: DECOR.moulin,
+  maison: LIEUX.maison,
+  epreuve: epreuveDeRose,
+  palais: palaisDeRose,
+  palaisFerme,
+  // Une seule chose à la fois : la lettre n'apparaît qu'après la Gazette du jour.
+  peutCommencer: () => gazetteLue() || adresse.has('essai'),
+  nomAliment: (id) => nomDe(id).nom,
+  annoncer: annoncerEnVille,
 });
 
 installerVitrine({
@@ -2160,6 +2216,7 @@ renderer.setAnimationLoop((maintenant) => {
   }
   bruitDesPas();
   suivreOurson(dt);
+  tortue.animer(dt);
   animerLesGens(dt, performance.now());
   feter(performance.now());
   monde.animer(t);
@@ -2283,6 +2340,12 @@ async function poserInterieur(): Promise<void> {
   const piece = construirePiece();
   ville.add(piece.piece);
   cadres = piece.cadres;
+  // La photo de Rose et de sa tortue, au mur de gauche, une fois le trésor trouvé.
+  const rose = cadrePhoto(1.24, 0.93);
+  rose.objet.position.set(PHOTO_ROSE.x, 1.55, PHOTO_ROSE.z);
+  rose.objet.rotation.y = Math.PI / 2;
+  ville.add(rose.objet);
+  tortue.photoDeRose(rose);
   for (const id of ['enfant', 'famille'] as const) void lirePhoto(id).then((b) => mettreDansLeCadre(id, b));
   const meubles: Array<{ id: string; longueur: number; x: number; z: number; cap: number; r: number }> = [
     { id: 'interieur-lit', longueur: 2.3, x: -2.9, z: -1.7, cap: 0, r: 1.1 },
@@ -2578,6 +2641,7 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
     else for (const id of Object.keys(FETE.stands) as IdStand[]) if (!standFini(id)) duJour(devantLeStand(FETE.stands[id]), Q.stands);
   }
   if (quai?.ouvert()) duJour(FETE.quai.embarquer, quaiT.carte, 3.1);
+  liste.push(...tortue.quetes(pourLaCarte));
   return liste;
 }
 
@@ -2760,6 +2824,9 @@ if (adresse.has('essai')) {
       etat,
       /** Le moteur et la scène, pour mesurer la fluidité et la mémoire. */
       moteur: { renderer, scene, camera },
+      /** Le trésor de Rose : va à cette étape (6 : la petite tortue est adoptée), puis « S'occuper ». */
+      tortue: (etape: number, coeurs?: number) => tortue.aller(etape, coeurs),
+      soins: () => tortue.soins(),
       donner: (produit: string, n: number) => {
         etat.panier = { ...etat.panier, [produit]: (etat.panier[produit] ?? 0) + n };
       },

@@ -84,7 +84,16 @@ class Bete:
         g.add(list(range(len(pts))), 1.0, 'REPLACE')
         return o
 
-    def lier(self, ailes=()):
+    @classmethod
+    def de(cls, ident, maille):
+        """Une bête modelée ici (tortue.py), pas importée : chaque pièce porte déjà le nom de son os."""
+        b = cls.__new__(cls)
+        b.ident, b.maille, b.os = ident, maille, []
+        maille.name = maille.data.name = ident
+        return b
+
+    def lier(self, ailes=(), pieces=False):
+        """pieces : les points ont déjà leurs os (voir « de ») ; sinon, ils les trouvent par la distance."""
         ad = bpy.data.armatures.new(f'os-{self.ident}')
         a = self.arm = bpy.data.objects.new(f'os-{self.ident}', ad)
         bpy.context.collection.objects.link(a)
@@ -99,9 +108,9 @@ class Bete:
                 e.parent = ad.edit_bones[parent]
         bpy.ops.object.mode_set(mode='OBJECT')
         m = self.maille
-        groupes = {nom: m.vertex_groups.new(name=nom) for nom, *_ in self.os}
+        groupes = {} if pieces else {nom: m.vertex_groups.new(name=nom) for nom, *_ in self.os}
         base = self.os[0][0]
-        for v in m.data.vertices:
+        for v in () if pieces else m.data.vertices:
             parts = {}
             for nom, _, t, q, r, ou in self.os[1:]:
                 if not r:
@@ -160,7 +169,7 @@ class Bete:
         action.use_fake_user = True
         self.gestes = getattr(self, 'gestes', []) + [action]
 
-    def exporter(self):
+    def exporter(self, image='AUTO'):
         a = self.arm
         os.makedirs(SORTIE, exist_ok=True)
         bpy.context.scene.render.fps = IPS
@@ -168,7 +177,7 @@ class Bete:
         a.select_set(True)
         self.maille.select_set(True)
         bpy.context.view_layer.objects.active = a
-        bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, f'{self.ident}.brut.glb'), export_format='GLB', use_selection=True, export_image_format='AUTO', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_influence_nb=4)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, f'{self.ident}.brut.glb'), export_format='GLB', use_selection=True, export_image_format=image, export_image_quality=88, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_influence_nb=4)
         t = sum(len(p.vertices) - 2 for p in self.maille.data.polygons)
         print(f'MODELE {self.ident} : {t} triangles, {len(self.os)} os, gestes {", ".join(x.name for x in self.gestes)}')
         if '--planche' in sys.argv:

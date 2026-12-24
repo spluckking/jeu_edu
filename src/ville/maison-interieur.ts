@@ -62,7 +62,7 @@ export interface Cadre {
   montrer(image: ImageBitmap | null): void;
 }
 
-function cadrePhoto(largeur: number, hauteur: number): Cadre {
+export function cadrePhoto(largeur: number, hauteur: number): Cadre {
   const objet = new THREE.Group();
   const bois = new THREE.MeshStandardMaterial({ color: 0xa8774a, roughness: 0.75 });
   const fond = new THREE.Mesh(new THREE.BoxGeometry(largeur + 0.16, hauteur + 0.16, 0.06), bois);

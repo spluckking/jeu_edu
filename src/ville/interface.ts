@@ -30,8 +30,9 @@ const MOTS_POUR_ECOUTER = 5;
  * 🔊 lit aussi la phrase entière (les consignes ; pas les textes de lecture, comme la Gazette).
  */
 /** Un texte à lire : chaque mot se touche pour l'entendre, et un bouton 🔊 lit le tout (ecouter).
- *  motsEcoutables = false : les mots ne se lisent plus à voix haute (la Gazette : l'enfant lit seul). */
-export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire', ecouter = true, motsEcoutables = true): HTMLElement {
+ *  motsEcoutables = false : les mots ne se lisent plus à voix haute (la Gazette : l'enfant lit seul).
+ *  voix : ce que dit 🔊 quand le texte porte un nom choisi par l'enfant (la voix est enregistrée avant). */
+export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire', ecouter = true, motsEcoutables = true, voix = texte): HTMLElement {
   const p = creer('p', classe);
   const morceaux = decouper(avecPrenom(texte));
   if (ecouter && morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
@@ -39,7 +40,7 @@ export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'
     b.setAttribute('aria-label', 'Écouter toute la phrase');
     b.addEventListener('click', () => {
       bruitage.touche();
-      dire(aEntendre(avecPrenom(texte)));
+      dire(aEntendre(avecPrenom(voix)));
     });
     p.append(b);
   }
@@ -85,7 +86,7 @@ export const icone = (id: string, prefixe = 'icone-'): HTMLImageElement => {
 export function carte(f: HTMLElement, titre: string, texte: string, boutons: string[], contenu: HTMLElement[] = []): Promise<number> {
   return new Promise((ok) => {
     const s = creer('section', 'exercice');
-    s.append(creer('p', 'exercice-titre', titre), texteALire(texte), ...contenu);
+    s.append(creer('p', 'exercice-titre', titre), ...(texte ? [texteALire(texte)] : []), ...contenu);
     const actions = creer('div', 'exercice-actions');
     boutons.forEach((libelle, i) => {
       const b = bouton(i === 0 ? 'bouton-principal' : 'bouton-secondaire', libelle);
