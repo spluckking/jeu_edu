@@ -975,33 +975,61 @@ svg {
 
 /* --- Stands de détente ----------------------------------------------------------------- */
 
+/* Un manège en 3D prend tout l'écran : ici, seulement ses textes et son bouton, par-dessus. */
+.detente-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  touch-action: none;
+}
+
+/* Le temps de monter le décor : un voile clair, qui s'efface quand tout est prêt. */
+.detente-fond::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#bfe4ff, #e9f6ff 62%, #fff8ea);
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+
+.detente-fond.pret::before {
+  opacity: 0;
+}
+
 .detente {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: min(1100px, calc(100% - 32px));
-  height: calc(100% - 32px);
-  padding: 18px 24px;
-  border-radius: 32px;
+  gap: 4px;
+  max-width: min(760px, 100%);
+  padding: 10px 26px 12px;
+  border-radius: 26px;
   background: var(--papier);
   box-shadow: var(--ombre);
   text-align: center;
+  pointer-events: none;
 }
 
-.detente-scene {
-  position: relative;
-  flex: 1;
-  width: 100%;
-  min-height: 0;
+.detente .lecture-titre,
+.detente .lecture-texte {
+  margin: 0;
+  font-size: 1.25rem;
 }
 
-.detente-toile {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 22px;
-  touch-action: none;
+.detente .lecture-titre {
+  font-size: 1.6rem;
+}
+
+/* Les commandes de la ville se cachent pendant ce temps. */
+.au-manege > :is(.zone-joystick, .zone-regard, .courir, .interagir, .choix-parler, .hud-ville, .bouton-parent-ville, .bouton-carte) {
+  visibility: hidden;
 }
 
 /* Le prochain cadeau du manège : une phrase et une barre qui se remplit. */
@@ -1038,7 +1066,7 @@ svg {
 
 .detente-cadeau {
   position: absolute;
-  top: 18px;
+  top: 24%;
   left: 50%;
   translate: -50% 0;
   padding: 14px 26px;

@@ -44,7 +44,7 @@ import { installerPepiniere } from './pepiniere-ville.ts';
 import { installerVerger, vergerAttend, type ArbreVendu } from './verger-ville.ts';
 import type { EtapeArbre } from './verger.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini } from './fete-ville.ts';
+import { appliquerReglagesDuJeu, avanceeDevoirs, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -1531,7 +1531,18 @@ const feteInstallee = installerFete({
   points,
   occupe: occuper,
   forainAttraction: FORAIN_ROUE,
-  portrait: () => `${import.meta.env.BASE_URL}icones/corps-${tenueDuHeros}.webp`,
+  plateau: {
+    moteur: renderer,
+    hiver: HIVER,
+    haute: qualite === 'haute',
+    reflets: scene.environment,
+    heros: () => modele(tenueDuHeros),
+    prendre: (image) => {
+      auManege = image;
+      // La ville revient avec son ombre à elle.
+      renderer.shadowMap.needsUpdate = true;
+    },
+  },
   etat: () => etat.attraction,
   changer: (e) => {
     etat.attraction = e;
@@ -2034,6 +2045,16 @@ addEventListener('visibilitychange', () => {
 const boiteFps = adresse.has('fps') ? document.body.appendChild(Object.assign(document.createElement('p'), { className: 'compteur-fps' })) : null;
 let images = 0;
 let debutFps = performance.now();
+function compterLesImages(): void {
+  if (!boiteFps) return;
+  images++;
+  const ecoule = performance.now() - debutFps;
+  if (ecoule <= 1000) return;
+  boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles · résolution ${resolution.toFixed(2)}`;
+  document.body.dataset.ips = String((images * 1000) / ecoule);
+  images = 0;
+  debutFps = performance.now();
+}
 
 const horloge = new THREE.Timer();
 /** Les petits « ! » des quêtes : branchés une fois la ville prête (voir animerMarques). */
@@ -2041,8 +2062,10 @@ let animerLesMarques: ((t: number, maintenant: number) => void) | null = null;
 /** Les écrans qui couvrent la ville (exercices, stands, carte, Gazette, espace parent, manèges…) :
  *  derrière eux, la ville ne bouge pas, donc on ne la redessine pas (la tablette chauffe moins, et
  *  le stylet répond mieux). L'image d'avant reste affichée. */
-const ECRANS_PAR_DESSUS = '.exercice-fond, .carte-fond, .gazette-fond, .parent-fond, .photo-fond, .vitrine-fond, .pause-fond, .stand-ville:not([hidden])';
+const ECRANS_PAR_DESSUS = '.exercice-fond, .detente-fond, .carte-fond, .gazette-fond, .parent-fond, .photo-fond, .vitrine-fond, .pause-fond, .stand-ville:not([hidden])';
 let ecranParDessus = false;
+/** Le manège ouvert, qui dessine à la place de la ville. */
+let auManege: ((dt: number, t: number) => void) | null = null;
 let villePrete = false;
 let imagesDepuisVerification = 0;
 let imageNumero = 0;
@@ -2065,6 +2088,13 @@ renderer.setAnimationLoop((maintenant) => {
   }
   // Pendant le chargement, l'écran d'attente cache la ville : inutile de la dessiner.
   if (!villePrete) return;
+  if (auManege) {
+    // Un manège de la fête prend tout l'écran (voir detente/jeux.ts) : la ville attend derrière.
+    ajusterResolution(performance.now());
+    auManege(dt, t);
+    compterLesImages();
+    return;
+  }
   if (ecranParDessus) {
     sonDeLEndroit(performance.now());
     // La mesure de la fluidité reprendra au retour dans la ville.
@@ -2124,16 +2154,7 @@ renderer.setAnimationLoop((maintenant) => {
   lampes.suivre(heros.racine.position.x, heros.racine.position.z, dt);
   if (Math.floor(t * 3) !== Math.floor((t - dt) * 3)) verifierLeSac();
   animerLesMarques?.(t, performance.now());
-  if (boiteFps) {
-    images++;
-    const ecoule = performance.now() - debutFps;
-    if (ecoule > 1000) {
-      boiteFps.textContent = `${Math.round((images * 1000) / ecoule)} i/s · ${renderer.info.render.calls} appels · ${Math.round(renderer.info.render.triangles / 1000)} k triangles · résolution ${resolution.toFixed(2)}`;
-      document.body.dataset.ips = String((images * 1000) / ecoule);
-      images = 0;
-      debutFps = performance.now();
-    }
-  }
+  compterLesImages();
 });
 
 await peupler();
@@ -2684,6 +2705,7 @@ if (adresse.has('essai')) {
       gazette: () => void ouvrirLaGazette(),
       liste: () => dictee.ouvrirLaListe(),
       stand: (id: IdStand) => ouvrirStand(id),
+      manege: (id: IdManege) => void tourDeManege(id),
       /** L'état de la ville (celui de l'essai, jamais enregistré avec la vraie partie). */
       etat,
       /** Le moteur et la scène, pour mesurer la fluidité et la mémoire. */

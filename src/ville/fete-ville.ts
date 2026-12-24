@@ -11,6 +11,7 @@
 
 import { chargerContenus, lireContenu, type Contenu, type Element, type TypeContenu } from '../contenus/contenus.ts';
 import { jouerDetente, type SuiviDetente } from '../detente/jeux.ts';
+import type { Plateau } from '../detente/scene-manege.ts';
 import { compter, objectif, type IdManege, uniteDe } from '../detente/objectifs.ts';
 import { apresReponse, palierAJouer } from '../memoire/maitrise.ts';
 import { maitriseDe, paliersDe } from './maitrise-fete.ts';
@@ -60,8 +61,8 @@ export interface ContexteFete {
   maneges: Record<IdManege, { x: number; z: number }>;
   /** Où se tient le forain de l'attraction. */
   forainAttraction: { x: number; z: number };
-  /** L'image du personnage en pied, dans sa tenue du moment. */
-  portrait(): string;
+  /** Le moteur 3D et le personnage, prêtés aux manèges. */
+  plateau: Plateau;
   /** L'état de l'attraction, gardé avec la ville. */
   etat(): EtatAttraction;
   changer(e: EtatAttraction): void;
@@ -830,12 +831,14 @@ async function monterSurLeManege(id: IdManege): Promise<void> {
     document.body.append(f);
     await carte(f, NOMS_MANEGES[id], fete.manegesFermes, ['D’accord']);
     f.remove();
-  } else {
-    musique.demarrer(id);
-    await jouerDetente(id, suiviDetente(id), ctx.portrait());
-    musique.arreter();
-  }
+  } else await tourDeManege(id);
   ctx.occupe(false);
+}
+/** Le manège lui-même (aussi pour la page d'essai, sans attendre la fin des stands). */
+export async function tourDeManege(id: IdManege): Promise<void> {
+  musique.demarrer(id);
+  await jouerDetente(id, suiviDetente(id), ctx.plateau);
+  musique.arreter();
 }
 
 // --- Installation --------------------------------------------------------------------------------
