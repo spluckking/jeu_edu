@@ -1,6 +1,6 @@
 {
-  "_lisez-moi": "Les menus de la ville (src/ville/menus-ville.ts) : « Séance du jour » (toucher la barre du haut) et « Les sons » (le haut-parleur). Les titres et les textes des quêtes viennent de carte.json et de demandes.json. valide=false : textes à relire (A_VALIDER.md, point 57).",
-  "valide": false,
+  "_lisez-moi": "Les menus de la ville (src/ville/menus-ville.ts) : « Séance du jour » (toucher la barre du haut) et « Les sons » (le haut-parleur). Les titres et les textes des quêtes viennent de carte.json et de demandes.json. Textes validés par le parent (point 57).",
+  "valide": true,
   "fermer": "Fermer",
   "journee": {
     "aide": "Voici ce que tu peux faire aujourd’hui.",

@@ -270,3 +270,15 @@ Les points de `A_VALIDER.md` déjà traités, tels qu'ils ont été écrits. Pou
    - **les boutons et les titres** : « Le trésor de Rose », « Sous le tapis », « Regarder », « Ouvrir la lettre », « Plus tard », « Le carnet de Rose », « Continuer », « Le message secret », « Ouvrir le coffre », « Bonjour Rose ! », « Lire », « L’énigme », « Les indices de Rose », « D’accord ! », « Ouvrir la boîte », « Entrer dans le palais », « La boîte bleue », « Le vieux coffre », « Rose et sa tortue », « La vieille tortue », « Caresser » ;
    - **sur la carte et près du moulin** : « Ramène ta petite tortue dans ta maison : son enclos est prêt. », « {tortue} t’attend dans ta maison. », « La vieille tortue dort dans la paille du moulin, bien au chaud. Elle se réveillera au printemps. ».
    **Validé par le parent le 24 décembre 2026.**
+
+57. **Les menus « Séance du jour » et « Les sons »** (`content/ville/menus.json`) : interface plus soignée demandée par le parent le 24 décembre 2026, **fait dans le programme**. Les titres et les phrases des quêtes sont ceux de la carte, déjà dans le jeu. **À valider**, les textes nouveaux :
+   - en touchant « Séance du jour », en haut de l'écran : « Voici ce que tu peux faire aujourd’hui. », le bouton « Voir » (il montre l'endroit sur la carte), et quand tout est fini : « Bravo, tu as tout fini pour aujourd’hui ! Tu peux te promener comme tu veux. » ;
+   - en touchant le haut-parleur, à côté de la carte : « Les sons », « La musique », « Les bruits », « Oui », « Non », « Les voix restent toujours là pour t’aider. » ;
+   - la croix qui ferme un menu : « Fermer » (dit seulement par un lecteur d'écran).
+   **Validé par le parent le 24 décembre 2026.**
+
+58. **La nouvelle carte** (`content/ville/carte.json`) : carte refaite à la demande du parent le 24 décembre 2026, **fait dans le programme**. Les noms des lieux, les quêtes et les boutons « Autour de moi » et « Toute la ville » ne changent pas. **À valider**, les textes nouveaux :
+   - la consigne : « Touche une quête pour voir où aller. » (à la place de « Glisse ton doigt sur la carte pour lire le nom des lieux. » : les noms sont maintenant écrits sur la carte) ;
+   - les deux titres de la liste : « Quêtes longues », « Quêtes du jour » ;
+   - dits seulement par un lecteur d'écran : « Voir de plus près », « Voir de plus loin », « Fermer la quête ».
+   **Validé par le parent le 24 décembre 2026.**

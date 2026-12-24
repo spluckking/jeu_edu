@@ -1,6 +1,6 @@
 {
-  "_lisez-moi": "La carte de la ville : le titre, l'aide, les boutons, les quêtes et le nom de chaque lieu, écrit sur la carte. Les noms des lieux des mots de dictée (la tour, le pont) viennent de src/dictee/pieges.ts. valide=false : textes à relire (A_VALIDER.md, point 58 : aide, longues, duJourPluriel, plus, moins, fermerFiche ; les autres sont validés).",
-  "valide": false,
+  "_lisez-moi": "La carte de la ville : le titre, l'aide, les boutons, les quêtes et le nom de chaque lieu, écrit sur la carte. Les noms des lieux des mots de dictée (la tour, le pont) viennent de src/dictee/pieges.ts. Textes validés par le parent (points 22, 24, 52 et 58).",
+  "valide": true,
   "titre": "La carte",
   "aide": "Touche une quête pour voir où aller.",
   "ici": "Tu es ici",
