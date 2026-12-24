@@ -108,6 +108,10 @@ function rassemblerPhrases() {
   // 6. Les phrases des menus « Séance du jour » et « Les sons », une fois validées.
   const menus = JSON.parse(readFileSync(join(RACINE, 'content', 'ville', 'menus.json'), 'utf8'));
   if (menus.valide) for (const p of [menus.journee.aide, menus.journee.fini, menus.sons.aide]) ajouter(p);
+
+  // 7. La consigne de la carte, une fois validée.
+  const carte = JSON.parse(readFileSync(join(RACINE, 'content', 'ville', 'carte.json'), 'utf8'));
+  if (carte.valide) ajouter(carte.aide);
   return phrases;
 }
 
