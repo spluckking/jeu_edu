@@ -1,7 +1,7 @@
 // Les stands de détente (jeu libre) : autos tamponneuses, trampoline, palais des glaces.
 // Pas de chrono, pas de score qui baisse, pas d'échec : on joue tant qu'on veut et on
 // revient à la fête quand on veut. En 3D, en plein écran, par le moteur de la ville (scene-manege.ts) ;
-// les règles sont à part, dans regles.ts.
+// les règles sont à part, dans regles-*.ts, et la difficulté suit l'enfant sans se montrer (niveau.ts).
 // Chaque étoile, saut réussi ou palais traversé compte pour le prochain cadeau du manège.
 
 import * as THREE from 'three';
@@ -12,7 +12,8 @@ import { confettis } from '../ui/confettis.ts';
 import { autos3D } from './autos-3d.ts';
 import { chaises3D } from './chaises-3d.ts';
 import { glaces3D } from './glaces-3d.ts';
-import { creerScene, type Plateau } from './scene-manege.ts';
+import { Niveau } from './niveau.ts';
+import { creerScene, type Partie, type Plateau } from './scene-manege.ts';
 import { trampoline3D } from './trampoline-3d.ts';
 
 /** Le lien avec la progression du manège (src/detente/objectifs.ts, gardée dans la sauvegarde). */
@@ -21,7 +22,12 @@ export interface SuiviDetente {
   objectif(): { fait: number; depuis: number; but: number; unite: string; cadeau: string | null };
   /** Un de plus ; renvoie le cadeau gagné à ce palier, s'il y en a un. */
   avancer(): { titre: string; texte: string } | null;
+  /** Le niveau de ce manège, gardé d'un jour à l'autre. */
+  niveau(): number;
+  garderNiveau(n: number): void;
 }
+/** Les nouveautés déjà expliquées depuis l'ouverture de la ville. */
+const expliquees = new Set<string>();
 
 const TITRES: Record<IdDetente, [string, string]> = {
   autos: ['Les autos tamponneuses', 'Touche la piste pour conduire. Attrape les étoiles !'],
@@ -101,8 +107,25 @@ export function jouerDetente(id: IdDetente, suivi: SuiviDetente, plateau: Platea
     document.body.append(fond);
     document.body.classList.add('au-manege');
 
-    const message = (t: string): void => {
+    // Une phrase remplace la consigne le temps de la lire ; une explication n'est pas coupée par la suite.
+    let [finMessage, jusqua] = [0, 0];
+    const dire = (t: string, duree: number): void => {
       consigne.textContent = t;
+      window.clearTimeout(finMessage);
+      finMessage = window.setTimeout(() => (consigne.textContent = consigneTexte), duree);
+    };
+    const partie: Partie = {
+      message(t) {
+        if (performance.now() > jusqua) dire(t, 3500);
+      },
+      nouveau(t) {
+        if (expliquees.has(t)) return;
+        expliquees.add(t);
+        jusqua = performance.now() + 7000;
+        dire(t, 8000);
+      },
+      compte,
+      niveau: new Niveau(suivi.niveau(), (n) => suivi.garderNiveau(n)),
     };
     let actif = true;
     let fermer = (): void => {};
@@ -110,6 +133,7 @@ export function jouerDetente(id: IdDetente, suivi: SuiviDetente, plateau: Platea
       bruitage.touche();
       actif = false;
       window.clearTimeout(finCadeau);
+      window.clearTimeout(finMessage);
       fermer();
       fond.remove();
       document.body.classList.remove('au-manege');
@@ -119,7 +143,7 @@ export function jouerDetente(id: IdDetente, suivi: SuiviDetente, plateau: Platea
     void (async () => {
       const s = await creerScene(plateau, ...PLACE[id]);
       s.marges = () => ({ haut: (carte.getBoundingClientRect().bottom + 12) / innerHeight, bas: 1 - (retour.getBoundingClientRect().top - 12) / innerHeight });
-      const jeu = id === 'autos' ? await autos3D(s, message, compte) : id === 'trampoline' ? await trampoline3D(s, message, compte) : id === 'chaises' ? await chaises3D(s, compte) : await glaces3D(s, message, compte);
+      const jeu = await { autos: autos3D, trampoline: trampoline3D, chaises: chaises3D, glaces: glaces3D }[id](s, partie);
       if (!actif) return s.jeter();
       jeu.cadrer();
       jeu.animer(0, 0);
@@ -150,7 +174,7 @@ export function jouerDetente(id: IdDetente, suivi: SuiviDetente, plateau: Platea
         ou.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
         s.camera.updateMatrixWorld();
         rayon.setFromCamera(ou, s.camera);
-        jeu.doigt(appui, rayon, pose);
+        jeu.doigt(appui, rayon, pose, new THREE.Vector2(e.clientX / innerHeight, -e.clientY / innerHeight));
       };
       fond.addEventListener('pointerdown', (e) => {
         if (!(e.target as HTMLElement).closest('button')) doigt(e, true, true);

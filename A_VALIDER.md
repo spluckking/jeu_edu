@@ -4,11 +4,11 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
 
 **Comment s'en servir**
 
-- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 55**), l'endroit où il s'affiche et la phrase exacte.
+- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 56**), l'endroit où il s'affiche et la phrase exacte.
 - Une fois validé, le point passe tel quel dans `docs/archives/textes-valides.md`, et `"valide"` passe à `true` dans le JSON.
 - Les numéros ne changent jamais : `DECISIONS.md` et le code les citent.
 
-**En attente** : les points 31, 33 et 41 ci-dessous. Ces textes sont déjà dans le jeu.
+**En attente** : les points 31, 33, 41 et 55 ci-dessous. Les textes des points 31, 33 et 41 sont déjà dans le jeu ; ceux du point 55 ne sont pas encore publiés.
 
 **Anciens points sans validation écrite**, gardés dans l'archive : 9 (noms des cadeaux des manèges) et 11 (noms des lieux de piège, phrases du concours d'écriture). Ces textes sont encore dans le jeu.
 
@@ -27,3 +27,9 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
    - à la fin : « Du premier coup : 2 sur 3. », « Prime du reporter : 2 € ! Tu as très bien lu. », « Demain, trouve tout du premier coup : la prime du reporter t’attend ! », « La prime du reporter se gagne au premier questionnaire du jour. À demain ! ».
 
 41. **Lire avant de répondre, et refaire la journée** (`src/memoire/attention.ts`, `src/ui/attention.ts`, `src/essais/stand-vue.ts`, `src/ville/fete-ville.ts`, `src/ville/gazette-vue.ts`) : demandé par le parent le 6 décembre 2026, principe validé. Une réponse fausse donnée en moins de 1 s + 0,25 s par mot de la question compte « au hasard » ; deux d'affilée, les réponses se cachent le temps de relire (3 s au moins, 0,4 s par mot). Dans les ateliers, une réponse au hasard ne compte pas et ajoute une question (au plus autant que la partie). 5 réponses justes du premier coup d'affilée : 50 centimes. La Gazette ouvre ses questions après un temps de lecture (3 mots par seconde, 2 minutes au plus). Espace parent : « Refaire la journée d'aujourd'hui » (Gazette à relire, exercices de la fête à refaire ; l'argent gagné reste, la prime du reporter ne se regagne pas ; les révisions de mots et de tables, la dictée et les demandes ne changent pas). Textes déjà montrés au parent : « Lis bien la question avant de répondre. », le bonus « Bravo, lecteur attentif ! 5 bonnes réponses du premier coup : tu gagnes 50 centimes. ». **À valider**, les autres : « Tu as répondu trop vite : une question de plus. », « Lis d’abord le journal… », et la confirmation du parent « Refaire la journée ? La Gazette sera à relire et les exercices de la fête à refaire. L’argent gagné reste, et la prime du reporter ne se regagne pas. ».
+
+55. **Les manèges : nouvelles règles, niveau qui suit l'enfant** (`content/ville/maneges.json`) : demandé par le parent le 24 décembre 2026. Ces phrases remplacent la consigne pendant quelques secondes, en haut du manège. Elles s'affichent, elles ne sont pas lues à voix haute. Une explication ne vient qu'une fois, quand la nouveauté apparaît. **À valider** :
+   - autos tamponneuses : « Une auto a pris une étoile. Tamponne-la pour la récupérer ! », « Roule sur les flèches : elles te lancent ! », « Bravo, tu as toutes les étoiles ! » ;
+   - trampoline : « En l’air, glisse ton doigt comme la flèche : tu fais une figure ! », « Belle figure ! », « 3 figures à la suite, bravo ! » ;
+   - palais des glaces : « Trouve la clé : elle ouvre la cage de l’étoile. », « Trouve toutes les clés : elles ouvrent la cage de l’étoile. », « Le sol bleu glisse : tu avances jusqu’au bout ! », « Marche sur le bouton : il ouvre des portes et en ferme d’autres. », « Suis les pas dorés. », « Bravo, tu as trouvé la sortie ! Un autre palais t’attend. » (avant : « Un palais plus grand t’attend. ») ;
+   - chaises volantes : « Les nuages gris te font rebondir : passe à côté ! », « Bravo, toute la file de ballons ! ».

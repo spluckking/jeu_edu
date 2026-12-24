@@ -100,6 +100,9 @@ réussis, palais traversés, ballons éclatés. À chaque palier, un cadeau.
 | glaces | les palais traversés | 1, 3, 6, 10, 15, puis tous les 5 |
 | chaises | les ballons éclatés | 10, 25, 45, 70, 100, puis tous les 35 |
 
+La difficulté de chaque manège suit l'enfant, de 1 à 12, sans qu'il la voie (`src/detente/niveau.ts`) :
+elle monte quand tout réussit, redescend quand c'est dur. Le journal la donne dans `maneges.niveaux`.
+
 Les manèges sont gratuits ; ils ouvrent quand l'enfant a aidé tous les forains du jour.
 
 **Catalogue des cadeaux** (le code est dans `src/detente/objectifs.ts`) :
@@ -113,5 +116,5 @@ Les manèges sont gratuits ; ils ouvrent quand l'enfant a aidé tous les forains
   `lunettes-miroir`, `haut-paillettes`. Les chaises volantes n'ont pas encore d'accessoire :
   seulement des décorations.
 
-Le journal contient `maneges` (`compte`, `paliers`, `decorations` par manège) et `garderobe`
+Le journal contient `maneges` (`compte`, `paliers`, `decorations`, `niveaux` par manège) et `garderobe`
 (`possedes`, `porte`).

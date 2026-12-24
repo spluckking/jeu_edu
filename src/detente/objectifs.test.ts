@@ -78,5 +78,12 @@ describe('un nouveau manège', () => {
     expect(s.compte).toEqual({ autos: 12, trampoline: 3, glaces: 1, chaises: 0 });
     expect(s.decorations.chaises).toEqual([]);
     expect(s.decorations.autos).toHaveLength(1);
+    // D'avant les niveaux aussi : tout commence au plus simple.
+    expect(s.niveaux).toEqual({ autos: 1, trampoline: 1, glaces: 1, chaises: 1 });
+  });
+
+  it('garde les niveaux déjà atteints', () => {
+    const s = { ...suiviManegesNeuf(), niveaux: { autos: 6.5, trampoline: 3 } } as unknown as SuiviManeges;
+    expect(completerSuivi(s).niveaux).toEqual({ autos: 6.5, trampoline: 3, glaces: 1, chaises: 1 });
   });
 });

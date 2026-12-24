@@ -2705,7 +2705,7 @@ if (adresse.has('essai')) {
       gazette: () => void ouvrirLaGazette(),
       liste: () => dictee.ouvrirLaListe(),
       stand: (id: IdStand) => ouvrirStand(id),
-      manege: (id: IdManege) => void tourDeManege(id),
+      manege: (id: IdManege, niveau?: number) => void tourDeManege(id, niveau),
       /** L'état de la ville (celui de l'essai, jamais enregistré avec la vraie partie). */
       etat,
       /** Le moteur et la scène, pour mesurer la fluidité et la mémoire. */

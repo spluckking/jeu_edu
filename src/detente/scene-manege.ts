@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloner } from 'three/addons/utils/SkeletonUtils.js';
+import type { Niveau } from './niveau.ts';
 import { Gestes } from '../ville/gestes.ts';
 import { modele } from '../ville/modeles.ts';
 import { guirlandes } from '../ville/monde-scene.ts';
@@ -31,9 +32,24 @@ export interface Manege3D {
   animer(dt: number, t: number): void;
   /** L'écran a changé de taille : recadrer. */
   cadrer(): void;
-  /** Le doigt posé ou glissé (appui), ou levé. pose : il vient de se poser. */
-  doigt(appui: boolean, rayon: THREE.Raycaster, pose: boolean): void;
+  /** Le doigt posé ou glissé (appui), ou levé. pose : il vient de se poser. ou : sa place sur
+   *  l'écran, en part de sa hauteur (x vers la droite, y vers le haut). */
+  doigt(appui: boolean, rayon: THREE.Raycaster, pose: boolean, ou: THREE.Vector2): void;
 }
+
+/** Ce que jeux.ts prête à un manège pour une partie. */
+export interface Partie {
+  /** Une phrase courte, le temps de la lire ; ensuite la consigne revient. */
+  message(texte: string): void;
+  /** Pareil, mais une seule fois par visite de la ville : pour expliquer une nouveauté. */
+  nouveau(texte: string): void;
+  /** Un de plus vers le compte du manège. */
+  compte(): void;
+  niveau: Niveau;
+}
+
+/** Des sons de plus en plus aigus quand on enchaîne : les notes d'une gamme douce. */
+export const montee = (suite: number): number => 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, Math.max(0, suite - 1))]! / 12);
 
 export interface Scene3D {
   scene: THREE.Scene;

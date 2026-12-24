@@ -1,11 +1,13 @@
 // Les chaises volantes en 3D : l'enfant tourne au-dessus de la fête, assis dans sa nacelle ; appuyer
-// le fait monter, et il éclate les ballons qui viennent vers lui. Les règles sont dans regles.ts.
+// le fait monter, et il éclate les ballons qui viennent vers lui. Les règles sont dans
+// regles-chaises.ts.
 
 import * as THREE from 'three';
+import T from '../../content/ville/maneges.json';
 import { bruitage } from '../son/bruitages.ts';
 import { modele } from '../ville/modeles.ts';
-import { VolDesChaises, type Ballon } from './regles.ts';
-import { duModele, ombrer, perso, type Manege3D, type Scene3D } from './scene-manege.ts';
+import { VolDesChaises } from './regles-chaises.ts';
+import { duModele, montee, ombrer, perso, type Manege3D, type Partie, type Scene3D } from './scene-manege.ts';
 
 const COULEURS = [0xff5a6e, 0x3fb4f5, 0xffc93d, 0x6fcf4a, 0xb06be0, 0xff8a3c];
 /** Le rayon du tour de l'enfant, celui des autres nacelles, et le bord de la couronne. */
@@ -15,9 +17,9 @@ const BORD = 5.6;
 const HAUT_COURONNE = 10.7;
 const HABITANTS = ['epiciere', 'boulanger', 'postiere'];
 
-export async function chaises3D(s: Scene3D, compte: () => void): Promise<Manege3D> {
+export async function chaises3D(s: Scene3D, partie: Partie): Promise<Manege3D> {
   const { scene, camera } = s;
-  const jeu = new VolDesChaises(Math.random, COULEURS.length);
+  const jeu = new VolDesChaises(Math.random, COULEURS.length, partie.niveau);
   // Tout ce qui tourne : la couronne, les nacelles, l'enfant, ses ballons et la caméra. Le sol et la
   // fête restent en place.
   const tour = new THREE.Group();
@@ -118,10 +120,24 @@ export async function chaises3D(s: Scene3D, compte: () => void): Promise<Manege3
     tour.add(o);
     return { o, corps, bout };
   });
-  const placer = (o: THREE.Object3D, bal: Ballon, t: number): void => {
-    const angle = bal.loin / RAYON;
-    o.position.set(Math.cos(angle) * RAYON, VolDesChaises.hauteur(bal, t), -Math.sin(angle) * RAYON);
-  };
+  const placer = (o: THREE.Object3D, loin: number, y: number): THREE.Vector3 => o.position.set(Math.cos(loin / RAYON) * RAYON, y, -Math.sin(loin / RAYON) * RAYON);
+  const doree = new THREE.MeshStandardMaterial({ color: 0xffc62e, emissive: 0xff9a00, emissiveIntensity: 0.4, roughness: 0.2, metalness: 0.4, envMapIntensity: 2.2 });
+  // Les nuages gris, moelleux.
+  const coton = new THREE.MeshStandardMaterial({ color: 0xa9b2c6, roughness: 1 });
+  const boule = new THREE.SphereGeometry(1, 14, 10);
+  const nuages = [0, 1, 2].map(() => {
+    const o = new THREE.Group();
+    for (const [dx, dy, r] of [[-0.75, -0.08, 0.5], [0, 0.12, 0.72], [0.75, -0.02, 0.54], [0.25, -0.22, 0.58]] as const) {
+      const m = new THREE.Mesh(boule, coton);
+      m.position.set(dx, dy, 0);
+      m.scale.set(r, r * 0.82, r * 0.9);
+      m.castShadow = true;
+      o.add(m);
+    }
+    o.visible = false;
+    tour.add(o);
+    return o;
+  });
 
   let appui = false;
   let suivi = jeu.y;
@@ -140,22 +156,46 @@ export async function chaises3D(s: Scene3D, compte: () => void): Promise<Manege3
     },
     animer(dt, t) {
       const eclates = jeu.maj(dt, appui, t);
-      tour.rotation.y += (VolDesChaises.ALLURE / RAYON) * 0.8 * dt;
+      tour.rotation.y += (jeu.allure / RAYON) * 0.8 * dt;
       tour.updateMatrixWorld();
       for (const e of eclates) {
-        if (!bruitage.son('ballon', 0.8)) bruitage.reussite();
-        const angle = e.loin / RAYON;
-        v.set(Math.cos(angle) * RAYON, VolDesChaises.hauteur(e, t), -Math.sin(angle) * RAYON).applyMatrix4(tour.matrixWorld);
-        s.eclats.jaillir(v, [COULEURS[e.couleur]!, 0xffffff], 16, 4.2, 0.26);
-        compte();
+        if (e.quoi === 'nuage') {
+          bruitage.son('boing-rate', 0.6);
+          s.eclats.jaillir(v.set(Math.cos(e.nuage.loin / RAYON) * RAYON, e.nuage.y, -Math.sin(e.nuage.loin / RAYON) * RAYON).applyMatrix4(tour.matrixWorld), [0xd5dbe8, 0xffffff], 14, 3.2, 0.24);
+          continue;
+        }
+        const b = e.ballon;
+        v.set(Math.cos(b.loin / RAYON) * RAYON, VolDesChaises.hauteur(b, t), -Math.sin(b.loin / RAYON) * RAYON).applyMatrix4(tour.matrixWorld);
+        if (e.quoi === 'file') {
+          bruitage.finDeManche();
+          s.eclats.jaillir(v, [0xffd447, 0xff7a8a, 0x7fd3ff, 0x9be36a], 34, 6, 0.32);
+          moi?.gestes.unefois('joie', 1);
+          partie.message(T.chaises.file);
+          continue;
+        }
+        if (!bruitage.son('ballon', 0.8, 0.9 * montee(e.suite) ** 0.5)) bruitage.reussite();
+        s.eclats.jaillir(v, [b.dore ? 0xffc62e : COULEURS[b.couleur]!, 0xffffff], 14, 4.2, 0.26);
+        partie.compte();
       }
       reserve.forEach((r, i) => {
         const bal = jeu.ballons[i];
         r.o.visible = bal !== undefined;
         if (!bal) return;
-        r.corps.material = r.bout.material = matieres[bal.couleur]!;
-        placer(r.o, bal, t);
+        r.corps.material = r.bout.material = bal.dore ? doree : matieres[bal.couleur]!;
+        r.o.scale.setScalar(bal.dore ? 1.25 : 1);
+        placer(r.o, bal.loin, VolDesChaises.hauteur(bal, t));
         r.o.rotation.z = Math.sin(t * 1.7 + bal.phase) * 0.09;
+      });
+      nuages.forEach((o, i) => {
+        const n = jeu.nuages[i];
+        o.visible = n !== undefined;
+        if (!n) return;
+        if (n.loin < 14) partie.nouveau(T.chaises.nuage);
+        placer(o, n.loin, n.y);
+        o.rotation.y = n.loin / RAYON + 0.5;
+        // Touché, il s'écrase puis reprend sa forme.
+        const k = o.scale.y + ((n.touche && n.loin > -1.5 ? 0.6 : 1) - o.scale.y) * Math.min(1, dt * 12);
+        o.scale.set(1.25 + (1 - k) * 0.6, k, 1.25);
       });
       mienne.placer(RAYON, jeu.y + Math.sin(t * 3) * 0.06, jeu.vy * 0.035);
       moi?.gestes.avancer(dt);

@@ -84,3 +84,19 @@ Les **lieux de piège** d'orthographe (mots en -tion, lettres doubles, m devant 
 - **Lieux** (grands projets) : recettes de la boulangerie (grammes, litres, fractions), musée, bibliothèque, mairie, caserne, centre de tri.
 - **Vie de la ville** : amitié avec les habitants, anniversaire de l'enfant, habitant anglophone, défis au tableau d'affichage.
 - **Pause calme** au milieu de la séance (elle existait dans l'ancienne fête, retirée le 2 décembre 2026).
+
+## Les manèges de la fête (24 décembre 2026)
+
+En 3D, en plein écran, dessinés par le moteur de la ville (`src/detente/scene-manege.ts`). Les règles
+sont à part et testées à chaque niveau par un joueur simulé (`regles-*.ts`, `regles.test.ts`).
+
+| Manège | Ce qu'on fait | Ce qui se corse, du niveau 1 à 12 |
+|---|---|---|
+| autos | ramasser les étoiles posées en figure | les autres autos en prennent (il faut les tamponner), vont plus vite ; plaques à flèches |
+| trampoline | toucher au bon moment, puis glisser comme les flèches | jusqu'à 4 flèches par saut, 4 sens, moment plus court |
+| glaces | trouver l'étoile | plus grand, plusieurs chemins, clés, sol qui glisse, portes et bouton |
+| chaises | suivre des files de ballons | traits plus tordus, plus vite, nuages à éviter |
+
+Rien n'est retiré, pas de chrono montré. Un palais sans issue ou avec un piège est écarté avant
+d'être montré ; un indice s'allume après 16 secondes sans se rapprocher. Pour essayer une
+difficulté : `essai.manege('glaces', 9)` dans la console de `ville.html?essai`.

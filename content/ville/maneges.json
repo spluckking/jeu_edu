@@ -1,0 +1,25 @@
+{
+  "valide": false,
+  "autos": {
+    "volee": "Une auto a pris une étoile. Tamponne-la pour la récupérer !",
+    "turbo": "Roule sur les flèches : elles te lancent !",
+    "figure": "Bravo, tu as toutes les étoiles !"
+  },
+  "trampoline": {
+    "fleches": "En l’air, glisse ton doigt comme la flèche : tu fais une figure !",
+    "figure": "Belle figure !",
+    "suite": "{n} figures à la suite, bravo !"
+  },
+  "glaces": {
+    "cle": "Trouve la clé : elle ouvre la cage de l’étoile.",
+    "cles": "Trouve toutes les clés : elles ouvrent la cage de l’étoile.",
+    "glace": "Le sol bleu glisse : tu avances jusqu’au bout !",
+    "portes": "Marche sur le bouton : il ouvre des portes et en ferme d’autres.",
+    "aide": "Suis les pas dorés.",
+    "sortie": "Bravo, tu as trouvé la sortie ! Un autre palais t’attend."
+  },
+  "chaises": {
+    "nuage": "Les nuages gris te font rebondir : passe à côté !",
+    "file": "Bravo, toute la file de ballons !"
+  }
+}

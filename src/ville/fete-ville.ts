@@ -821,6 +821,11 @@ function suiviDetente(id: IdManege): SuiviDetente {
       sauver();
       return null;
     },
+    niveau: () => sauvegarde.maneges.niveaux[id],
+    garderNiveau(n) {
+      sauvegarde.maneges = { ...sauvegarde.maneges, niveaux: { ...sauvegarde.maneges.niveaux, [id]: n } };
+      sauver();
+    },
   };
 }
 
@@ -834,10 +839,11 @@ async function monterSurLeManege(id: IdManege): Promise<void> {
   } else await tourDeManege(id);
   ctx.occupe(false);
 }
-/** Le manège lui-même (aussi pour la page d'essai, sans attendre la fin des stands). */
-export async function tourDeManege(id: IdManege): Promise<void> {
+/** Le manège lui-même. niveau : pour la page d'essai, une difficulté choisie, qui n'est pas gardée. */
+export async function tourDeManege(id: IdManege, niveau?: number): Promise<void> {
   musique.demarrer(id);
-  await jouerDetente(id, suiviDetente(id), ctx.plateau);
+  const suivi = suiviDetente(id);
+  await jouerDetente(id, niveau === undefined ? suivi : { ...suivi, niveau: () => niveau, garderNiveau: () => {} }, ctx.plateau);
   musique.arreter();
 }
 

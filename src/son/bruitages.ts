@@ -264,9 +264,10 @@ export const bruitage = {
     note(1319, 0.5, 0.7, 0.12);
   },
   /** Un bruitage enregistré (rien tant qu'il n'est pas chargé : il n'a pas d'équivalent fabriqué).
-   *  Vrai s'il a été joué : sinon, l'appelant peut jouer un son de secours. */
-  son(id: Bruit, force = 0.7): boolean {
-    return jouer(`bruitage-${id}`, force);
+   *  Vrai s'il a été joué : sinon, l'appelant peut jouer un son de secours.
+   *  hauteur : 1, tel quel ; 2, une octave plus haut. */
+  son(id: Bruit, force = 0.7, hauteur = 1): boolean {
+    return jouer(`bruitage-${id}`, force, hauteur);
   },
   /** Un pas, jamais tout à fait le même : dans l'herbe sur les pavés ou sur des
    *  planches (sans enregistrement : de petits chocs sourds, fabriqués). */

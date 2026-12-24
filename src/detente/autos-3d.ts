@@ -1,11 +1,12 @@
 // Les autos tamponneuses en 3D : la piste brillante, ses barrières, l'auto de l'enfant et celles de
-// trois habitants. Les règles sont dans regles.ts.
+// trois habitants, les étoiles en figure, les plaques à flèches. Les règles sont dans regles-autos.ts.
 
 import * as THREE from 'three';
+import T from '../../content/ville/maneges.json';
 import { bruitage } from '../son/bruitages.ts';
 import { modele } from '../ville/modeles.ts';
-import { PisteAutos } from './regles.ts';
-import { duModele, enSerie, formeEtoile, lueur, matiereEtoile, ombrer, perso, repeindre, toutCadrer, type Manege3D, type Scene3D } from './scene-manege.ts';
+import { PisteAutos } from './regles-autos.ts';
+import { duModele, enSerie, formeEtoile, lueur, matiereEtoile, montee, ombrer, perso, repeindre, toutCadrer, type Manege3D, type Partie, type Scene3D } from './scene-manege.ts';
 
 const COULEURS = [0xff4f5e, 0x3fb4f5, 0xffc02e, 0x62c944];
 const CONDUCTEURS = ['epiciere', 'boulanger', 'postiere'];
@@ -47,12 +48,35 @@ function solDeLaPiste(l: number, p: number): THREE.Texture {
   return t;
 }
 
-export async function autos3D(s: Scene3D, message: (t: string) => void, compte: () => void): Promise<Manege3D> {
+/** Une plaque qui lance : trois chevrons, qui défilent vers l'avant (+z). */
+function chevrons(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#1fb6c9';
+  g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#fff6c4';
+  g.lineWidth = 15;
+  g.lineCap = g.lineJoin = 'round';
+  for (const y of [-42, 0, 42, 84, 126]) {
+    g.beginPath();
+    g.moveTo(26, y + 12);
+    g.lineTo(64, y + 34);
+    g.lineTo(102, y + 12);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+export async function autos3D(s: Scene3D, partie: Partie): Promise<Manege3D> {
   const { scene, camera } = s;
   // La piste suit la forme de l'écran : debout ou couché, elle le remplit.
   const debout = innerHeight > innerWidth;
   const [L, P] = debout ? [12, 14] : [16, 12];
-  const jeu = new PisteAutos(L, P, Math.random);
+  const jeu = new PisteAutos(L, P, Math.random, partie.niveau);
 
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: solDeLaPiste(L, P), roughness: 0.38, metalness: 0.15 }));
   sol.position.y = 0.05;
@@ -86,6 +110,8 @@ export async function autos3D(s: Scene3D, message: (t: string) => void, compte: 
     if (poteau) scene.add(enSerie(poteau, coin));
   }
 
+  const doree = matiereEtoile();
+  const petite = formeEtoile(0.4);
   const corps = await Promise.all(
     jeu.autos.map(async (_, i) => {
       const o = new THREE.Group();
@@ -106,21 +132,48 @@ export async function autos3D(s: Scene3D, message: (t: string) => void, compte: 
         qui.o.position.set(0, 0.9 - qui.bassin(), -0.38);
         penche.add(duModele(qui.o));
       }
+      // Les étoiles qu'elle a prises, au-dessus d'elle.
+      const butin = [0, 1, 2].map(() => {
+        const e = new THREE.Mesh(petite, doree);
+        e.visible = false;
+        o.add(e);
+        return e;
+      });
       scene.add(o);
-      return { o, penche, qui };
+      return { o, penche, qui, butin };
     }),
   );
 
-  const etoile = new THREE.Mesh(formeEtoile(0.62), matiereEtoile());
-  etoile.castShadow = true;
-  const halo = lueur(0xffd65a, 3.2);
-  scene.add(etoile, halo);
+  // Une petite réserve d'étoiles, réutilisée ; chacune a sa lueur au sol.
+  const forme = formeEtoile(0.56);
+  const etoiles = Array.from({ length: 14 }, () => {
+    const o = new THREE.Mesh(forme, doree);
+    const halo = lueur(0xffd65a, 1.7);
+    o.castShadow = true;
+    o.visible = halo.visible = false;
+    scene.add(o, halo);
+    return { o, halo };
+  });
+  const matPlaque = new THREE.MeshStandardMaterial({ map: chevrons(), emissive: 0x2fd6ea, emissiveIntensity: 0.25, roughness: 0.5 });
+  const formePlaque = new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2).rotateY(Math.PI);
+  const plaques = [0, 1].map(() => {
+    const m = new THREE.Mesh(formePlaque, matPlaque);
+    m.position.y = 0.075;
+    m.receiveShadow = true;
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
   // Là où le doigt a touché : un anneau qui se referme.
   const but = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
   but.position.y = 0.09;
   scene.add(but);
+  // Un cercle clair sous l'auto de l'enfant : il se repère d'un coup d'œil.
+  const mienne = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.62, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
+  mienne.position.y = 0.085;
+  scene.add(mienne);
 
-  let etoiles = 0;
+  let prises = 0;
   const plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4);
   const v = new THREE.Vector3();
   const base = new THREE.Vector3();
@@ -141,19 +194,39 @@ export async function autos3D(s: Scene3D, message: (t: string) => void, compte: 
     },
     animer(dt, t) {
       for (const e of jeu.maj(dt)) {
+        v.set(e.x, 1.1, e.z);
         if (e.quoi === 'choc') {
           bruitage.son('tamponneuse', 0.8);
-          s.eclats.jaillir(v.set(e.x, 0.8, e.z), [0xfff2b0, 0xffffff, 0xffd447], 10, 3.6);
+          s.eclats.jaillir(v, [0xfff2b0, 0xffffff, 0xffd447], 10, 3.6);
           tremble = 1;
+        } else if (e.quoi === 'etoile') {
+          prises++;
+          bruitage.son('etoile', 0.7, montee(e.suite));
+          s.eclats.jaillir(v, [0xffd447, 0xffb02e, 0xfff2b0], 12, 4.2, 0.28);
+          partie.compte();
+          if (prises % 25 === 0) partie.message(`Bravo, ${prises} étoiles !`);
+        } else if (e.quoi === 'volee') partie.nouveau(T.autos.volee);
+        else if (e.quoi === 'lachee') s.eclats.jaillir(v, [0xffd447, 0xffffff, 0x9ad8ff], 20, 5, 0.3);
+        else if (e.quoi === 'turbo') {
+          bruitage.son('envol', 0.6);
+          s.eclats.jaillir(v, [0x7ff0ff, 0xffffff], 12, 3.4);
         } else {
-          etoiles++;
-          bruitage.son('etoile');
-          s.eclats.jaillir(v.set(e.x, 1.3, e.z), [0xffd447, 0xffb02e, 0xfff2b0], 18, 4.4, 0.3);
+          bruitage.finDeManche();
+          s.eclats.jaillir(v, [0xffd447, 0xff7a8a, 0x7fd3ff, 0x9be36a], 34, 6, 0.32);
           corps[0]!.qui?.gestes.unefois('joie', 1.1);
-          compte();
-          message(etoiles % 10 === 0 ? `Bravo, ${etoiles} étoiles !` : `Étoiles : ${etoiles}`);
+          partie.message(T.autos.figure);
         }
       }
+      plaques.forEach((m, i) => {
+        const p = jeu.plaques[i];
+        m.visible = p !== undefined;
+        if (!p) return;
+        partie.nouveau(T.autos.turbo);
+        m.position.x = p.x;
+        m.position.z = p.z;
+        m.rotation.y = p.cap;
+      });
+      matPlaque.map!.offset.y = (t * 0.55) % 1;
       jeu.autos.forEach((a, i) => {
         const c = corps[i]!;
         c.o.position.set(a.x, 0.05, a.z);
@@ -164,17 +237,31 @@ export async function autos3D(s: Scene3D, message: (t: string) => void, compte: 
         c.penche.rotation.set(-avant * 0.008 + Math.sin(a.secousse * 16) * a.secousse * 0.1, 0, cote * 0.022 + Math.cos(a.secousse * 13) * a.secousse * 0.08);
         c.penche.position.y = Math.abs(Math.sin(t * 17 + i)) * Math.min(1, Math.abs(avant) / 4) * 0.02;
         c.qui?.gestes.avancer(dt);
+        c.butin.forEach((e, k) => {
+          e.visible = k < a.butin;
+          const tour = t * 2.4 + (k * Math.PI * 2) / Math.max(1, a.butin);
+          e.position.set(a.butin > 1 ? Math.sin(tour) * 0.6 : 0, 3.1 + Math.sin(t * 3 + k) * 0.08, a.butin > 1 ? Math.cos(tour) * 0.6 : 0);
+          e.rotation.y = Math.sin(t * 2.4 + k) * 0.6 - a.cap;
+        });
       });
-      etoile.position.set(jeu.etoile.x, 1.25 + Math.sin(t * 2.6) * 0.14, jeu.etoile.z);
-      etoile.rotation.y = t * 1.8;
-      halo.position.copy(etoile.position);
+      etoiles.forEach(({ o, halo }, i) => {
+        const e = jeu.etoiles[i];
+        o.visible = halo.visible = e !== undefined;
+        if (!e) return;
+        // Lâchée par une auto, elle fait un petit bond avant de se poser.
+        o.position.set(e.x, 1.1 + Math.sin(t * 2.6 + e.id) * 0.12 + Math.sin(Math.min(1, e.vol / 0.45) * Math.PI) * 1.2, e.z);
+        o.rotation.set(-0.5, Math.sin(t * 1.9 + e.id * 0.6) * 0.75, 0);
+        halo.position.copy(o.position);
+      });
       const m = but.material as THREE.MeshBasicMaterial;
       m.opacity = Math.max(0, m.opacity - dt * 1.1);
       but.scale.setScalar(0.8 + m.opacity * 0.7);
       // La caméra accompagne un peu l'auto de l'enfant.
       tremble = Math.max(0, tremble - dt * 4);
       const moi = jeu.autos[0]!;
-      camera.position.set(base.x + moi.x * 0.07 + Math.sin(t * 70) * tremble * 0.05, base.y, base.z + moi.z * 0.05);
+      mienne.position.x = moi.x;
+      mienne.position.z = moi.z;
+      camera.position.set(base.x + moi.x * 0.07 + Math.sin(t * 70) * tremble * 0.06, base.y, base.z + moi.z * 0.05);
     },
   };
 }
