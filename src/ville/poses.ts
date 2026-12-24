@@ -131,6 +131,12 @@ const GESTES = {
 } satisfies Record<string, Geste>;
 export type NomDeGeste = keyof typeof GESTES;
 
+/** La tenue au bonnet a un autre squelette (Mixamo) : le nom de ses os, dans celui des autres. */
+const MIXAMO: Record<string, string> = { Hips: 'Hip', Spine1: 'Spine01', Spine2: 'Spine02', Head: 'Head' };
+for (const [cote, l] of [['Left', 'L_'], ['Right', 'R_']] as const)
+  for (const [a, b] of [['UpLeg', 'Thigh'], ['Leg', 'Calf'], ['Foot', 'Foot'], ['Arm', 'Upperarm'], ['ForeArm', 'Forearm']] as const) MIXAMO[cote + a] = l + b;
+export const nomDeLOs = (nom: string): string => (nom.startsWith('mixamorig') ? (MIXAMO[nom.replace(/^mixamorig:?/, '')] ?? nom) : nom);
+
 const IPS = 15;
 const DEGRES = Math.PI / 180;
 
@@ -149,7 +155,7 @@ export function creerGestes(scene: THREE.Object3D, attente: THREE.AnimationClip 
   const versModele = o.getWorldQuaternion(new THREE.Quaternion()).invert();
   // Comment chaque os est orienté au repos : sert à tourner autour des axes du modèle, et non des siens.
   const repere = new Map(os.map((b) => [b.name, versModele.clone().multiply(b.parent!.getWorldQuaternion(new THREE.Quaternion()))] as const));
-  const bassin = os.find((b) => b.name === 'Hip');
+  const bassin = os.find((b) => nomDeLOs(b.name) === 'Hip');
   const haut = bassin ? bassin.getWorldPosition(new THREE.Vector3()).sub(o.getWorldPosition(new THREE.Vector3())).length() : 0;
   const montee = bassin ? new THREE.Vector3(0, haut, 0).applyQuaternion(bassin.parent!.getWorldQuaternion(new THREE.Quaternion()).invert()).divideScalar(bassin.parent!.getWorldScale(new THREE.Vector3()).x) : null;
   const e = new THREE.Euler();
@@ -166,7 +172,7 @@ export function creerGestes(scene: THREE.Object3D, attente: THREE.AnimationClip 
       m.setTime(t * g.duree);
       const pose: Pose = g.pose(t);
       os.forEach((b, k) => {
-        const r = pose[b.name];
+        const r = pose[nomDeLOs(b.name)];
         q.copy(b.quaternion);
         if (r) {
           const p = repere.get(b.name)!;
@@ -181,7 +187,7 @@ export function creerGestes(scene: THREE.Object3D, attente: THREE.AnimationClip 
     // L'attente place aussi chaque os : sans ça, le corps changerait un peu de taille en passant d'un geste à l'autre.
     m.setTime(0);
     for (const b of os) if (b !== bassin) pistes.push(new THREE.VectorKeyframeTrack(`${b.name}.position`, [0], b.position.toArray()));
-    if (bassin) pistes.push(new THREE.VectorKeyframeTrack('Hip.position', temps, places));
+    if (bassin) pistes.push(new THREE.VectorKeyframeTrack(`${bassin.name}.position`, temps, places));
     return new THREE.AnimationClip(nom, g.duree, pistes);
   });
 }

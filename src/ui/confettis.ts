@@ -7,6 +7,8 @@ const reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Lance des confettis depuis ce point de l'écran (en pixels), ou du haut de l'écran. */
 export function confettis(nombre = 26, depart?: { x: number; y: number }): void {
+  // La ville l'entend : le personnage sautera de joie, ses voisins applaudiront (voir ville/main.ts).
+  dispatchEvent(new Event('confettis'));
   if (reduit.matches) return;
   const boite = document.createElement('div');
   boite.className = 'confettis';

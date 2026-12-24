@@ -32,12 +32,23 @@ function libererLesImages(racine: THREE.Object3D): void {
   });
 }
 
+/** Ces modèles ont été exportés tournés d'un quart de tour : sans ceci, le personnage marche de côté.
+ *  Tous les autres regardent vers +x. */
+const DE_COTE = new Set(['enfant-bonnet']);
+function redresser(g: GLTF): void {
+  const pivot = new THREE.Group();
+  pivot.rotation.y = Math.PI / 2;
+  pivot.add(...g.scene.children);
+  g.scene.add(pivot);
+}
+
 function charger(id: string): Promise<GLTF | null> {
   let p = charges.get(id);
   if (!p) {
     p = chargeur
       .loadAsync(`${import.meta.env.BASE_URL}modeles/${id}.glb`)
       .then((g) => {
+        if (DE_COTE.has(id)) redresser(g);
         aLArrivee(id, g);
         libererLesImages(g.scene);
         return g;

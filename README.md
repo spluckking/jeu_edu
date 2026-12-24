@@ -16,6 +16,7 @@ Règles de travail (branche, validation des textes, vie privée) : `CLAUDE.md`.
 | `npm run voix` | Génère les voix (Azure) des phrases connues d'avance dans `public/voix/` |
 | `npm run sons` | Génère musiques et bruitages (ElevenLabs) dans `public/sons/` |
 | `npm run niveaux` | Met tous les sons au même volume (à lancer après chaque son ajouté) |
+| `node scripts/blender/faire.mjs ID…` | Fabrique des modèles avec Blender, gratuit et sans compte (options au début du fichier) |
 | `node scripts/textures-modeles.mjs` | Allège les textures des modèles 3D (à lancer après chaque modèle ajouté) |
 
 ## Pages

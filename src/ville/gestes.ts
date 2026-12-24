@@ -39,6 +39,12 @@ export class Gestes {
     this.passerA(a, fondu);
   }
 
+  /** Change l'allure d'un geste, sans le relancer. */
+  allure(nom: string, k: number): void {
+    const a = this.actions.get(nom);
+    if (a) a.timeScale = k;
+  }
+
   /** Un geste joué une fois, en « duree » secondes (par défaut : la sienne), puis retour au fond. */
   unefois(nom: string, duree = 0, fondu = 0.15): void {
     const a = this.actions.get(nom);

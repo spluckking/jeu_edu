@@ -17,6 +17,8 @@ import { creerCommandes } from '../controles/joystick.ts';
 import { garderobeNeuve } from '../recompenses/recompenses.ts';
 import { Atelier } from '../scene/atelier.ts';
 import { choisirPalette } from '../scene/palette.ts';
+import { Gestes } from './gestes.ts';
+import { creerGestes, type NomDeGeste } from './poses.ts';
 import { creerPersonne } from '../scene/personne.ts';
 import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
@@ -90,10 +92,12 @@ import meubles from '../../content/ville/meubles.json';
 import { chargerEtat, remplacerEtat, sauvegardeEnLectureSeule, sauverEtat, type EtatVille } from './etat.ts';
 import { lireSauvegarde } from '../sauvegarde/stockage.ts';
 import { semerGazon } from './gazon.ts';
+import { creerOmbresDouces } from './ombres-douces.ts';
 import { creerTerrain } from './terrain.ts';
 import { modele, preparerLesModeles, precharger } from './modeles.ts';
 import { enneiger, enneigerLeModele } from './neige-posee.ts';
 import { creerTraces } from './traces.ts';
+import { habillerPourLHiver } from './tenue-hiver.ts';
 import { heureDe, lumiereDe, type Lumiere } from './moment.ts';
 import { boucler } from './boucle.ts';
 import { creerLampes } from './lampes.ts';
@@ -140,10 +144,12 @@ const renderer = new THREE.WebGLRenderer({ canvas: el<HTMLCanvasElement>('scene'
 // enregistré. Pas au milieu d'un exercice : dès qu'il est fini (voir la boucle).
 let aRelancer = false;
 renderer.domElement.addEventListener('webglcontextrestored', () => (aRelancer = true));
-// Avant un rechargement, la mémoire graphique est rendue tout de suite : sans ça, l'ancienne ville et
-// la nouvelle y tenaient ensemble, et la tablette fermait la page.
-addEventListener('pagehide', (e) => {
-  if (!e.persisted) renderer.forceContextLoss();
+// Quand on quitte la page, la mémoire graphique est rendue tout de suite : sans ça, l'ancienne ville
+// et la nouvelle y tenaient ensemble, et la tablette fermait Chrome. Même si Chrome garde la page en
+// réserve pour le bouton « retour » (environ 500 Mo chacune) : si on y revient, la ville se relance.
+addEventListener('pagehide', () => renderer.forceContextLoss());
+addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
 });
 const scene = new THREE.Scene();
 const COULEUR_CIEL = HIVER ? 0xdde6ef : palette.ciel.bas;
@@ -253,7 +259,11 @@ scene.add(ville);
 /** Les bâtiments et les arbres qui cachent l'enfant deviennent transparents. */
 const transparence = creerTransparence(renderer, scene, camera, ville);
 ville.add(creerTerrain(280, HIVER));
-if (HIVER) preparerLesModeles((id, g) => enneigerLeModele(id, g.scene));
+if (HIVER)
+  preparerLesModeles((id, g) => {
+    enneigerLeModele(id, g.scene);
+    if (id.startsWith('enfant')) habillerPourLHiver(g);
+  });
 const neige = HIVER ? creerNeige(qualite === 'haute' ? 2600 : 1300) : null;
 if (neige) scene.add(neige.racine);
 // La rivière et l'étang (le plan est dans monde.ts ; les chemins sont peints dans le sol).
@@ -400,9 +410,19 @@ function poserCentre(o: THREE.Object3D, longueur: number, x: number, z: number, 
   o.position.set(x - c.x, -b.min.y, z - c.z);
 }
 
-const melangeurs: THREE.AnimationMixer[] = [];
-/** Les gens de la ville : ils se tournent vers l'enfant quand il s'approche, puis reprennent leur pose. */
-const gens: Array<{ o: THREE.Object3D; face: number; repos: number }> = [];
+/** Les gens de la ville : ils se tournent vers l'enfant quand il s'approche et le saluent, puis
+ *  reprennent leur pose. salut : quand il pourra de nouveau être salué. */
+interface Gens {
+  o: THREE.Object3D;
+  face: number;
+  repos: number;
+  gestes: Gestes;
+  pres: boolean;
+  salut: number;
+}
+const gens: Gens[] = [];
+/** Au-delà, personne ne bouge : on ne le verrait pas. */
+const VUE_DES_GENS = 48;
 /** Pose un habitant devant chez lui, avec son animation d'attente. face : le quart de tour propre à
  *  ce modèle. Rend l'objet, ou null si le modèle manque. */
 async function poserHabitant(id: string, hauteur: number, place: { x: number; z: number; cap: number }, face = 0): Promise<THREE.Object3D | null> {
@@ -412,27 +432,46 @@ async function poserHabitant(id: string, hauteur: number, place: { x: number; z:
   poser(o, 'y', hauteur, place.x, place.z, place.cap + face);
   ville.add(o);
   if (qualite === 'haute') ombrer(o);
-  gens.push({ o, face: FACE_TRIPO + face, repos: o.rotation.y });
   const attente = g.animations.find((a) => /idle/i.test(a.name)) ?? g.animations[0];
-  if (attente) {
-    const m = new THREE.AnimationMixer(o);
-    m.clipAction(attente).play();
-    // Chacun commence à un autre moment : ils ne respirent pas tous ensemble.
-    m.update((gens.length * 0.73) % attente.duration);
-    melangeurs.push(m);
-  }
+  const clips = attente ? [Object.assign(attente.clone(), { name: 'attente' }), ...creerGestes(o, attente, ['saluer', 'applaudir'])] : [];
+  const gestes = new Gestes(o, clips);
+  gens.push({ o, face: FACE_TRIPO + face, repos: o.rotation.y, gestes, pres: false, salut: 0 });
+  gestes.boucle('attente', 0);
+  // Chacun commence à un autre moment : ils ne respirent pas tous ensemble.
+  if (attente) gestes.avancer((gens.length * 0.73) % attente.duration);
   return o;
 }
 /** Tourne de a vers b par le plus court chemin. */
 const versAngle = (a: number, b: number, part: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * part;
-function tournerLesGens(dt: number): void {
+function animerLesGens(dt: number, maintenant: number): void {
   const h = heros.racine.position;
   for (const g of gens) {
     const dx = h.x - g.o.position.x;
     const dz = h.z - g.o.position.z;
-    const voulu = Math.hypot(dx, dz) < 4.5 ? Math.atan2(dx, dz) + g.face : g.repos;
-    g.o.rotation.y = versAngle(g.o.rotation.y, voulu, 1 - Math.exp(-dt * 5));
+    const loin = Math.hypot(dx, dz);
+    if (loin > VUE_DES_GENS) continue;
+    const pres = loin < 4.5;
+    // Il arrive : un signe de la main, pas à chaque passage.
+    if (pres && !g.pres && maintenant > g.salut) {
+      g.salut = maintenant + 40000;
+      g.gestes.unefois('saluer', 0, 0.25);
+    }
+    g.pres = pres;
+    g.o.rotation.y = versAngle(g.o.rotation.y, pres ? Math.atan2(dx, dz) + g.face : g.repos, 1 - Math.exp(-dt * 5));
+    g.gestes.avancer(dt);
   }
+}
+/** Une réussite (des confettis) : il saute de joie, et ceux qui sont tout près applaudissent. Si un
+ *  écran couvre la ville, c'est pour quand elle revient. */
+let aFeter = 0;
+addEventListener('confettis', () => (aFeter = performance.now() + 60000));
+function feter(maintenant: number): void {
+  if (!aFeter) return;
+  if (maintenant < aFeter) {
+    heros.geste?.('joie');
+    for (const g of gens) if (g.pres) g.gestes.unefois('applaudir', 0, 0.25);
+  }
+  aFeter = 0;
 }
 
 // L'épicerie, au bord de la place, face au centre ; l'épicière devant ; le pommier de l'autre côté.
@@ -1093,6 +1132,8 @@ interface Heros {
   animer(temps: number, pas: number, salut: number): void;
   /** Change de tenue (un autre modèle du héros), sans bouger. */
   habiller?(g: GLTF): void;
+  /** Un petit geste joué une fois, s'il est arrêté. */
+  geste?(nom: NomDeGeste, duree?: number): void;
 }
 
 /** Chaque tenue complète est un modèle Tripo (content/modeles/modeles.json, champ « tenue »).
@@ -1124,44 +1165,49 @@ function herosTripo(g: GLTF): Heros {
   const racine = new THREE.Group();
   ville.add(racine);
   let corps = new THREE.Object3D();
-  let m = new THREE.AnimationMixer(corps);
-  let actions: Record<'attente' | 'marche' | 'course', THREE.AnimationAction | null> = { attente: null, marche: null, course: null };
-  let enCours: THREE.AnimationAction | null = null;
+  let gestes = new Gestes(corps, []);
+  let enCours = '';
   const habiller = (h: GLTF): void => {
-    m.stopAllAction();
+    gestes.melangeur.stopAllAction();
     racine.remove(corps);
     corps = h.scene;
+    const clips: THREE.AnimationClip[] = [];
+    const clip = (nom: string, motif: RegExp, retoucher = (c: THREE.AnimationClip): THREE.AnimationClip => c.clone()): void => {
+      const c = h.animations.find((x) => motif.test(x.name));
+      if (c) clips.push(Object.assign(retoucher(c), { name: nom }));
+    };
+    clip('attente', /idle/i);
+    clip('marche', /walk/i);
+    clip('course', /run/i, boucler);
+    clips.push(...creerGestes(corps, clips[0], ['joie', 'ramasser', 'saluer']));
     poser(corps, 'y', 1.75, 0, 0, 0);
     if (qualite === 'haute') ombrer(corps);
     racine.add(corps);
-    m = new THREE.AnimationMixer(corps);
-    const clip = (nom: RegExp, retoucher = (c: THREE.AnimationClip): THREE.AnimationClip => c): THREE.AnimationAction | null => {
-      const c = h.animations.find((a) => nom.test(a.name));
-      return c ? m.clipAction(retoucher(c)) : null;
-    };
-    actions = { attente: clip(/idle/i), marche: clip(/walk/i), course: clip(/run/i, boucler) };
-    enCours = actions.attente;
-    enCours?.play();
+    gestes = new Gestes(corps, clips);
+    enCours = 'attente';
+    gestes.boucle('attente', 0);
   };
   habiller(g);
   let avant = 0;
   return {
     racine,
     habiller,
+    geste(nom, duree) {
+      if (enCours === 'attente') gestes.unefois(nom, duree);
+    },
     animer(temps, pas) {
       const dt = Math.min(0.1, Math.max(0, temps - avant));
       avant = temps;
       // Entre marche et course, un peu de marge : un pouce qui tremble ne fait pas changer sans arrêt.
-      const seuil = enCours === actions.course ? 0.7 : 0.8;
-      const voulue = pas < 0.08 ? actions.attente : pas <= seuil || !actions.course ? actions.marche : actions.course;
-      if (voulue && voulue !== enCours) {
-        voulue.reset().play();
-        if (enCours) voulue.crossFadeFrom(enCours, 0.25, false);
+      const seuil = enCours === 'course' ? 0.7 : 0.8;
+      const voulue = pas < 0.08 ? 'attente' : pas <= seuil || !gestes.a('course') ? 'marche' : 'course';
+      if (voulue !== enCours) {
         enCours = voulue;
+        gestes.boucle(voulue, 0.25);
       }
       // Les pieds suivent la vitesse : pas de glissade quand on avance doucement.
-      if (actions.marche) actions.marche.timeScale = 0.6 + pas * 0.7;
-      m.update(dt);
+      gestes.allure('marche', 0.6 + pas * 0.7);
+      gestes.avancer(dt);
     },
   };
 }
@@ -1295,6 +1341,8 @@ let choixPour: PointInteret | null = null;
 ui.interagir.addEventListener('click', () => {
   // Un habitant dit bonjour (sa voix enregistrée), avant le choix ou la conversation.
   if (proche) saluerHabitant(proche.nom);
+  // Un verbe de cueillette ou de jardin : il se penche.
+  if (proche && /cueill|ramass|récolt|plant|arros/i.test(proche.verbe)) heros.geste?.('ramasser');
   if (proche?.quete?.visible()) {
     bruitage.touche();
     choixPour = proche;
@@ -2112,8 +2160,8 @@ renderer.setAnimationLoop((maintenant) => {
   }
   bruitDesPas();
   suivreOurson(dt);
-  tournerLesGens(dt);
-  for (const m of melangeurs) m.update(dt);
+  animerLesGens(dt, performance.now());
+  feter(performance.now());
   monde.animer(t);
   animerHerbe(t);
   animerRoue(dt);
@@ -2651,6 +2699,8 @@ function preparerLaPromenade(): void {
   transparence.toutPreparer(() => renderer.render(scene, deHaut));
   if (qualite === 'haute') etendre(OMBRE);
 }
+// Tout est posé : une ombre douce au pied de chaque chose.
+if (qualite === 'haute') ville.add(creerOmbresDouces(obstacles, HIVER));
 // La photo de la carte, pendant le chargement (voir preparerLePlan). Elle dessine toute la ville :
 // les shaders et les textures sont prêts pour la première image.
 eclairerLeMoment(true);

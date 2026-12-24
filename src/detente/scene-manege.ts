@@ -153,7 +153,7 @@ export async function perso(source: Promise<GLTF | null>, hauteur: number, noms:
   ombrer(o);
   const r = new THREE.Group();
   r.add(o);
-  const os = o.getObjectByName('Hip');
+  const os = o.getObjectByName('Hip') ?? o.getObjectByName('mixamorigHips');
   const v = new THREE.Vector3();
   return {
     o: r,

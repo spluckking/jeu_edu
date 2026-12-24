@@ -100,3 +100,12 @@ sont à part et testées à chaque niveau par un joueur simulé (`regles-*.ts`, 
 Rien n'est retiré, pas de chrono montré. Un palais sans issue ou avec un piège est écarté avant
 d'être montré ; un indice s'allume après 16 secondes sans se rapprocher. Pour essayer une
 difficulté : `essai.manege('glaces', 9)` dans la console de `ville.html?essai`.
+
+## Tenue d'hiver, gestes, mémoire (24 décembre 2026)
+
+- `tenue-hiver.ts` habille les six tenues du personnage au chargement, sans nouveau modèle.
+- `poses.ts` fabrique les gestes à partir de la pose d'attente ; `gestes.ts` les joue. Les confettis
+  déclenchent la joie du personnage et les applaudissements des habitants proches.
+- Les personnages regardent vers +x. Un modèle exporté de travers s'ajoute à `DE_COTE` (`modeles.ts`).
+- La tablette ferme Chrome au-delà de 1,5 Go de mémoire graphique. La ville en prend environ 0,8 Go,
+  0,9 Go avec les manèges ; elle la rend dès qu'on quitte la page.
