@@ -1,5 +1,5 @@
 {
-  "valide": false,
+  "valide": true,
   "autos": {
     "volee": "Une auto a pris une étoile. Tamponne-la pour la récupérer !",
     "turbo": "Roule sur les flèches : elles te lancent !",

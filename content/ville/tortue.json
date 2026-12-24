@@ -1,6 +1,6 @@
 {
-  "_lisez-moi": "Le trésor de Rose (src/ville/tortue.ts, tortue-ville.ts, tortue-soins.ts) : une quête sur plusieurs jours, puis la petite tortue dont on s'occupe. Chaque énigme décrit un lieu sans le nommer. lieu : où est la boîte ; enigme : lue avant d'y aller ; trouvaille : ce que l'enfant voit sur place ; epreuve : l'atelier des stands qui ouvre la boîte (ou « palais » : le palais des glaces), questions : combien ; jeton : la lettre gagnée ; indice : ce que Rose dit de son trésor. mot : le nom à écrire avec les jetons. envies : ce que la tortue demande à manger, un jour après l'autre, dans l'ordre. accessoires : coeurs, à partir de combien de cœurs on en choisit un de plus. {tortue} : le nom que l'enfant lui a donné. valide=false : textes à relire (A_VALIDER.md, point 56).",
-  "valide": false,
+  "_lisez-moi": "Le trésor de Rose (src/ville/tortue.ts, tortue-ville.ts, tortue-soins.ts) : une quête sur plusieurs jours, puis la petite tortue dont on s'occupe. Chaque énigme décrit un lieu sans le nommer. lieu : où est la boîte ; enigme : lue avant d'y aller ; trouvaille : ce que l'enfant voit sur place ; epreuve : l'atelier des stands qui ouvre la boîte (ou « palais » : le palais des glaces), questions : combien ; jeton : la lettre gagnée ; indice : ce que Rose dit de son trésor. mot : le nom à écrire avec les jetons. envies : ce que la tortue demande à manger, un jour après l'autre, dans l'ordre. accessoires : coeurs, à partir de combien de cœurs on en choisit un de plus. {tortue} : le nom que l'enfant lui a donné. Textes validés par le parent (point 56).",
+  "valide": true,
   "mot": "TORTUE",
   "jetonDepart": "U",
   "etapes": [
