@@ -1805,36 +1805,66 @@ majSeance();
     void sauverEtat(etat);
   }
 }
-/** Les objets par terre, dans la ville : une image de l'objet qui flotte, et « Ramasser ». */
-const objetsAuSol = new Map<string, { sprite: THREE.Sprite; point: PointInteret }>();
+/** Les objets par terre, dans la ville : l'image de l'objet posée au sol, son ombre, et « Ramasser ». */
+const objetsAuSol = new Map<string, { sprite: THREE.Sprite; ombre: THREE.InstancedMesh; point: PointInteret }>();
 const imagesAuSol = new Map<string, THREE.SpriteMaterial>();
 function imageAuSol(produit: string): THREE.SpriteMaterial {
   let m = imagesAuSol.get(produit);
   if (!m) {
-    m = new THREE.SpriteMaterial({ map: new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}icones/icone-${produit}.webp`), transparent: true });
+    const image = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}icones/icone-${produit}.webp`, (t) => {
+      videsDessous.set(produit, videDessous(t.image as CanvasImageSource));
+      for (const o of etat.sol) if (o.produit === produit) objetsAuSol.get(o.id)?.sprite.center.setY(videsDessous.get(produit)!);
+    });
+    image.colorSpace = THREE.SRGBColorSpace;
+    // Sans profondeur : le vide autour du dessin ne cache ni l'ombre, ni l'objet d'à côté.
+    m = new THREE.SpriteMaterial({ map: image, transparent: true, depthWrite: false });
     imagesAuSol.set(produit, m);
   }
   return m;
 }
+/** Le vide sous le dessin (part de la hauteur de l'image) : pour que l'objet touche le sol. */
+const videsDessous = new Map<string, number>();
+function videDessous(image: CanvasImageSource): number {
+  const n = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const d = c.getContext('2d', { willReadFrequently: true });
+  if (!d) return 0;
+  d.drawImage(image, 0, 0, n, n);
+  const pixels = d.getImageData(0, 0, n, n).data;
+  for (let i = pixels.length - 1; i > 0; i -= 4) if (pixels[i]! > 128) return (n - 1 - Math.floor(i / 4 / n)) / n;
+  return 0;
+}
+function effacerDuSol(id: string): void {
+  const x = objetsAuSol.get(id);
+  if (!x) return;
+  x.sprite.removeFromParent();
+  x.ombre.removeFromParent();
+  x.ombre.geometry.dispose();
+  (x.ombre.material as THREE.Material).dispose();
+  x.ombre.dispose();
+  const i = points.indexOf(x.point);
+  if (i >= 0) points.splice(i, 1);
+  objetsAuSol.delete(id);
+}
 function dessinerLeSol(): void {
   const presents = new Set(etat.sol.map((o) => o.id));
-  for (const [id, x] of objetsAuSol) {
-    if (presents.has(id)) continue;
-    x.sprite.removeFromParent();
-    const i = points.indexOf(x.point);
-    if (i >= 0) points.splice(i, 1);
-    objetsAuSol.delete(id);
-  }
+  for (const id of [...objetsAuSol.keys()]) if (!presents.has(id)) effacerDuSol(id);
   for (const o of etat.sol) {
     if (objetsAuSol.has(o.id)) continue;
     const sprite = new THREE.Sprite(imageAuSol(o.produit));
-    sprite.scale.setScalar(0.7);
-    sprite.position.set(o.x, 0.45, o.z);
-    ville.add(sprite);
+    sprite.scale.setScalar(0.8);
+    // Le bas du dessin touche le sol.
+    sprite.center.set(0.5, videsDessous.get(o.produit) ?? 0.16);
+    sprite.position.set(o.x, 0.05, o.z);
+    // Dessiné après son ombre.
+    sprite.renderOrder = 2;
+    const ombre = creerOmbresDouces([{ x: o.x, z: o.z, r: 0.26 }], HIVER);
+    ville.add(ombre, sprite);
     const nom = o.nombre > 1 ? nomDe(o.produit).pluriel : nomDe(o.produit).nom;
     const point: PointInteret = { verbe: sacT.ramasser, nom: `${o.nombre} ${nom}`, x: o.x, z: o.z, rayon: 1.6, action: () => ramasser(o.id) };
     points.push(point);
-    objetsAuSol.set(o.id, { sprite, point });
+    objetsAuSol.set(o.id, { sprite, ombre, point });
   }
 }
 /** Pose des objets par terre, aux pieds de l'enfant (jetés : on les retire du sac d'abord). */
@@ -1849,8 +1879,11 @@ function poserParTerre(produit: string, n: number, duSac: boolean): void {
     dernierSac = panier;
   }
   const p = dansLaMaison ? PORTE_MAISON : heros.racine.position;
-  const a = Math.random() * Math.PI * 2;
-  etat.sol = [...etat.sol, { id: `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`, produit, nombre: n, x: p.x + Math.cos(a) * 0.9, z: p.z + Math.sin(a) * 0.9, jour: jourDe(new Date()) }];
+  // Autour de l'enfant, la place la plus éloignée des objets déjà là : ils ne se cachent pas.
+  const places = Array.from({ length: 10 }, (_, i) => ({ x: p.x + Math.cos((i * Math.PI) / 5) * 1.1, z: p.z + Math.sin((i * Math.PI) / 5) * 1.1 }));
+  const libre = (q: { x: number; z: number }): number => Math.min(9, ...etat.sol.map((o) => Math.hypot(o.x - q.x, o.z - q.z)));
+  const place = places.reduce((m, q) => (libre(q) > libre(m) + 0.01 ? q : m));
+  etat.sol = [...etat.sol, { id: `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`, produit, nombre: n, x: place.x, z: place.z, jour: jourDe(new Date()) }];
   void sauverEtat(etat);
   dessinerLeSol();
   rafraichirHud();
@@ -1871,13 +1904,7 @@ function ramasser(id: string): void {
   void sauverEtat(etat);
   rafraichirHud();
   // Le point « Ramasser » change de nom (ou disparaît) : on le refait.
-  const vieux = objetsAuSol.get(id);
-  if (vieux) {
-    vieux.sprite.removeFromParent();
-    const i = points.indexOf(vieux.point);
-    if (i >= 0) points.splice(i, 1);
-    objetsAuSol.delete(id);
-  }
+  effacerDuSol(id);
   dessinerLeSol();
 }
 /** Le sac qui débordait : ce qui vient d'y être ajouté en trop est posé par terre, avec un message.
