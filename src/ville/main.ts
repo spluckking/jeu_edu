@@ -1806,7 +1806,7 @@ majSeance();
   }
 }
 /** Les objets par terre, dans la ville : l'image de l'objet posée au sol, son ombre, et « Ramasser ». */
-const objetsAuSol = new Map<string, { sprite: THREE.Sprite; ombre: THREE.InstancedMesh; point: PointInteret }>();
+const objetsAuSol = new Map<string, { sprite: THREE.Sprite; ombre: THREE.InstancedMesh; anneau: THREE.Mesh; point: PointInteret }>();
 const imagesAuSol = new Map<string, THREE.SpriteMaterial>();
 function imageAuSol(produit: string): THREE.SpriteMaterial {
   let m = imagesAuSol.get(produit);
@@ -1821,6 +1821,32 @@ function imageAuSol(produit: string): THREE.SpriteMaterial {
     imagesAuSol.set(produit, m);
   }
   return m;
+}
+/** L'anneau doré au sol, sous ce qui se ramasse : il brille doucement, sans rien cacher. */
+const ANNEAU = new THREE.PlaneGeometry(0.95, 0.95).rotateX(-Math.PI / 2);
+const MAT_ANNEAU = new THREE.MeshBasicMaterial({ map: textureAnneau(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+function textureAnneau(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const d = c.getContext('2d')!;
+  const g = d.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255, 205, 70, 0.3)');
+  g.addColorStop(0.55, 'rgba(255, 200, 50, 0.4)');
+  g.addColorStop(0.7, 'rgba(255, 178, 20, 1)');
+  g.addColorStop(0.78, 'rgba(255, 178, 20, 0.95)');
+  g.addColorStop(1, 'rgba(255, 190, 40, 0)');
+  d.fillStyle = g;
+  d.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+/** Une respiration lente (4 secondes) ; fixe si la tablette demande moins de mouvement. */
+function animerLesAnneaux(t: number): void {
+  if (!objetsAuSol.size) return;
+  const k = mouvementReduit.matches ? 0.5 : 0.5 + 0.5 * Math.sin((t * Math.PI) / 2);
+  MAT_ANNEAU.opacity = 0.45 + 0.35 * k;
+  for (const { anneau } of objetsAuSol.values()) anneau.scale.setScalar(0.94 + 0.1 * k);
 }
 /** Le vide sous le dessin (part de la hauteur de l'image) : pour que l'objet touche le sol. */
 const videsDessous = new Map<string, number>();
@@ -1840,6 +1866,7 @@ function effacerDuSol(id: string): void {
   if (!x) return;
   x.sprite.removeFromParent();
   x.ombre.removeFromParent();
+  x.anneau.removeFromParent();
   x.ombre.geometry.dispose();
   (x.ombre.material as THREE.Material).dispose();
   x.ombre.dispose();
@@ -1860,11 +1887,13 @@ function dessinerLeSol(): void {
     // Dessiné après son ombre.
     sprite.renderOrder = 2;
     const ombre = creerOmbresDouces([{ x: o.x, z: o.z, r: 0.26 }], HIVER);
-    ville.add(ombre, sprite);
+    const anneau = new THREE.Mesh(ANNEAU, MAT_ANNEAU);
+    anneau.position.set(o.x, 0.04, o.z);
+    ville.add(anneau, ombre, sprite);
     const nom = o.nombre > 1 ? nomDe(o.produit).pluriel : nomDe(o.produit).nom;
     const point: PointInteret = { verbe: sacT.ramasser, nom: `${o.nombre} ${nom}`, x: o.x, z: o.z, rayon: 1.6, action: () => ramasser(o.id) };
     points.push(point);
-    objetsAuSol.set(o.id, { sprite, ombre, point });
+    objetsAuSol.set(o.id, { sprite, ombre, anneau, point });
   }
 }
 /** Pose des objets par terre, aux pieds de l'enfant (jetés : on les retire du sac d'abord). */
@@ -1880,7 +1909,7 @@ function poserParTerre(produit: string, n: number, duSac: boolean): void {
   }
   const p = dansLaMaison ? PORTE_MAISON : heros.racine.position;
   // Autour de l'enfant, la place la plus éloignée des objets déjà là : ils ne se cachent pas.
-  const places = Array.from({ length: 10 }, (_, i) => ({ x: p.x + Math.cos((i * Math.PI) / 5) * 1.1, z: p.z + Math.sin((i * Math.PI) / 5) * 1.1 }));
+  const places = Array.from({ length: 8 }, (_, i) => ({ x: p.x + Math.cos((i * Math.PI) / 4) * 1.25, z: p.z + Math.sin((i * Math.PI) / 4) * 1.25 }));
   const libre = (q: { x: number; z: number }): number => Math.min(9, ...etat.sol.map((o) => Math.hypot(o.x - q.x, o.z - q.z)));
   const place = places.reduce((m, q) => (libre(q) > libre(m) + 0.01 ? q : m));
   etat.sol = [...etat.sol, { id: `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`, produit, nombre: n, x: place.x, z: place.z, jour: jourDe(new Date()) }];
@@ -2291,6 +2320,7 @@ renderer.setAnimationLoop((maintenant) => {
   lampes.suivre(heros.racine.position.x, heros.racine.position.z, dt);
   if (Math.floor(t * 3) !== Math.floor((t - dt) * 3)) verifierLeSac();
   animerLesMarques?.(t, performance.now());
+  animerLesAnneaux(t);
   compterLesImages();
 });
 
