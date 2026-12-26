@@ -38,7 +38,7 @@ export function menuSeance(etapes: readonly EtapeSeance[], quetes: readonly Quet
       for (const q of quetes) {
         const ligne = creer('div', `seance-quete${q.longue ? ' longue' : ''}`);
         const mots = creer('div', 'seance-quete-mots');
-        mots.append(creer('p', 'seance-quete-sorte', q.longue ? C.longue : C.duJour), creer('p', 'seance-quete-titre', q.titre), texteALire(q.texte, 'seance-quete-texte texte-a-lire', false));
+        mots.append(creer('p', 'seance-quete-sorte', q.longue ? C.longue : C.duJour), creer('p', 'seance-quete-titre', q.titre), texteALire(q.texte, 'seance-quete-texte texte-a-lire'));
         const voir = bouton('bouton-secondaire bouton-voir', '');
         voir.append(picto('lieu'), T.journee.voir);
         voir.setAttribute('aria-label', `${T.journee.voir} : ${q.titre}`);

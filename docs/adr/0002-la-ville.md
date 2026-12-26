@@ -28,8 +28,9 @@ Le jeu était une fête foraine de stands de révision, avec des formes dessiné
 
 ## Mise à jour (décembre 2026)
 
-La ville est en ligne et l'ancienne fête a été retirée le 2 décembre 2026. Trois points ont changé :
+La ville est en ligne et l'ancienne fête a été retirée le 2 décembre 2026. Quatre points ont changé :
 
 - la dictée s'écrit **au stylet**, avec une mémoire FSRS par mot, au lieu des tuiles et des boîtes de Leitner ;
 - la fête foraine est gratuite et ne rapporte pas d'euros ; les tickets n'ont pas été convertis ;
-- la Gazette et la grande quête remplacent le feuilleton.
+- la Gazette et la grande quête remplacent le feuilleton ;
+- depuis le 26 décembre 2026, un mot touché ne se fait plus entendre, sauf dans une consigne d'exercice : l'enfant lit seul tout le reste.

@@ -13,7 +13,7 @@ import { confettis } from '../ui/confettis.ts';
 import type { EtatVille } from './etat.ts';
 import { bouton, creer, icone, remplir, texteALire } from './interface.ts';
 import { MUSEAU, Tortue3D, type Affaires } from './tortue-3d.ts';
-import { accessoireAChoisir, aVoix, comblee, comblerLEnvie, donnerAccessoire, envieDuJour, longueurDe, prochainSeuil, soigner, SOINS, soinsDuJour, tailleDe, type EtatTortue, type Soin } from './tortue.ts';
+import { accessoireAChoisir, comblee, comblerLEnvie, donnerAccessoire, envieDuJour, longueurDe, prochainSeuil, soigner, SOINS, soinsDuJour, tailleDe, type EtatTortue, type Soin } from './tortue.ts';
 
 const S = texte.soins;
 
@@ -135,7 +135,7 @@ export async function ouvrirSoins(c: ContexteSoins, enclos: Enclos): Promise<voi
   document.body.append(fond);
   document.body.classList.add('au-manege');
 
-  const aLire = (t: string): HTMLElement => texteALire(phrase(t), undefined, true, true, aVoix(t));
+  const aLire = (t: string): HTMLElement => texteALire(phrase(t));
   const dire = (t: string): void => mots.replaceChildren(aLire(t));
   const boutons = new Map<Soin, HTMLButtonElement>();
   const boutonRond = (id: string, libelle: string): HTMLButtonElement => {

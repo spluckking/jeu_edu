@@ -1,12 +1,11 @@
-// Les petits outils d'interface de la ville : cartes, textes à lire (chaque mot se touche pour
-// l'entendre), pièces et billets, images de produits.
+// Les petits outils d'interface de la ville : cartes, textes à lire seul, consignes à écouter, pièces et billets, images de produits.
 
 import { avecPrenom } from './prenom-ecrit.ts';
 import { bruitage } from '../son/bruitages.ts';
 import { dire } from '../son/voix.ts';
 import { picto } from '../ui/pictos.ts';
 import { euros } from './argent.ts';
-import { aEntendre, decouper } from './mots.ts';
+import { aEntendre, decouper, ponctuationCollee } from './mots.ts';
 
 export const creer = <K extends keyof HTMLElementTagNameMap>(tag: K, classe = '', texte = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -26,17 +25,19 @@ export const majuscule = (s: string): string => s.charAt(0).toUpperCase() + s.sl
 /** À partir de ce nombre de mots, une consigne a son bouton pour l'écouter en entier. */
 const MOTS_POUR_ECOUTER = 5;
 
-/**
- * Un texte que l'enfant lit lui-même : chaque mot se touche pour l'entendre. ecouter : un bouton
- * 🔊 lit aussi la phrase entière (les consignes ; pas les textes de lecture, comme la Gazette).
- */
-/** Un texte à lire : chaque mot se touche pour l'entendre, et un bouton 🔊 lit le tout (ecouter).
- *  motsEcoutables = false : les mots ne se lisent plus à voix haute (la Gazette : l'enfant lit seul).
- *  voix : ce que dit 🔊 quand le texte porte un nom choisi par l'enfant (la voix est enregistrée avant). */
-export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire', ecouter = true, motsEcoutables = true, voix = texte): HTMLElement {
+/** Un texte que l'enfant lit seul, sans aucune voix : histoires, énigmes, demandes, messages, aides
+ *  (choisi par le parent le 26 décembre 2026, pour qu'il lise le plus possible). */
+export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'): HTMLElement {
+  return creer('p', classe, ponctuationCollee(avecPrenom(texte)));
+}
+
+/** La consigne d'un exercice qui revient souvent (la question d'un atelier, payer, trier le courrier) :
+ *  la seule qui s'écoute. Un bouton 🔊 la lit en entier, et chaque mot se touche pour l'entendre.
+ *  voix : ce que dit 🔊, si ce n'est pas le texte écrit. */
+export function consigneAEcouter(texte: string, classe = 'exercice-texte texte-a-lire', voix = texte): HTMLElement {
   const p = creer('p', classe);
   const morceaux = decouper(avecPrenom(texte));
-  if (ecouter && morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
+  if (morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
     const b = bouton('ecouter-tout', '');
     b.append(picto('ecouter'));
     b.setAttribute('aria-label', 'Écouter toute la phrase');
@@ -47,7 +48,7 @@ export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'
     p.append(b);
   }
   for (const m of morceaux) {
-    if (!m.mot || !motsEcoutables) {
+    if (!m.mot) {
       p.append(m.texte);
       continue;
     }
@@ -55,7 +56,6 @@ export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'
     s.addEventListener('click', () => {
       dire(aEntendre(m.texte));
       s.classList.add('entendu');
-      document.dispatchEvent(new CustomEvent('mot-touche', { detail: m.texte }));
     });
     p.append(s);
   }

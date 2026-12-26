@@ -175,7 +175,7 @@ Le lieu où l'enfant exposera ce qu'il trouve (poissons, insectes, fossiles…),
 _À éviter_ : collection, encyclopédie, bestiaire
 
 **Salutation** :
-La courte phrase dite à voix haute par un habitant important quand l'enfant vient le voir. Les autres habitants ne font qu'une petite exclamation sans mots. En dehors des salutations, seuls les mots de dictée et certaines consignes d'exercice sont lus à voix haute : tout le reste, l'enfant le lit lui-même.
+La courte phrase dite à voix haute par un habitant important quand l'enfant vient le voir. Les autres habitants ne font qu'une petite exclamation sans mots. En dehors des salutations, seuls les mots de dictée et les consignes d'exercice qui reviennent souvent se font entendre : tout le reste, l'enfant le lit seul.
 _À éviter_ : doublage, dialogue
 
 **Feuilleton** :

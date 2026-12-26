@@ -41,24 +41,6 @@ body.ville #scene {
   line-height: 1.6;
 }
 
-.dialogue-texte .mot {
-  border-radius: 8px;
-  padding: 0 2px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.dialogue-texte .mot.entendu {
-  background: var(--orange-pale);
-  box-shadow: 0 0 0 2px var(--jaune);
-}
-
-.dialogue-aide {
-  margin: 0 0 12px;
-  color: var(--encre-douce);
-  font-size: 1.1rem;
-}
-
 .dialogue .bouton-principal {
   float: right;
 }
@@ -454,6 +436,12 @@ textarea.parent-liste {
      ne bougent pas, le rembourrage vertical d'un mot ne les écarte pas. */
   padding: 6px 3px;
   cursor: pointer;
+}
+
+/* Les textes lus seul : des mots bien séparés, comme dans les consignes. */
+.exercice-texte.texte-a-lire:not(:has(.mot)),
+.dialogue-texte {
+  word-spacing: 5px;
 }
 
 /* Le bouton 🔊 devant une consigne : il la lit en entier. */

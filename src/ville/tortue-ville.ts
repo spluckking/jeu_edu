@@ -15,7 +15,7 @@ import { INTERIEUR, type Cadre } from './maison-interieur.ts';
 import type { Lieu } from './monde.ts';
 import { chargerAffaires, creerTortue } from './tortue-3d.ts';
 import { Enclos, ouvrirSoins, type ContexteSoins } from './tortue-soins.ts';
-import { adopter, aVoix, carnet, comblee, commencer, estAdoptee, gagnerLeJeton, lettresOffertes, longueurDe, peutChercher, tortueNeuve, type EtatTortue } from './tortue.ts';
+import { adopter, carnet, comblee, commencer, estAdoptee, gagnerLeJeton, lettresOffertes, longueurDe, peutChercher, tortueNeuve, type EtatTortue } from './tortue.ts';
 
 export interface ContexteTortue extends ContexteSoins {
   ville: THREE.Group;
@@ -78,7 +78,7 @@ function rangeeDeJetons(lettres: readonly string[]): HTMLElement {
 function listeDIndices(indices: readonly string[]): HTMLElement {
   const d = creer('div', 'indices-rose');
   if (indices.length) d.append(creer('p', 'indices-titre', T.indices));
-  for (const i of indices) d.append(texteALire(i, 'indice-rose texte-a-lire', false));
+  for (const i of indices) d.append(texteALire(i, 'indice-rose texte-a-lire'));
   return d;
 }
 function photoDeRose(): HTMLElement {
@@ -510,7 +510,7 @@ export async function installerTortue(c: ContexteTortue): Promise<TortueVille> {
     });
     /** Une phrase en bas de l'image, et son bouton. */
     const legende = async (t: string, b: string, nom = ''): Promise<void> => {
-      await carte(f, T.titre, '', [b], [texteALire(remplir(t, { tortue: nom }), undefined, true, true, aVoix(t))]);
+      await carte(f, T.titre, '', [b], [texteALire(remplir(t, { tortue: nom }))]);
       f.replaceChildren();
     };
     // 1. Le coffre s'ouvre.

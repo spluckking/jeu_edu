@@ -1,5 +1,5 @@
-// Le découpage d'un texte en mots touchables : l'enfant lit lui-même, et peut toucher un seul
-// mot pour l'entendre (jamais la phrase entière). Pur, sans navigateur.
+// Le découpage d'une consigne en mots touchables (l'enfant peut en toucher un pour l'entendre), et la
+// ponctuation bien placée pour tous les textes. Pur, sans navigateur.
 
 export interface Morceau {
   texte: string;
@@ -11,11 +11,11 @@ export interface Morceau {
 const MORCEAUX = /([\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*)|([^\p{L}\p{N}]+)/gu;
 
 /** Un « ? » ou un « ! » ne passe jamais seul à la ligne : l'espace d'avant devient insécable. */
-const collerLaPonctuation = (texte: string): string => texte.replace(/ (?=[?!:;»€])/g, '\u00a0').replace(/« /g, '«\u00a0');
+export const ponctuationCollee = (texte: string): string => texte.replace(/ (?=[?!:;»€])/g, '\u00a0').replace(/« /g, '«\u00a0');
 
 export function decouper(texte: string): Morceau[] {
   const morceaux: Morceau[] = [];
-  for (const m of collerLaPonctuation(texte).matchAll(MORCEAUX)) {
+  for (const m of ponctuationCollee(texte).matchAll(MORCEAUX)) {
     if (m[1]) morceaux.push({ texte: m[1], mot: true });
     else if (m[2]) morceaux.push({ texte: m[2], mot: false });
   }

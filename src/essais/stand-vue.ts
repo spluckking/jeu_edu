@@ -7,7 +7,7 @@ import { bouton as touche } from '../stands/stand.ts';
 import { cacherLeTempsDeRelire, noterAttention, TEXTES_ATTENTION } from '../ui/attention.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
-import { bouton, creer, remplir, texteALire } from '../ville/interface.ts';
+import { bouton, creer, remplir, consigneAEcouter, texteALire } from '../ville/interface.ts';
 import { estJuste, euros, VILLES_CARTE, type NiveauPartie, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
 // Les styles des ateliers, des manèges et du Golem : chargés par l'écran lui-même, pour qu'ils
 // s'appliquent aussi dans la ville (avant, seule la page des essais les chargeait).
@@ -453,7 +453,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number, plusUn
 
     // Le tableau de conversion qui va avec la question, dans le brouillon.
     tableauBrouillon('tableau' in q && q.tableau ? q.tableau : null);
-    const enonce = texteALire(q.enonce, undefined, undefined, undefined, q.type === 'choix' ? q.dit : undefined);
+    const enonce = consigneAEcouter(q.enonce, undefined, q.type === 'choix' ? q.dit : undefined);
     enonce.classList.add('essai-enonce');
     const image = 'visuel' in q && q.visuel && q.type !== 'toucher' ? visuel(q.visuel) : null;
     image?.classList.add('essai-visuel');

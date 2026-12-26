@@ -12,7 +12,7 @@ import { enlever, mettre } from './commerce.ts';
 import { aUneQuete, parlerA, quandOnParle } from './demandes-ville.ts';
 import type { PointInteret } from './dictee-ville.ts';
 import type { EtatVille } from './etat.ts';
-import { bouton, carte, creer, icone, piece, remplir, texteALire } from './interface.ts';
+import { bouton, carte, creer, icone, piece, remplir, consigneAEcouter, texteALire } from './interface.ts';
 import { casiers, courrierDuJour, dansLOrdre, initiale, livraisonAPayer, peutTrier } from './poste.ts';
 import { noter } from '../stats/noter.ts';
 
@@ -53,7 +53,7 @@ function trier(f: HTMLElement, courrier: string[], lettres: string[]): Promise<v
     const tas = creer('div', 'rangee-enveloppes');
     const rangee = creer('div', 'rangee-casiers');
     const remarque = creer('div', 'remarque');
-    s.append(creer('p', 'exercice-titre', T.nom), texteALire(T.consigneTri), tas, rangee, remarque);
+    s.append(creer('p', 'exercice-titre', T.nom), consigneAEcouter(T.consigneTri), tas, rangee, remarque);
     f.replaceChildren(s);
     let choisie: { nom: string; b: HTMLButtonElement } | null = null;
     const notees = new Set<string>();
@@ -106,7 +106,7 @@ function ranger(f: HTMLElement, noms: string[]): Promise<void> {
     const tas = creer('div', 'rangee-enveloppes');
     const file = creer('div', 'rangee-enveloppes file');
     const remarque = creer('div', 'remarque');
-    s.append(creer('p', 'exercice-titre', T.nom), texteALire(T.consigneOrdre), tas, creer('p', 'legende', 'De A à Z'), file, remarque);
+    s.append(creer('p', 'exercice-titre', T.nom), consigneAEcouter(T.consigneOrdre), tas, creer('p', 'legende', 'De A à Z'), file, remarque);
     f.replaceChildren(s);
     let suivant = 0;
     const notees = new Set<number>();
