@@ -116,6 +116,10 @@ _À éviter_ : nouveautés, leçon de la semaine, contenu actif
 Les devoirs que le parent envoie un jour donné (photos des fiches), notés dans le programme à la date de l'envoi. Le jour où la tablette le reçoit, l'enfant voit tout : chaque exercice du dépôt passe d'abord à la fête, chaque notion revient au moins une fois, et ils font partie de la séance du jour. Les mêmes devoirs renvoyés un autre jour sont une révision : chaque notion doit être réussie du premier coup.
 _À éviter_ : upload, envoi, lot de devoirs
 
+**Fiche** :
+Un devoir envoyé avec le jour où il est à rendre (ou celui de l'évaluation). Le jeu étale les fiches sur les jours qui restent, d'après ce qui a vraiment été joué : une fiche ratée revient le lendemain, une fiche réussie deux jours plus tard. Les fiches du jour font partie de la séance.
+_À éviter_ : planning, tâche
+
 **Notion** :
 Une sorte de question d'un stand de révision (« les angles », « le milieu d'un segment ») : ce qu'un dépôt demande de voir, puis de réussir.
 _À éviter_ : compétence (c'est le nom technique, dans le journal), item

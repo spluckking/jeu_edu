@@ -1,3 +1,5 @@
+- 2026-12-26 : le parent valide les textes des devoirs de la rentrée et demande la publication ; leurs 73 phrases sont enregistrées avec la voix du jeu. Prochaine étape : les devoirs de la semaine d'après les vacances, quand le parent les envoie.
+- 2026-12-26 : les devoirs de la rentrée sont étalés jour par jour, et le plan change selon ce qui est joué ; le rêve pourra choisir les devoirs du lendemain. Prochaine étape : le parent valide les textes, puis publication.
 - 2026-12-24 : le parent demande la publication des voix manquantes des forains et du bouton « Brouillon » mieux placé. Prochaine étape : voir l'enfant jouer et noter ce qui coince.
 - 2026-12-24 : la voix de la carte et l'horloge corrigée sont en ligne ; les cinq forains disent maintenant « je me repose » avec leur vraie voix, pas encore en ligne. Prochaine étape : publier ces voix avec l'accord du parent.
 - 2026-12-24 : le parent demande la publication de la voix de la carte et de la correction de l'horloge. Prochaine étape : voir l'enfant jouer et noter ce qui coince.

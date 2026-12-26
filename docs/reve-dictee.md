@@ -26,9 +26,10 @@ en veille, autre appli) : le parent peut corriger le soir même depuis son tél�
 
 ## Le rêve : quand il passe
 
-Du lundi au vendredi à 14 h, et le samedi et le dimanche à minuit (choisi par le parent le
-15 décembre 2026) : le parent a la soirée et le matin pour corriger, et la séance d'après l'école
-tient compte de ses corrections. Le rêve analyse toujours la veille.
+Pendant les semaines d'école : à 14 h le lendemain (à minuit le samedi et le dimanche). Le parent a la
+soirée et le matin pour corriger, et la séance d'après l'école tient compte de ses corrections.
+Pendant les vacances (choisi par le parent le 26 décembre 2026) : à 22 h le jour même. Une correction
+faite après 22 h compte quand même sur la tablette ; le rêve en tient compte le lendemain soir.
 
 ## Ce que le rêve renvoie
 
@@ -55,15 +56,3 @@ Dans `preparation.json`, un champ `dictee` :
 La tablette applique ces lectures une seule fois par préparation (le `jour`). Une lecture ne
 remplace jamais l'avis du parent. Si l'enfant s'était dit juste et que le rêve lit une faute, il
 revoit son écriture d'hier à côté du mot juste.
-
-## À reporter dans `CONSIGNE.md` (constaté le 23 décembre 2026)
-
-La consigne du dépôt privé ne parle pas encore des corrections faites depuis le téléphone. À ajouter
-par le parent, ou avec son accord, à l'étape 4 bis :
-
-> Ne relis pas non plus une écriture présente dans `dictee/corrections.json` : le parent l'a corrigée
-> depuis son téléphone, son avis compte. Un mot qu'il y a marqué faux compte comme raté pour choisir
-> `dictee.prioritaires`.
-
-Sans cet ajout, rien ne casse : la tablette fait toujours passer l'avis du parent en premier. Le rêve
-relit seulement des écritures pour rien.

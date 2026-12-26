@@ -109,6 +109,25 @@ function rassemblerPhrases() {
   const menus = JSON.parse(readFileSync(join(RACINE, 'content', 'ville', 'menus.json'), 'utf8'));
   if (menus.valide) for (const p of [menus.journee.aide, menus.journee.fini, menus.sons.aide]) ajouter(p);
 
+  // 8. Les questions des devoirs du 26 décembre 2026 (s ou ss, le nom, le genre et le nombre,
+  //    l'Hexagone), une fois validées.
+  const essais = JSON.parse(readFileSync(join(RACINE, 'content', 'fete', 'essais.json'), 'utf8'));
+  const f8 = essais.phrases.fiches;
+  if (f8.valide) {
+    const remplir = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
+    for (const x of f8.sOuSs.mots) for (const t of [remplir(f8.sOuSs.question, { trou: x.mot }), remplir(f8.sOuSs.aides[x.regle], { mot: x.mot })]) ajouter(t);
+    ajouter(f8.nom.lequel);
+    for (const x of f8.nom.listes) ajouter(remplir(f8.nom.aideLequel, x));
+    for (const mot of [...f8.nom.communs, ...f8.nom.propres]) ajouter(remplir(f8.nom.sorte, { mot }));
+    ajouter(f8.nom.aideCommun);
+    ajouter(f8.nom.aidePropre);
+    const g8 = f8.genreNombre;
+    for (const x of g8.groupes) for (const t of [remplir(g8.genre, x), remplir(g8.nombre, x), remplir(g8.aideGenre, { un: x.un, genre: g8[x.genre] })]) ajouter(t);
+    for (const t of [g8.aidePluriel, g8.aideSingulierM, g8.aideSingulierF]) ajouter(t);
+  }
+  const h8 = essais.geographie.hexagone;
+  if (h8.valide) for (const t of [h8.question, h8.aide]) ajouter(t);
+
   // 7. La consigne de la carte, une fois validée.
   const carte = JSON.parse(readFileSync(join(RACINE, 'content', 'ville', 'carte.json'), 'utf8'));
   if (carte.valide) ajouter(carte.aide);

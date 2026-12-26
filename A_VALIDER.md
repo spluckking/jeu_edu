@@ -4,7 +4,7 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
 
 **Comment s'en servir**
 
-- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 59**), l'endroit où il s'affiche et la phrase exacte.
+- Un nouveau texte = un nouveau point, avec le numéro suivant (**prochain numéro : 60**), l'endroit où il s'affiche et la phrase exacte.
 - Une fois validé, le point passe tel quel dans `docs/archives/textes-valides.md`, et `"valide"` passe à `true` dans le JSON.
 - Les numéros ne changent jamais : `DECISIONS.md` et le code les citent.
 

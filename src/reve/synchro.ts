@@ -9,6 +9,7 @@ import { ATELIERS, lirePreparation, type Preparation } from './preparation.ts';
 import { EXERCICES_A_PALIERS, maitriseDe } from '../ville/maitrise-fete.ts';
 import { pointsFaibles, statistiques } from '../stats/stats.ts';
 import { programme, semaineDuJour } from '../ville/programme.ts';
+import { bilanDesFiches } from '../ville/plan-devoirs.ts';
 
 export interface Acces {
   /** « propriétaire/nom » du dépôt privé. */
@@ -90,7 +91,9 @@ export function envoisAPreparer(s: Sauvegarde, aujourdhui: Jour, jours = 3): Env
   const stats = statistiques(s.journal, aujourdhui);
   // Le programme de la semaine (les devoirs) : le rêve ne choisit que pour les stands libres.
   const semaine = semaineDuJour(programme, aujourdhui) ?? null;
-  envois.push({ chemin: 'stats.json', contenu: { jour: aujourdhui, programme: semaine, pointsFaibles: pointsFaibles(stats), competences: stats } });
+  // Les fiches de devoirs : où en est chacune, et la suite prévue (preparation.devoirs peut la changer).
+  const devoirs = bilanDesFiches(programme.fiches ?? [], s.journal, aujourdhui);
+  envois.push({ chemin: 'stats.json', contenu: { jour: aujourdhui, programme: semaine, devoirs, pointsFaibles: pointsFaibles(stats), competences: stats } });
   return envois;
 }
 

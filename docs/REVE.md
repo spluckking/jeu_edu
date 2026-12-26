@@ -3,8 +3,10 @@
 Claude lit ce que la tablette a déposé la veille dans un **dépôt privé** et y écrit la
 **préparation** de la séance suivante (raisons : `docs/adr/0001-reve-du-soir-par-le-reseau.md`).
 
-- **Quand** : du lundi au vendredi à 14 h, le samedi et le dimanche à minuit. Le parent a ainsi le
-  temps de corriger la dictée avant lui.
+- **Quand** : pendant les vacances, chaque soir à 22 h, pour préparer le lendemain. Pendant les semaines
+  d'école, à 14 h le lendemain (à minuit pour le samedi et le dimanche), pour préparer le jour même.
+  Les dates des vacances sont dans `CONSIGNE.md`.
+- **Tous les jours**, même après un jour sans jeu : il propose toujours la journée suivante.
 - **Sa consigne** : `CONSIGNE.md`, à la racine du dépôt privé. C'est la seule version qui compte.
 - **Sans lui, le jeu marche** : il garde la dernière préparation reçue, et le moteur de mémoire
   suffit à faire une séance correcte.
@@ -82,8 +84,9 @@ La clé reste sur la tablette, à part de la sauvegarde. « Oublier la clé » l
   choisi dans le catalogue ci-dessous. Facultatif. Un cadeau déjà gagné ou impossible est
   remplacé par l'ordre prévu dans le jeu.
 
-- `dictee`, `demandes`, `quetes`, `competences`, `ateliers` : voir `docs/reve-dictee.md`,
-  `docs/reve-aventure.md` et `docs/reve-stats.md`.
+- `devoirs`, `competences`, `ateliers` : voir `docs/reve-stats.md`.
+- `dictee`, `demandes`, `quetes` : voir `docs/reve-dictee.md` et
+  `docs/reve-aventure.md`.
 
 La tablette vérifie tout ce qu'elle reçoit : une préparation illisible est ignorée.
 

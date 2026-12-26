@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aideSoustraction, COLONNES, conversion, decouper, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, retenuesSoustraction, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, questionDeSorte, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, soustractionPosee, STANDS_ESSAI } from './stands-essai.ts';
+import { aideSoustraction, COLONNES, conversion, decouper, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, retenuesSoustraction, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, questionDeSorte, questionsDuPlan, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, soustractionPosee, STANDS_ESSAI } from './stands-essai.ts';
 import T from '../../content/fete/essais.json';
 
 describe('les essais de stands', () => {
@@ -370,5 +370,39 @@ describe('la soustraction posée (fiches 26 et 28) et l’infinitif (fiche 22)',
       expect(x.phrase).toContain(x.conjugue);
       expect(V.liste).toContain(x.infinitif);
     }
+  });
+});
+
+describe('les devoirs du 26 décembre : s ou ss, le nom, le genre et le nombre, l’Hexagone', () => {
+  const P = STANDS_ESSAI.find((s) => s.id === 'phrases')!;
+  const F = T.phrases.fiches;
+  it('s ou ss : le mot complété est le bon, et la règle suit les voyelles', () => {
+    for (const x of F.sOuSs.mots) {
+      const lettre = x.regle === 'ss' ? 'ss' : 's';
+      expect(x.mot.startsWith('du saucisson') ? 'du saucisson' : x.trou.replace('…', lettre)).toBe(x.mot);
+      const [avant, apres] = x.trou.split('…') as [string, string];
+      const entreVoyelles = /[aeiouyé]$/.test(avant) && /^[aeiouyé]/.test(apres);
+      expect(entreVoyelles, x.trou).toBe(x.regle !== 'seul');
+    }
+  });
+  it('des questions bien formées, sans doublon dans une partie', () => {
+    for (let i = 0; i < 100; i++) {
+      for (const sorte of ['sOuSs', 'nom', 'genre', 'nombre']) {
+        const qs = questionsDuPlan(P, Array.from({ length: 6 }, () => sorte), Math.random, () => 2);
+        expect(new Set(qs.map((q) => q.enonce + JSON.stringify(q.type === 'choix' ? [...q.choix].sort() : ''))).size).toBe(6);
+        for (const q of qs) {
+          expect(q.competence).toMatch(new RegExp(`^phrases\\.${sorte}\\.`));
+          expect(q.enonce + q.aide).not.toMatch(/[{}]/);
+          if (q.type === 'choix') expect(q.choix).toContain(q.reponse);
+        }
+      }
+    }
+  });
+  it('pas validées : ces questions ne viennent pas d’elles-mêmes', () => {
+    for (const s of ['sOuSs', 'nom', 'genre', 'nombre']) expect(P.melange.includes(s)).toBe(F.valide);
+  });
+  it('toutes les sortes d’un long mélange finissent par revenir', () => {
+    const vues = new Set(Array.from({ length: 200 }, () => P.questions(Math.random)).flat().map((q) => q.competence.split('.')[1]));
+    for (const s of P.melange) expect(vues).toContain(s);
   });
 });

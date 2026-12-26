@@ -125,5 +125,99 @@
         "phrases.infinitif"
       ]
     }
+  ],
+  "fiches": [
+    {
+      "id": "s-ou-ss",
+      "pour": "2027-01-04",
+      "depuis": "2026-12-26",
+      "titre": "s ou ss (fiche 40).",
+      "annonce": "s ou ss",
+      "exercice": "phrases",
+      "notions": [
+        "phrases.sOuSs"
+      ],
+      "valide": true
+    },
+    {
+      "id": "angles",
+      "pour": "2027-01-04",
+      "depuis": "2026-12-26",
+      "titre": "Les angles et l’angle droit (fiches 42 et 43).",
+      "annonce": "les angles et l’angle droit",
+      "exercice": "formes",
+      "notions": [
+        "formes.angle",
+        "formes.anglesDroits"
+      ],
+      "valide": true
+    },
+    {
+      "id": "le-nom",
+      "pour": "2027-01-04",
+      "depuis": "2026-12-26",
+      "titre": "Le nom, commun ou propre (fiche 7).",
+      "annonce": "le nom",
+      "exercice": "phrases",
+      "notions": [
+        "phrases.nom"
+      ],
+      "valide": true
+    },
+    {
+      "id": "genre-nombre",
+      "pour": "2027-01-04",
+      "depuis": "2026-12-26",
+      "titre": "Le genre et le nombre (fiche 8).",
+      "annonce": "le genre et le nombre",
+      "exercice": "phrases",
+      "notions": [
+        "phrases.genre",
+        "phrases.nombre"
+      ],
+      "valide": true
+    },
+    {
+      "id": "soustraction-posee",
+      "pour": "2027-01-08",
+      "depuis": "2026-12-26",
+      "titre": "La soustraction posée, sans et avec retenue (fiches 26 et 28) : évaluation.",
+      "annonce": "la soustraction posée",
+      "exercice": "nombres",
+      "notions": [
+        "nombres.soustraction",
+        "nombres.verifier"
+      ],
+      "evaluation": true,
+      "valide": true
+    },
+    {
+      "id": "infinitif",
+      "pour": "2027-01-07",
+      "depuis": "2026-12-26",
+      "titre": "Infinitif, radical et terminaison (fiche 22).",
+      "annonce": "l’infinitif des verbes",
+      "exercice": "phrases",
+      "notions": [
+        "phrases.radical",
+        "phrases.marque",
+        "phrases.infinitif"
+      ],
+      "valide": true
+    },
+    {
+      "id": "villes-de-france",
+      "pour": "2027-01-07",
+      "depuis": "2026-12-26",
+      "titre": "Les principales villes françaises, la France ou l’Hexagone.",
+      "annonce": "les villes de France",
+      "exercice": "geographie",
+      "notions": [
+        "geographie.placer",
+        "geographie.nommer",
+        "geographie.hexagone"
+      ],
+      "valide": true
+    }
   ]
 }

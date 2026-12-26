@@ -130,6 +130,9 @@ Les types et les formes de phrases (ajoutés le 7 décembre 2026) :
 | 1 et 2 | déclaratif, interrogatif, impératif ; affirmative, négative, exclamative ; la ponctuation ; mettre à la forme négative avec ne … pas |
 | 3 | + les phrases exclamatives et négatives à la fois ; ne … plus, jamais, rien |
 
+Le s et le ss, le nom, le genre et le nombre (fiches 40, 7 et 8, ajoutés le 26 décembre 2026) : pas de
+palier, les mêmes questions pour tous. Les mots et les groupes viennent des fiches.
+
 ### Le corps : 3 paliers en CE2
 
 | Palier | Contenu |
@@ -140,13 +143,15 @@ Les types et les formes de phrases (ajoutés le 7 décembre 2026) :
 
 ### Les villes (géographie) : 3 paliers en CE2
 
-Les 7 villes de la carte : Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse, Marseille.
+Les 8 villes de la carte : Lille, Paris, Strasbourg, Nevers, Lyon, Toulouse, Marseille, Nice.
 
 | Palier | Contenu | Exemple |
 | --- | --- | --- |
 | 1 | reconnaître une ville montrée sur la carte, parmi 3 villes très éloignées ; le secteur d'un métier, avec 3 choix au lieu de 5 | la carte montre Marseille : « Paris, Marseille ou Lille ? » ; « travailler dans des exploitations agricoles » → la campagne |
 | 2 | toucher la ville sur la carte (grande zone autour) ; secteurs et métiers | « Touche Lyon sur la carte » |
 | 3 | toucher la ville avec une zone plus petite ; choix entre villes proches (Paris, Nevers, Lyon) ; l'agglomération | « Touche Nevers » (zone plus petite) ; « Une agglomération urbaine est composée… » |
+
+« Comment appelle-t-on aussi la France ? » (ajoutée le 26 décembre 2026) : sans palier, seulement avec les devoirs.
 
 ### Sans paliers : la mémoire espacée suffit
 

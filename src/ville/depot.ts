@@ -95,13 +95,17 @@ export function notionsRestantes(notions: readonly string[], reponses: readonly 
   });
 }
 
+/** Des notions qui n'ont qu'une seule question : on ne la pose pas deux fois dans la même partie. */
+const UNE_SEULE_QUESTION: ReadonlySet<string> = new Set(['hexagone']);
+
 /** Les sortes des questions à poser : chaque notion restante une fois ; à la première partie du
  *  jour, on complète jusqu'à `minimum` questions en reprenant les notions dans l'ordre. */
 export function planDuDepot(restantes: readonly string[], premierePartie: boolean, minimum: number): string[] {
   const sortes = restantes.map((n) => n.split('.')[1]!);
   if (!premierePartie || !sortes.length) return sortes;
   const plan = [...sortes];
-  for (let i = 0; plan.length < minimum; i++) plan.push(sortes[i % sortes.length]!);
+  const aRepeter = sortes.filter((s) => !UNE_SEULE_QUESTION.has(s));
+  for (let i = 0; aRepeter.length && plan.length < minimum; i++) plan.push(aRepeter[i % aRepeter.length]!);
   return plan;
 }
 

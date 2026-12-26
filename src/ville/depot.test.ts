@@ -49,6 +49,9 @@ describe('les dépôts de devoirs', () => {
     expect(planDuDepot(['formes.milieu', 'formes.angle'], true, 6)).toEqual(['milieu', 'angle', 'milieu', 'angle', 'milieu', 'angle']);
     expect(planDuDepot(['formes.milieu', 'formes.angle'], false, 6)).toEqual(['milieu', 'angle']);
     expect(planDuDepot([], true, 6)).toEqual([]);
+    // L'Hexagone n'a qu'une question : une seule fois.
+    expect(planDuDepot(['geographie.hexagone', 'geographie.nommer'], true, 4)).toEqual(['hexagone', 'nommer', 'nommer', 'nommer']);
+    expect(planDuDepot(['geographie.hexagone'], true, 4)).toEqual(['hexagone']);
   });
 
   it('un dépôt compte le jour où la tablette le reçoit, sauf s’il est trop vieux', () => {
