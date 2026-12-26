@@ -1,7 +1,7 @@
 // L'épicerie de la ville (tranche 1B) : acheter en payant soi-même avec ses pièces, dire combien
 // l'épicière doit rendre, revendre ses pommes (un nombre limité par jour), cueillir au pommier.
 // Le porte-monnaie et le panier sont toujours visibles en haut de l'écran. Les textes sont dans
-// content/ville/epicerie.json ; l'enfant les lit lui-même et touche un mot pour l'entendre.
+// content/ville/epicerie.json ; l'enfant les lit seul ; seules les consignes (payer, rendre) s'écoutent.
 
 import epicerie from '../../content/ville/epicerie.json';
 import { aujourdhui } from '../dictee/leitner.ts';
@@ -13,7 +13,7 @@ import type { PointInteret } from './dictee-ville.ts';
 import { aUneQuete, nomDe, parlerA } from './demandes-ville.ts';
 import { enMots, type Ligne } from './demandes.ts';
 import type { EtatVille } from './etat.ts';
-import { bouton, carte, creer, icone, majuscule, ouvrirMenu, piece, remplir, texteALire } from './interface.ts';
+import { bouton, carte, creer, icone, majuscule, ouvrirMenu, piece, remplir, consigneAEcouter, texteALire } from './interface.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { CASES, casesPrises } from './sac.ts';
 import { voirSac } from './sac-vue.ts';
@@ -151,7 +151,7 @@ function poserLesPieces(f: HTMLElement, v: Vendeur, p: Article): Promise<number[
     const s = creer('section', 'exercice');
     const etiquette = creer('div', 'etiquette');
     etiquette.append(icone(p.id), creer('span', 'etiquette-nom', majuscule(p.nom)), creer('span', 'etiquette-prix', euros(p.prix)));
-    const consigne = texteALire(T.payer);
+    const consigne = consigneAEcouter(T.payer);
     const comptoir = creer('div', 'rangee-argent comptoir');
     const bourse = creer('div', 'rangee-argent bourse');
     const remarque = creer('p', 'exercice-texte remarque');
@@ -226,7 +226,7 @@ function rendreLaMonnaie(f: HTMLElement, v: Vendeur, p: Article, donne: number[]
     const actions = creer('div', 'exercice-actions');
     const valider = bouton('bouton-principal', 'C’est ça !');
     actions.append(valider);
-    s.append(creer('p', 'exercice-titre', T.nom), texteALire(remplir(T.rendre, valeurs)), creer('p', 'legende', 'La caisse'), caisse, creer('p', 'legende', 'Ma monnaie'), main, remarque, actions);
+    s.append(creer('p', 'exercice-titre', T.nom), consigneAEcouter(remplir(T.rendre, valeurs)), creer('p', 'legende', 'La caisse'), caisse, creer('p', 'legende', 'Ma monnaie'), main, remarque, actions);
     f.replaceChildren(s);
     for (const v of PIECES_RONDES.filter((x) => x < somme(donne))) {
       const b = piece(v);

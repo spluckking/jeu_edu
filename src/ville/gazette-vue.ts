@@ -59,7 +59,7 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
     const paragraphe = (lignes: string[]): HTMLElement => {
       const p = creer('div', 'gazette-texte');
       for (const l of lignes) {
-        const s = texteALire(l, 'gazette-phrase texte-a-lire', false, false);
+        const s = texteALire(l, 'gazette-phrase texte-a-lire');
         phrases.set(l, s);
         p.append(s, ' ');
       }
@@ -102,16 +102,16 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
     const total = v.questions.length;
     let premierCoup = 0;
     const terminer = (): void => {
-      cote.replaceChildren(texteALire(T.textes.fini, 'gazette-bravo texte-a-lire', false, false));
+      cote.replaceChildren(texteALire(T.textes.fini, 'gazette-bravo texte-a-lire'));
       const prime = v.primeOuverte ? primeDuReporter(premierCoup, total) : [];
       if (total >= 3) {
         cote.append(creer('p', 'gazette-premier-coup', remplir(T.textes.premierCoup, { n: premierCoup, total })));
         const message = prime.length ? remplir(T.textes.prime, { euros: euros(somme(prime)) }) : v.primeOuverte ? T.textes.pasDePrime : T.textes.primeDejaJouee;
-        cote.append(texteALire(message, prime.length ? 'gazette-prime texte-a-lire' : 'gazette-retour texte-a-lire', false, false));
+        cote.append(texteALire(message, prime.length ? 'gazette-prime texte-a-lire' : 'gazette-retour texte-a-lire'));
         if (prime.length) bruitage.reussite();
       }
       // À la fin d'une grande aventure, la morale, après la question pour réfléchir.
-      if (e.aventure?.morale) cote.append(texteALire(remplir(T.textes.morale, { morale: e.aventure.morale }), 'gazette-morale texte-a-lire', false, false));
+      if (e.aventure?.morale) cote.append(texteALire(remplir(T.textes.morale, { morale: e.aventure.morale }), 'gazette-morale texte-a-lire'));
       const b = creer('button', 'bouton-principal', T.textes.sortir);
       b.type = 'button';
       b.addEventListener('click', () => {
@@ -221,7 +221,7 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
       liste.append(...boutons);
       cote.replaceChildren(
         creer('p', 'gazette-numero', remplir(T.textes.question, { n: i + 1, total: v.questions.length })),
-        texteALire(q.question, 'gazette-question texte-a-lire', false, false),
+        texteALire(q.question, 'gazette-question texte-a-lire'),
         liste,
         retour,
       );

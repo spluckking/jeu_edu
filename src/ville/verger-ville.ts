@@ -14,7 +14,7 @@ import { enlever, mettre } from './commerce.ts';
 import { nomDe } from './demandes-ville.ts';
 import type { PointInteret } from './dictee-ville.ts';
 import type { EtatVille } from './etat.ts';
-import { bouton, carte, creer, icone, iconesDeSecours, majuscule, remplir, texteALire } from './interface.ts';
+import { bouton, carte, creer, icone, iconesDeSecours, majuscule, remplir, consigneAEcouter, texteALire } from './interface.ts';
 import { arroser, cueillir, estGrand, etapeArbre, joursAvantFruits, partageJuste, planter, type EtapeArbre, type Espece } from './verger.ts';
 
 export interface ContexteVerger {
@@ -77,12 +77,12 @@ function partager(f: HTMLElement, a: ArbreVendu, nombre: number, paniers: number
     actions.append(valider);
     s.append(
       creer('p', 'exercice-titre', T.nom),
-      texteALire(remplir(T.cueilli, valeurs)),
+      consigneAEcouter(remplir(T.cueilli, valeurs)),
       creer('p', 'legende', T.tas),
       leTas,
       creer('p', 'legende', T.lesPaniers),
       rangee,
-      texteALire(T.aide, 'exercice-texte texte-a-lire consigne-douce'),
+      consigneAEcouter(T.aide, 'exercice-texte texte-a-lire consigne-douce'),
       remarque,
       actions,
     );

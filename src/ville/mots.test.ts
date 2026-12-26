@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aEntendre, decouper } from './mots.ts';
+import { aEntendre, decouper, ponctuationCollee } from './mots.ts';
 
 describe('mots touchables', () => {
   it('sépare les mots de la ponctuation et des espaces', () => {
@@ -16,5 +16,13 @@ describe('mots touchables', () => {
 
   it('un mot entendu sans apostrophe typographique', () => {
     expect(aEntendre('l’heure')).toBe("l'heure");
+  });
+});
+
+describe('la ponctuation', () => {
+  it('reste collée à son mot, et le texte ne change pas', () => {
+    const t = '« Où est-il ? » dit la postière : vite !';
+    expect(ponctuationCollee(t)).toBe('«\u00a0Où est-il\u00a0?\u00a0» dit la postière\u00a0: vite\u00a0!');
+    expect(ponctuationCollee(t).replaceAll('\u00a0', ' ')).toBe(t);
   });
 });

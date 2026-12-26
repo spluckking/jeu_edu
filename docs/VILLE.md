@@ -45,8 +45,8 @@ Les **lieux de piège** d'orthographe (mots en -tion, lettres doubles, m devant 
 
 ## Lire et entendre
 
-- L'enfant **lit lui-même** les histoires, les demandes et les lettres. S'il bloque, il touche un mot pour l'entendre (sauf dans la Gazette, qui se lit seule).
-- Sont dits à voix haute, avec une voix par personnage : les **salutations**, les **mots de dictée**, les consignes d'exercice quand l'enfant touche le bouton « écouter ».
+- L'enfant **lit seul** tous les textes : histoires, énigmes, demandes, lettres, dialogues, messages, aides après une erreur. Aucune voix, ni pour la phrase ni pour un mot (choisi par le parent le 26 décembre 2026, pour qu'il lise le plus possible).
+- Sont dits à voix haute, avec une voix par personnage : les **salutations**, les **mots de dictée**, et les **consignes d'exercice qui reviennent souvent**, quand l'enfant touche le bouton « écouter » ou un mot : la question d'un atelier ou d'un stand, payer et rendre la monnaie, trier et ranger le courrier, peser les poissons, ranger les fruits, payer un chantier. Dans le code : `consigneAEcouter` ; tout le reste passe par `texteALire`, muet.
 
 ## La dictée
 
@@ -128,5 +128,5 @@ Textes : `content/ville/tortue.json`. Modèles : `scripts/blender/tortue.py`.
 - La petite tortue : quatre soins et une envie par jour donnent des cœurs ; avec eux, elle grandit et
   reçoit des accessoires choisis par l'enfant. Un soin refait le même jour reste permis, sans cœur.
 - Une absence ne lui fait rien : ni faim, ni maladie, ni cœur perdu. Elle est contente de revoir l'enfant.
-- La voix enregistrée dit « ta tortue » à la place du nom choisi (`aVoix`).
+- Ses textes se lisent seul. Leurs voix enregistrées (`aVoix`, « ta tortue » à la place du nom choisi) sont gardées, mais le jeu ne les joue plus.
 - Essais : `essai.tortue(0 à 6, cœurs)` et `essai.soins()` dans la console de `ville.html?essai`.

@@ -13,7 +13,7 @@ import { nomDe } from './demandes-ville.ts';
 import { enMots } from './demandes.ts';
 import type { PointInteret } from './dictee-ville.ts';
 import type { EtatVille } from './etat.ts';
-import { bouton, carte, creer, icone, piece, remplir, texteALire } from './interface.ts';
+import { bouton, carte, creer, icone, piece, remplir, consigneAEcouter, texteALire } from './interface.ts';
 import { apporter, avancement, complet, ouvrir as ouvrirLieu, reste, terminer, verser } from './projets.ts';
 import { brouillonDisponible } from './brouillon.ts';
 
@@ -89,7 +89,7 @@ function choisirPieces(f: HTMLElement, c: ContexteProjets, p: Projet, maximum: n
     const oui = bouton('bouton-principal', T.verser);
     const non = bouton('bouton-secondaire', T.plusTard);
     actions.append(oui, non);
-    s.append(creer('p', 'exercice-titre', p.nom), texteALire(T.pieces), creer('p', 'legende', 'Pour le chantier'), tas, creer('p', 'legende', 'Mon porte-monnaie'), bourse, remarque, actions);
+    s.append(creer('p', 'exercice-titre', p.nom), consigneAEcouter(T.pieces), creer('p', 'legende', 'Pour le chantier'), tas, creer('p', 'legende', 'Mon porte-monnaie'), bourse, remarque, actions);
     f.replaceChildren(s);
     const dessiner = (): void => {
       tas.replaceChildren();

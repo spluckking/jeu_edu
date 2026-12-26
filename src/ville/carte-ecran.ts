@@ -372,7 +372,7 @@ export function ouvrirCarte(
       const q = quetes[i];
       if (!q) return;
       choisie = i;
-      remplirLaFiche([creer('p', 'carte-fiche-sorte', q.longue ? T.longue : T.duJour), creer('p', 'carte-fiche-titre', q.titre), texteALire(q.texte, 'carte-fiche-texte texte-a-lire', false)], q.longue);
+      remplirLaFiche([creer('p', 'carte-fiche-sorte', q.longue ? T.longue : T.duJour), creer('p', 'carte-fiche-titre', q.titre), texteALire(q.texte, 'carte-fiche-texte texte-a-lire')], q.longue);
       refaire();
       lignes[i]!.scrollIntoView({ block: 'nearest', behavior: sansMouvement ? 'auto' : 'smooth' });
       const p = placesQuetes[i]!;

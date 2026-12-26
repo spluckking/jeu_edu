@@ -1,6 +1,6 @@
 // La ville, tranche 0 (le socle) : la place, la maison du personnage, un forain animé, la
-// promenade au joystick avec la caméra haute, un dialogue que l'enfant lit lui-même en pouvant
-// toucher un mot pour l'entendre, et la sauvegarde de la position. Voir docs/VILLE.md.
+// promenade au joystick avec la caméra haute, un dialogue que l'enfant lit seul,
+// et la sauvegarde de la position. Voir docs/VILLE.md.
 
 import '../style.css';
 // Andika, la police des lecteurs débutants (a, l, I bien distincts), comme dans l'ancienne fête.
@@ -22,7 +22,6 @@ import { creerGestes, type NomDeGeste } from './poses.ts';
 import { creerPersonne } from '../scene/personne.ts';
 import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
-import { dire } from '../son/voix.ts';
 import { installerDictee, MODELES_DE_LA_DICTEE, type PointInteret } from './dictee-ville.ts';
 import { aUneQuete, donneursDuJour, etapesDeLaSeance, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
 import { installerVitrine } from './vitrine-ville.ts';
@@ -55,6 +54,7 @@ import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
 import { jourDe } from '../memoire/jours.ts';
 import { memoire } from '../app/essai.ts';
+import { ponctuationCollee } from './mots.ts';
 import { estHiver, lireReglageHiver, REGLAGES_HIVER, type ReglageHiver } from './saison.ts';
 import { creerNeige } from './neige.ts';
 import { surveillerModeApp } from '../app/modeApp.ts';
@@ -125,7 +125,6 @@ const FORAIN = devantLeStand(FETE.stands.chamboule);
 /** Le forain de la grande roue, et où viennent aider les forains qui ont fini leur journée. */
 const FORAIN_ROUE = FETE.forainRoue;
 const AIDES_ROUE = FETE.aidesRoue;
-import { aEntendre, decouper } from './mots.ts';
 
 const adresse = new URLSearchParams(location.search);
 /** Essais seulement : plan rapproché sur le héros (voir « ?essai » en bas). */
@@ -1288,7 +1287,7 @@ if (qualite === 'haute') {
   };
 }
 
-// --- Le dialogue : l'enfant lit lui-même, et peut toucher un mot pour l'entendre --------------
+// --- Le dialogue : l'enfant lit seul, sans voix -----------------------------------------------
 const ui = {
   interagir: el<HTMLButtonElement>('interagir'),
   interagirMot: document.querySelector<HTMLSpanElement>('#interagir .interagir-mot') as HTMLSpanElement,
@@ -1313,20 +1312,7 @@ function ouvrirDialogue(h: Habitant): void {
   commandes.actives = false;
   ui.interagir.hidden = true;
   ui.nom.textContent = h.nom;
-  ui.texte.replaceChildren(
-    ...decouper(avecPrenom(d.texte)).map((m) => {
-      if (!m.mot) return document.createTextNode(m.texte);
-      const s = document.createElement('span');
-      s.className = 'mot';
-      s.textContent = m.texte;
-      s.addEventListener('click', () => {
-        dire(aEntendre(m.texte));
-        s.classList.add('entendu');
-        document.dispatchEvent(new CustomEvent('mot-touche', { detail: m.texte }));
-      });
-      return s;
-    }),
-  );
+  ui.texte.textContent = ponctuationCollee(avecPrenom(d.texte));
   ui.dialogue.hidden = false;
 }
 

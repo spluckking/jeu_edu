@@ -8,7 +8,7 @@ import { bruitage } from '../son/bruitages.ts';
 import { bouton as touche } from '../stands/stand.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible } from './brouillon.ts';
-import { bouton, creer, icone, majuscule, remplir, texteALire } from './interface.ts';
+import { bouton, creer, icone, majuscule, remplir, consigneAEcouter, texteALire } from './interface.ts';
 import { curseur, LANCERS, PORTEE_MAX, poissonQuiMord, total, verifierRelache, zoneVerte, type Poisson } from './peche-canne.ts';
 import { chrono, noter } from '../stats/noter.ts';
 
@@ -226,7 +226,7 @@ function demanderTotal(f: HTMLElement, poissons: readonly Poisson[]): Promise<vo
       montrer();
     };
     clavier.replaceChildren(...['7', '8', '9', '4', '5', '6', '1', '2', '3', 'effacer', '0', 'valider'].map((t) => touche(t, toucher)));
-    s.append(creer('p', 'exercice-titre', T.tesPoissons), table(poissons), texteALire(T.combien), ligne, retour, clavier);
+    s.append(creer('p', 'exercice-titre', T.tesPoissons), table(poissons), consigneAEcouter(T.combien), ligne, retour, clavier);
     f.replaceChildren(s);
     montrer();
   });
@@ -259,7 +259,7 @@ function choisirRelache(f: HTMLElement, poissons: readonly Poisson[]): Promise<n
       bruitage.reussite();
       ok(poissons.map((_, i) => i).filter((i) => !relaches.has(i)));
     });
-    s.append(creer('p', 'exercice-titre', T.tesPoissons), texteALire(T.tropLourd), table(poissons, relaches, changer), retour, valider);
+    s.append(creer('p', 'exercice-titre', T.tesPoissons), consigneAEcouter(T.tropLourd), table(poissons, relaches, changer), retour, valider);
     f.replaceChildren(s);
   });
 }
