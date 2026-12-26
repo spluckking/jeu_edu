@@ -1,3 +1,4 @@
+- 2026-12-26 : le parent demande la publication de la version où l'enfant lit seul. Prochaine étape : voir s'il bloque sur des mots, et remettre l'aide d'un mot touché si besoin.
 - 2026-12-26 : l'enfant lit seul les histoires, les énigmes, les demandes et les messages ; seules les consignes d'exercice qui reviennent souvent s'écoutent encore. Prochaine étape : publier avec l'accord du parent.
 - 2026-12-26 : le parent valide les textes des devoirs de la rentrée et demande la publication ; leurs 73 phrases sont enregistrées avec la voix du jeu. Prochaine étape : les devoirs de la semaine d'après les vacances, quand le parent les envoie.
 - 2026-12-26 : les devoirs de la rentrée sont étalés jour par jour, et le plan change selon ce qui est joué ; le rêve pourra choisir les devoirs du lendemain. Prochaine étape : le parent valide les textes, puis publication.
