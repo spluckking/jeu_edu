@@ -56,15 +56,3 @@ Dans `preparation.json`, un champ `dictee` :
 La tablette applique ces lectures une seule fois par préparation (le `jour`). Une lecture ne
 remplace jamais l'avis du parent. Si l'enfant s'était dit juste et que le rêve lit une faute, il
 revoit son écriture d'hier à côté du mot juste.
-
-## À reporter dans `CONSIGNE.md` (constaté le 23 décembre 2026)
-
-La consigne du dépôt privé ne parle pas encore des corrections faites depuis le téléphone. À ajouter
-par le parent, ou avec son accord, à l'étape 4 bis :
-
-> Ne relis pas non plus une écriture présente dans `dictee/corrections.json` : le parent l'a corrigée
-> depuis son téléphone, son avis compte. Un mot qu'il y a marqué faux compte comme raté pour choisir
-> `dictee.prioritaires`.
-
-Sans cet ajout, rien ne casse : la tablette fait toujours passer l'avis du parent en premier. Le rêve
-relit seulement des écritures pour rien.

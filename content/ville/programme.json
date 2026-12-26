@@ -137,7 +137,7 @@
       "notions": [
         "phrases.sOuSs"
       ],
-      "valide": false
+      "valide": true
     },
     {
       "id": "angles",
@@ -162,7 +162,7 @@
       "notions": [
         "phrases.nom"
       ],
-      "valide": false
+      "valide": true
     },
     {
       "id": "genre-nombre",
@@ -175,7 +175,7 @@
         "phrases.genre",
         "phrases.nombre"
       ],
-      "valide": false
+      "valide": true
     },
     {
       "id": "soustraction-posee",
@@ -217,7 +217,7 @@
         "geographie.nommer",
         "geographie.hexagone"
       ],
-      "valide": false
+      "valide": true
     }
   ]
 }

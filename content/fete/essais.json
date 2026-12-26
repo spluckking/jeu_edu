@@ -248,7 +248,7 @@
     "aidePlacer": "{ville} est ici, en jaune.",
     "nommer": "Quelle est la ville en jaune sur la carte ?",
     "hexagone": {
-      "valide": false,
+      "valide": true,
       "question": "Comment appelle-t-on aussi la France ?",
       "choix": ["l’Hexagone", "le Pentagone", "le Triangle"],
       "aide": "On appelle aussi la France l’Hexagone."
@@ -631,7 +631,7 @@
       }
     ],
     "fiches": {
-      "valide": false,
+      "valide": true,
       "sOuSs": {
         "question": "Complète avec s ou ss : {trou}.",
         "aides": {
