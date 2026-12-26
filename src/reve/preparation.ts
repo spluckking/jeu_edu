@@ -41,8 +41,12 @@ export interface Preparation {
   competences?: string[];
   /** Pour ce jour-là, l'atelier des stands que le programme de la semaine laisse libres. */
   ateliers?: Partial<Record<(typeof STANDS)[number], IdAtelier>>;
+  /** Pour ce jour-là, les fiches de devoirs choisies par le rêve (leurs identifiants dans
+   *  content/ville/programme.json). Absentes : le plan du jeu (src/ville/plan-devoirs.ts). */
+  devoirs?: string[];
 }
 
+const FICHE = /^[a-z0-9-]{2,60}$/;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[a-z0-9'àâäçéèêëîïôöùûüÿœæ-]{1,60}$/;
 
@@ -78,6 +82,7 @@ export function lirePreparation(brut: unknown): Preparation | null {
       if (typeof a === 'string' && (ATELIERS as readonly string[]).includes(a)) ateliers[s] = a as IdAtelier;
     }
   }
+  const devoirs = Array.isArray(o.devoirs) ? o.devoirs.filter((x): x is string => typeof x === 'string' && FICHE.test(x)).slice(0, 3) : [];
   return {
     jour: o.jour,
     resume,
@@ -89,6 +94,7 @@ export function lirePreparation(brut: unknown): Preparation | null {
     ...(demandes.length ? { demandes } : {}),
     ...(competences.length ? { competences } : {}),
     ...(Object.keys(ateliers).length ? { ateliers } : {}),
+    ...(devoirs.length ? { devoirs } : {}),
   };
 }
 

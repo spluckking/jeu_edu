@@ -191,7 +191,7 @@ const FRANCE: Array<[number, number]> = [
 const CORSE: Array<[number, number]> = [[9.4, 43.0], [9.6, 42.2], [9.2, 41.4], [8.6, 41.9], [8.7, 42.6]];
 const projeter = ([lon, lat]: [number, number]): [number, number] => [(lon + 5.2) * 0.69 * 32, (51.6 - lat) * 32];
 
-/** La carte de France de la leçon : les 7 villes en points ; marque : celle à montrer en jaune ;
+/** La carte de France de la leçon : les villes en points ; marque : celle à montrer en jaune ;
  *  toucher : on touche une ville (ses points ne portent pas de nom). */
 export function dessinCarte(marque?: string, toucher?: (id: string, rond: SVGElement) => void, rayon = 22): SVGSVGElement {
   const s = svg('svg', { viewBox: '0 0 330 345', class: 'essai-carte' });
@@ -453,7 +453,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number, plusUn
 
     // Le tableau de conversion qui va avec la question, dans le brouillon.
     tableauBrouillon('tableau' in q && q.tableau ? q.tableau : null);
-    const enonce = texteALire(q.enonce);
+    const enonce = texteALire(q.enonce, undefined, undefined, undefined, q.type === 'choix' ? q.dit : undefined);
     enonce.classList.add('essai-enonce');
     const image = 'visuel' in q && q.visuel && q.type !== 'toucher' ? visuel(q.visuel) : null;
     image?.classList.add('essai-visuel');

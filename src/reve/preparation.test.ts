@@ -60,3 +60,10 @@ describe('les cadeaux des manèges proposés par le rêve', () => {
     expect(lirePreparation({ jour: '2026-11-18' })?.recompenses).toBeUndefined();
   });
 });
+
+describe('les fiches de devoirs choisies par le rêve', () => {
+  it('au plus 3 identifiants bien écrits ; sinon, le champ est absent', () => {
+    expect(lirePreparation({ jour: '2026-12-28', devoirs: ['s-ou-ss', 'Pas Bon', 3, 'angles', 'le-nom', 'infinitif'] })?.devoirs).toEqual(['s-ou-ss', 'angles', 'le-nom']);
+    expect(lirePreparation({ jour: '2026-12-28', devoirs: 'angles' })).not.toHaveProperty('devoirs');
+  });
+});

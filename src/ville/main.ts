@@ -1761,7 +1761,7 @@ void feteInstallee.then(() => {
       },
       { titre: 'Tester les voix', groupe: 'Photos et réglages de la ville', ouvrir: () => testerLesVoix(etat.dictee.mots.map((m) => m.w)) },
       { titre: 'L’hiver dans la ville', groupe: 'Photos et réglages de la ville', ouvrir: reglerHiver },
-      { titre: 'Les statistiques', groupe: 'Résultats et histoire', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour()) },
+      { titre: 'Les statistiques', groupe: 'Résultats et histoire', ouvrir: () => ouvrirStats(sauvegardeDuJeu().journal, aujourdhuiVille(), programme, feteDuJour(), sauvegardeDuJeu().preparation?.jour === aujourdhuiVille() ? sauvegardeDuJeu().preparation?.devoirs : []) },
       { titre: 'Les propositions du rêve (quêtes, demandes)', groupe: 'Résultats et histoire', ouvrir: () => ouvrirPropositions({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
       { titre: 'Le sujet de la prochaine grande quête', groupe: 'Résultats et histoire', ouvrir: () => ouvrirSujet({ etat: () => etat, sauver: () => void sauverEtat(etat), jour: aujourdhuiVille() }) },
       { titre: 'La photo de l’enfant', groupe: 'Photos et réglages de la ville', ouvrir: () => void choisirPhoto('enfant').then((b) => b && mettreDansLeCadre('enfant', b)) },

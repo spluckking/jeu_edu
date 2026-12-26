@@ -44,7 +44,8 @@ export const COLONNES: Record<Tableau['grandeur'], readonly string[]> = {
 /** Ce que fabrique chaque sorte de question (sans la compétence). */
 export type QuestionBrute =
   | { type: 'nombre'; enonce: string; reponse: number; unite?: string; aide: string; visuel?: Visuel; tableau?: Tableau }
-  | { type: 'choix'; enonce: string; choix: string[]; reponse: string; aide: string; visuel?: Visuel; tableau?: Tableau }
+  /** dit : ce que lit la voix, si ce n'est pas l'énoncé (« la mai…on » : le mot entier, pour l'entendre). */
+  | { type: 'choix'; enonce: string; dit?: string; choix: string[]; reponse: string; aide: string; visuel?: Visuel; tableau?: Tableau }
   | { type: 'argent'; enonce: string; montant: number; pieces: number[]; aide: string }
   | { type: 'colorier'; enonce: string; forme: 'disque' | 'barre'; n: number; k: number; aide: string }
   | { type: 'toucher'; enonce: string; cibles: string[]; aide: string; visuel: Visuel };
@@ -117,7 +118,10 @@ export function seRejoignent(a: string, b: string): boolean {
 /** Le plan d'une partie : le mélange habituel ; s'il y a un focus sur cet atelier, une question
  *  sur deux porte sur les sortes visées. */
 export function planDePartie(id: string, sortes: readonly string[], melange: readonly string[], hasard: Hasard, n: number, focus: readonly string[]): string[] {
-  const plan = Array.from({ length: n }, (_, i) => melange[i % melange.length]!);
+  // Un mélange plus long que la partie : on part d'un endroit au hasard, pour que toutes les sortes
+  // reviennent un jour ou l'autre (avant, les dernières ne revenaient que si on les visait).
+  const debut = melange.length > n ? Math.floor(hasard() * melange.length) : 0;
+  const plan = Array.from({ length: n }, (_, i) => melange[(debut + i) % melange.length]!);
   const visees = sortes.filter((s) => focus.some((f) => seRejoignent(`${id}.${s}`, f)));
   if (visees.length) for (let i = 1, k = 0; i < n; i += 2, k++) plan[i] = visees[k % visees.length]!;
   return melanger(hasard, plan);
@@ -127,6 +131,19 @@ export function planDePartie(id: string, sortes: readonly string[], melange: rea
 export function questionDeSorte(a: StandEssai, sorte: string, hasard: Hasard, rang: number, palier: number): Question {
   const { detail, ...q } = a.sortes[sorte]!(hasard, rang, palier);
   return { ...q, competence: [a.id, sorte, ...(detail ? [detail] : [])].join('.'), palier } as Question;
+}
+
+/** Les questions d'un plan (une sorte par question), sans poser deux fois la même tant qu'il en
+ *  reste d'autres. */
+export function questionsDuPlan(a: StandEssai, plan: readonly string[], hasard: Hasard, palier: (rang: number) => number): Question[] {
+  const cle = (q: Question): string => JSON.stringify([q.enonce, 'visuel' in q ? q.visuel : null]);
+  const vues = new Set<string>();
+  return plan.map((sorte, rang) => {
+    let q = questionDeSorte(a, sorte, hasard, rang, palier(rang));
+    for (let i = 0; i < 20 && vues.has(cle(q)); i++) q = questionDeSorte(a, sorte, hasard, rang, palier(rang));
+    vues.add(cle(q));
+    return q;
+  });
 }
 
 function atelier(a: Omit<StandEssai, 'questions'>): StandEssai {
@@ -789,13 +806,49 @@ const V = T.phrases.verbes;
 /** grignoter → [« grignot », « -er »]. */
 export const decouper = (verbe: string): [string, string] => [verbe.slice(0, -2), `-${verbe.slice(-2)}`];
 
+// Les devoirs du 26 décembre 2026 : s ou ss (fiche 40), le nom (7), le genre et le nombre (8).
+const F = T.phrases.fiches;
+type RegleS = keyof typeof F.sOuSs.aides;
+type Genre = 'masculin' | 'feminin';
+type Nombre = 'singulier' | 'pluriel';
+
 export const phrases: StandEssai = atelier({
   id: 'phrases',
   titre: T.phrases.titre,
   consigne: T.phrases.consigne,
   brouillon: false,
-  melange: ['pluriel', 'type', 'groupe', 'forme', 'pronom', 'negation', 'remplacer', 'ponctuation', 'radical', 'infinitif'],
+  melange: ['pluriel', 'type', 'groupe', 'forme', 'pronom', 'negation', 'remplacer', 'ponctuation', 'radical', 'infinitif', ...(F.valide ? ['sOuSs', 'nom', 'genre', 'nombre'] : [])],
   sortes: {
+    // s ou ss ? Entre deux voyelles, un seul s se dit « z » ; ailleurs, un seul s suffit.
+    sOuSs(hasard) {
+      const x = parmi(hasard, F.sOuSs.mots);
+      const regle = x.regle as RegleS;
+      return { type: 'choix', enonce: remplir(F.sOuSs.question, { trou: x.trou }), dit: remplir(F.sOuSs.question, { trou: x.mot }), choix: ['s', 'ss'], reponse: regle === 'ss' ? 'ss' : 's', aide: remplir(F.sOuSs.aides[regle], { mot: x.mot }), detail: regle };
+    },
+    // Le nom : le reconnaître parmi trois mots ; commun ou propre ?
+    nom(hasard) {
+      const N = F.nom;
+      if (hasard() < 0.4) {
+        const x = parmi(hasard, N.listes);
+        return { type: 'choix', enonce: N.lequel, choix: melanger(hasard, [x.nom, ...x.autres]), reponse: x.nom, aide: remplir(N.aideLequel, { nom: x.nom, avec: x.avec }), detail: 'lequel' };
+      }
+      const propre = hasard() < 0.5;
+      const mot = parmi(hasard, propre ? N.propres : N.communs);
+      return { type: 'choix', enonce: remplir(N.sorte, { mot }), choix: [N.commun, N.propre], reponse: propre ? N.propre : N.commun, aide: propre ? N.aidePropre : N.aideCommun, detail: propre ? 'propre' : 'commun' };
+    },
+    genre(hasard) {
+      const G = F.genreNombre;
+      const x = parmi(hasard, G.groupes);
+      const genre = x.genre as Genre;
+      return { type: 'choix', enonce: remplir(G.genre, { groupe: x.groupe }), choix: [G.masculin, G.feminin], reponse: G[genre], aide: remplir(G.aideGenre, { un: x.un, genre: G[genre] }), detail: genre };
+    },
+    nombre(hasard) {
+      const G = F.genreNombre;
+      const x = parmi(hasard, G.groupes);
+      const nombre = x.nombre as Nombre;
+      const aide = nombre === 'pluriel' ? G.aidePluriel : x.genre === 'feminin' ? G.aideSingulierF : G.aideSingulierM;
+      return { type: 'choix', enonce: remplir(G.nombre, { groupe: x.groupe }), choix: [G.singulier, G.pluriel], reponse: G[nombre], aide, detail: nombre };
+    },
     // Infinitif, radical et terminaison (fiche 22) : infinitif = radical + marque de l'infinitif.
     radical(hasard) {
       const verbe = parmi(hasard, V.liste);
@@ -1017,7 +1070,7 @@ export const REVISION_CORPS = 25;
 
 // --- Les villes de France et l'agglomération (leçon de géographie) -----------------------------
 
-/** Les 7 villes de la carte de la leçon, en longitude et latitude (pour les placer sur la carte). */
+/** Les villes des cartes des leçons (Nice : ajoutée le 26 décembre 2026), en longitude et latitude (pour les placer sur la carte). */
 export const VILLES_CARTE: Record<string, [number, number]> = {
   Lille: [3.06, 50.63],
   Paris: [2.35, 48.86],
@@ -1026,6 +1079,7 @@ export const VILLES_CARTE: Record<string, [number, number]> = {
   Lyon: [4.84, 45.76],
   Toulouse: [1.44, 43.6],
   Marseille: [5.37, 43.3],
+  Nice: [7.26, 43.7],
 };
 
 // Les paliers des villes (docs/paliers.md, validés par le parent) : 1, reconnaître une ville
@@ -1059,6 +1113,11 @@ export const geographie: StandEssai = atelier({
   brouillon: false,
   melange: ['placer', 'secteur', 'nommer', 'metier', 'placer', 'agglomeration'],
   sortes: {
+    // La France s'appelle aussi l'Hexagone (seulement avec les devoirs : une seule question).
+    hexagone(hasard) {
+      const h = T.geographie.hexagone;
+      return { type: 'choix', enonce: h.question, choix: melanger(hasard, h.choix), reponse: h.choix[0]!, aide: h.aide };
+    },
     // Touche Lyon sur la carte.
     // Palier 1 : on la reconnaît plutôt ; palier 3 : la zone à toucher est plus petite.
     placer(hasard, _rang, niveau) {

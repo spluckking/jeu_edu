@@ -247,6 +247,12 @@
     "placer": "Touche {ville} sur la carte de France.",
     "aidePlacer": "{ville} est ici, en jaune.",
     "nommer": "Quelle est la ville en jaune sur la carte ?",
+    "hexagone": {
+      "valide": false,
+      "question": "Comment appelle-t-on aussi la France ?",
+      "choix": ["l’Hexagone", "le Pentagone", "le Triangle"],
+      "aide": "On appelle aussi la France l’Hexagone."
+    },
     "aideNommer": "C’est {ville}.",
     "secteurs": [
       { "nom": "le centre historique", "metier": "travailler dans des anciennes boutiques" },
@@ -624,6 +630,220 @@
         "remplacant": "il"
       }
     ],
+    "fiches": {
+      "valide": false,
+      "sOuSs": {
+        "question": "Complète avec s ou ss : {trou}.",
+        "aides": {
+          "ss": "{mot} : on entend « s » entre deux voyelles, il faut ss.",
+          "z": "{mot} : on entend « z » entre deux voyelles, il faut un seul s.",
+          "seul": "{mot} : le s n’est pas entre deux voyelles, un seul s suffit."
+        },
+        "mots": [
+          {
+            "trou": "un pou…in",
+            "mot": "un poussin",
+            "regle": "ss"
+          },
+          {
+            "trou": "épou…er",
+            "mot": "épouser",
+            "regle": "z"
+          },
+          {
+            "trou": "du …aucisson",
+            "mot": "du saucisson",
+            "regle": "seul"
+          },
+          {
+            "trou": "du sauci…on",
+            "mot": "du saucisson",
+            "regle": "ss"
+          },
+          {
+            "trou": "la mai…on",
+            "mot": "la maison",
+            "regle": "z"
+          },
+          {
+            "trou": "la mou…e",
+            "mot": "la mousse",
+            "regle": "ss"
+          },
+          {
+            "trou": "un co…tume",
+            "mot": "un costume",
+            "regle": "seul"
+          },
+          {
+            "trou": "un my…tère",
+            "mot": "un mystère",
+            "regle": "seul"
+          },
+          {
+            "trou": "une …ucette",
+            "mot": "une sucette",
+            "regle": "seul"
+          },
+          {
+            "trou": "la pa…tèque",
+            "mot": "la pastèque",
+            "regle": "seul"
+          },
+          {
+            "trou": "mes voi…ins",
+            "mot": "mes voisins",
+            "regle": "z"
+          },
+          {
+            "trou": "gli…ant",
+            "mot": "glissant",
+            "regle": "ss"
+          },
+          {
+            "trou": "une vali…e",
+            "mot": "une valise",
+            "regle": "z"
+          }
+        ]
+      },
+      "nom": {
+        "lequel": "Quel mot est un nom ?",
+        "aideLequel": "« {nom} » est un nom : on peut dire « {avec} ».",
+        "listes": [
+          {
+            "nom": "tortues",
+            "avec": "une tortue",
+            "autres": [
+              "jolies",
+              "avaient"
+            ]
+          },
+          {
+            "nom": "tigre",
+            "avec": "un tigre",
+            "autres": [
+              "énorme",
+              "était"
+            ]
+          },
+          {
+            "nom": "serpents",
+            "avec": "un serpent",
+            "autres": [
+              "ont",
+              "aux"
+            ]
+          },
+          {
+            "nom": "soigneur",
+            "avec": "un soigneur",
+            "autres": [
+              "avec",
+              "discuté"
+            ]
+          },
+          {
+            "nom": "zoo",
+            "avec": "un zoo",
+            "autres": [
+              "dans",
+              "allés"
+            ]
+          },
+          {
+            "nom": "rapaces",
+            "avec": "un rapace",
+            "autres": [
+              "occupe",
+              "des"
+            ]
+          }
+        ],
+        "sorte": "« {mot} » : nom commun ou nom propre ?",
+        "commun": "nom commun",
+        "propre": "nom propre",
+        "aideCommun": "C’est un nom commun : on peut mettre « un » ou « une » devant.",
+        "aidePropre": "C’est un nom propre : il désigne quelqu’un ou quelque chose en particulier, et porte une majuscule.",
+        "communs": [
+          "fille",
+          "ville",
+          "chien",
+          "zoo",
+          "tigre",
+          "soigneur"
+        ],
+        "propres": [
+          "Marion",
+          "Paris",
+          "Karim",
+          "la France",
+          "les Pyrénées"
+        ]
+      },
+      "genreNombre": {
+        "genre": "« {groupe} » : masculin ou féminin ?",
+        "nombre": "« {groupe} » : singulier ou pluriel ?",
+        "masculin": "masculin",
+        "feminin": "féminin",
+        "singulier": "singulier",
+        "pluriel": "pluriel",
+        "aideGenre": "On dit « {un} » : c’est {genre}.",
+        "aidePluriel": "Il y en a plusieurs : c’est le pluriel.",
+        "aideSingulierM": "Il y en a un seul : c’est le singulier.",
+        "aideSingulierF": "Il y en a une seule : c’est le singulier.",
+        "groupes": [
+          {
+            "groupe": "mon chat",
+            "un": "un chat",
+            "genre": "masculin",
+            "nombre": "singulier"
+          },
+          {
+            "groupe": "des tulipes",
+            "un": "une tulipe",
+            "genre": "feminin",
+            "nombre": "pluriel"
+          },
+          {
+            "groupe": "les fleurs",
+            "un": "une fleur",
+            "genre": "feminin",
+            "nombre": "pluriel"
+          },
+          {
+            "groupe": "ta sœur",
+            "un": "une sœur",
+            "genre": "feminin",
+            "nombre": "singulier"
+          },
+          {
+            "groupe": "un lion",
+            "un": "un lion",
+            "genre": "masculin",
+            "nombre": "singulier"
+          },
+          {
+            "groupe": "une lionne",
+            "un": "une lionne",
+            "genre": "feminin",
+            "nombre": "singulier"
+          },
+          {
+            "groupe": "un éléphant",
+            "un": "un éléphant",
+            "genre": "masculin",
+            "nombre": "singulier"
+          },
+          {
+            "groupe": "des éléphants",
+            "un": "un éléphant",
+            "genre": "masculin",
+            "nombre": "pluriel"
+          }
+        ]
+      }
+    },
     "verbes": {
       "radical": "Quel est le radical du verbe « {verbe} » ?",
       "marque": "Quelle est la marque de l’infinitif du verbe « {verbe} » ?",

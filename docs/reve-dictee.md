@@ -26,9 +26,10 @@ en veille, autre appli) : le parent peut corriger le soir même depuis son tél�
 
 ## Le rêve : quand il passe
 
-Du lundi au vendredi à 14 h, et le samedi et le dimanche à minuit (choisi par le parent le
-15 décembre 2026) : le parent a la soirée et le matin pour corriger, et la séance d'après l'école
-tient compte de ses corrections. Le rêve analyse toujours la veille.
+Pendant les semaines d'école : à 14 h le lendemain (à minuit le samedi et le dimanche). Le parent a la
+soirée et le matin pour corriger, et la séance d'après l'école tient compte de ses corrections.
+Pendant les vacances (choisi par le parent le 26 décembre 2026) : à 22 h le jour même. Une correction
+faite après 22 h compte quand même sur la tablette ; le rêve en tient compte le lendemain soir.
 
 ## Ce que le rêve renvoie
 

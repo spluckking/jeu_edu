@@ -13,12 +13,15 @@
     "peche": "à la pêche aux canards"
   },
   "raisons": {
-    "depot": "Les devoirs envoyés aujourd’hui (tous, et dans la séance du jour).",
+    "depot": "Les devoirs du jour (dans la séance du jour).",
     "devoirs": "Les devoirs de la semaine.",
     "faible": "Un point faible.",
     "reussi": "Bien réussi : il revient, un peu plus difficile.",
     "autre": "Pas fait depuis longtemps."
   },
+  "devoirs": "Les devoirs à venir (le plan change selon ce qui est joué)",
+  "devoirsPour": "pour le {jour}",
+  "devoirsEvaluation": "évaluation le {jour}",
   "programme": "Le programme de la semaine",
   "pasDeProgramme": "Pas de programme validé cette semaine : les stands font leur travail habituel.",
   "pointsFaibles": "Points faibles (moins de 7 sur 10 ces 7 derniers jours)",

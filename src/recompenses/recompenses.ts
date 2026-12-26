@@ -41,6 +41,8 @@ export interface Journee {
   depotDepuis?: string;
   /** Le choix a été fait avec la préparation du rêve pour ce jour (sinon, il peut être refait). */
   exercicesAvecReve?: boolean;
+  /** Les fiches de devoirs du jour (voir src/ville/plan-devoirs.ts) : choisies une fois, avec les exercices. */
+  fiches?: string[];
   /** Secondes de jeu aujourd'hui (écran ouvert et visible), et la pause proposée. */
   secondes?: number;
   pauseProposee?: boolean;

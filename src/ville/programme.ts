@@ -12,6 +12,7 @@ import { lundiDe, type Jour } from '../memoire/jours.ts';
 import { ATELIERS, type IdAtelier, type Preparation } from '../reve/preparation.ts';
 import { STANDS, type IdStand } from '../scene/stands.ts';
 import { depotDuJour as depotDe, estRevision, type Depot } from './depot.ts';
+import type { Fiche } from './plan-devoirs.ts';
 
 export { ATELIERS, type IdAtelier };
 export const STANDS_FETE: readonly IdStand[] = STANDS;
@@ -45,6 +46,8 @@ export interface Programme {
   semaines: SemaineProgramme[];
   /** Les devoirs envoyés par le parent, datés du jour de l'envoi (voir depot.ts). */
   depots?: Depot[];
+  /** Les fiches de devoirs, avec le jour où elles sont à rendre : étalées par plan-devoirs.ts. */
+  fiches?: Fiche[];
 }
 
 /** Les devoirs reçus aujourd'hui (le dépôt du jour), s'il y en a. vues : le jour où la tablette a

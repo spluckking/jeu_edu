@@ -18,7 +18,8 @@ description: Ajoute au jeu un contenu à réviser (liste de mots, tables, devoir
 
 | Ce que le parent apporte | Où l'écrire |
 |---|---|
-| Des devoirs (fiches, leçons à revoir) | un **dépôt** dans `content/ville/programme.json` |
+| Des devoirs à rendre un autre jour, une évaluation | des **fiches** dans `content/ville/programme.json` |
+| Des devoirs à faire tout de suite | un **dépôt** dans `content/ville/programme.json` |
 | La liste de dictée de la semaine | le début de `content/ville/mots-dictee.txt` ; l'ancienne liste passe sous « # Les anciens mots » |
 | Un chapitre de livre | la Gazette : `content/ville/lecons.json`, avec `"livre": true`, jamais obligatoire |
 | Une leçon à lire | la leçon du jour : `content/ville/lecons.json` |
@@ -32,6 +33,16 @@ description: Ajoute au jeu un contenu à réviser (liste de mots, tables, devoir
 3. Une fois validé, écris les fichiers. Une phrase nouvelle pas encore validée devient un point de `A_VALIDER.md`.
 4. Lance `npm test` (il vérifie les contenus), et `npm run voix` si des mots ou des phrases doivent être entendus.
 5. Ajoute une ligne en haut de `DECISIONS.md`, et demande s'il faut supprimer le fichier déposé.
+
+## Les fiches de devoirs
+
+Une entrée de `fiches` par leçon : `{ "id", "pour", "depuis", "titre", "annonce", "exercice", "notions", "evaluation", "valide" }`.
+
+- `pour` : le jour où c'est à rendre, ou celui de l'évaluation (`"evaluation": true`). `depuis` : le jour de l'envoi.
+- `annonce` : ce que dit le forain (« Au programme : le nom. »). C'est un texte lu par l'enfant.
+- `valide` : `false` tant qu'un texte nouveau attend le parent ; la fiche est alors ignorée.
+- Rien d'autre à dater : `src/ville/plan-devoirs.ts` étale les fiches chaque jour, d'après ce qui a été joué, à côté de celles déjà là. Garde les anciennes fiches : leurs dates suffisent à les arrêter.
+- Montre au parent la suite prévue (`suitePrevue`), et dis-le si les fiches ne tiennent pas dans les jours qui restent.
 
 ## Le dépôt de devoirs
 

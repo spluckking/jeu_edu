@@ -6,10 +6,12 @@ exercices des stands de la séance suivante. La consigne correspondante est l'é
 
 ## L'ordre des priorités
 
-1. **Les devoirs de la semaine** : le programme de la semaine (`content/ville/programme.json`),
+1. **Les fiches de devoirs** (`fiches` du programme), avec le jour où elles sont à rendre. Le jeu les
+   étale tout seul ; le rêve peut choisir celles du lendemain d'après la journée.
+2. **Les devoirs de la semaine** : le programme de la semaine (`content/ville/programme.json`),
    écrit d'après les photos des devoirs envoyées par le parent, et validé par lui. Il dit quels
    stands prennent quel atelier, et les compétences des devoirs. Le rêve ne le change pas.
-2. **Les points faibles** : pour les stands que le programme laisse libres, le rêve peut choisir
+3. **Les points faibles** : pour les stands que le programme laisse libres, le rêve peut choisir
    un atelier pour le lendemain ; et pour tous les ateliers, il désigne les compétences sur
    lesquelles insister.
 
@@ -20,6 +22,11 @@ exercices des stands de la séance suivante. La consigne correspondante est l'é
 - `jour` : le jour de l'échange ;
 - `programme` : le programme de la semaine en cours (`titre`, `ateliers` par stand, `focus`), ou
   `null` s'il n'y en a pas : les stands qu'il ne cite pas sont libres ;
+- `devoirs` : les fiches encore à rendre, et la suite prévue :
+  - `fiches` : `id`, `titre`, `pour` (le jour où c'est à rendre), `evaluation`, `notions`, `jours` (chaque
+    jour travaillé, et s'il était réussi : 7 réponses sur 10 du premier coup), `reussis` sur `voulus`
+    (le nombre de jours réussis à atteindre), `finie`, `prochain` (quand elle devrait revenir) ;
+  - `suite` : jour par jour à partir du lendemain, les fiches prévues si tout est joué et réussi ;
 - `pointsFaibles` : les compétences précises réussies moins de 7 fois sur 10 ces 7 derniers jours
   (au moins 4 réponses), les plus faibles d'abord ;
 - `competences` : pour chaque compétence et chaque niveau au-dessus (`mesures`,
@@ -53,9 +60,12 @@ stands : la tablette la déduit du stand et de l'élément).
 
 ## Ce que le rêve renvoie
 
-Dans `preparation.json`, deux champs facultatifs, valables **seulement pour le jour** de la
+Dans `preparation.json`, trois champs facultatifs, valables **seulement pour le jour** de la
 préparation (`jour`) :
 
+- `devoirs` : au plus 3 identifiants de fiches (2 de préférence) à travailler ce jour-là, dans l'ordre. Ils
+  remplacent le choix du jeu ; une fiche inconnue ou déjà rendue est ignorée. Absent : le plan du jeu.
+  La veille d'une évaluation, sa fiche reste toujours.
 - `competences` : au plus 12 compétences sur lesquelles insister (un domaine, une sorte ou une
   compétence précise : `mesures.pas`, `phrases.pluriel`, `nombres.chiffreDes.centaines`). Dans un
   atelier, une question sur deux porte alors sur elles.
@@ -65,6 +75,7 @@ préparation (`jour`) :
 
 ```json
 {
+  "devoirs": ["le-nom", "angles"],
   "competences": ["mesures.convertir.km-m", "phrases.pluriel"],
   "ateliers": { "peche": "phrases" }
 }

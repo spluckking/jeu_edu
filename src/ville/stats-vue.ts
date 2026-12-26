@@ -6,6 +6,7 @@ import type { Jour } from '../memoire/jours.ts';
 import { bruitage } from '../son/bruitages.ts';
 import { pointsFaibles, statistiques, taux, type Reponse, type Stat } from '../stats/stats.ts';
 import { bouton, creer } from './interface.ts';
+import { suitePrevue } from './plan-devoirs.ts';
 import { semaineDuJour, type Programme } from './programme.ts';
 
 const DOMAINES = T.domaines as Record<string, string>;
@@ -29,7 +30,10 @@ export interface FeteDuJour {
   niveaux: Record<string, number>;
 }
 
-export function ouvrirStats(journal: readonly Reponse[], jour: Jour, prog: Programme, fete: FeteDuJour | null = null): Promise<void> {
+/** « dim. 27 déc. » */
+const enClair = (jour: Jour): string => new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+export function ouvrirStats(journal: readonly Reponse[], jour: Jour, prog: Programme, fete: FeteDuJour | null = null, duReve: readonly string[] = []): Promise<void> {
   return new Promise((fini) => {
     const f = creer('div', 'exercice-fond propositions-fond');
     const s = creer('section', 'exercice propositions stats');
@@ -46,6 +50,19 @@ export function ouvrirStats(journal: readonly Reponse[], jour: Jour, prog: Progr
       for (const e of fete.exercices) {
         const niveau = e.exercice in fete.niveaux ? ` (${T.niveau.replace('{n}', String(fete.niveaux[e.exercice]))})` : '';
         l.append(creer('li', '', `${nomDe(e.exercice)}${niveau} : ${STANDS[e.stand] ?? e.stand}. ${RAISONS[e.raison] ?? ''}`));
+      }
+      s.append(l);
+    }
+
+    // Les fiches de devoirs : la suite prévue, si tout est joué et réussi.
+    const fiches = prog.fiches ?? [];
+    const suite = suitePrevue(fiches, journal, jour, duReve);
+    if (suite.length) {
+      s.append(creer('h3', '', T.devoirs));
+      const l = creer('ul', 'stats-liste');
+      for (const x of suite) {
+        const noms = x.fiches.map((id) => fiches.find((f) => f.id === id)!).map((f) => `${f.annonce} (${(f.evaluation ? T.devoirsEvaluation : T.devoirsPour).replace('{jour}', enClair(f.pour))})`);
+        l.append(creer('li', '', `${enClair(x.jour)} : ${noms.join(' ; ')}`));
       }
       s.append(l);
     }

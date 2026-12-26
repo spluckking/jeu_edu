@@ -45,10 +45,11 @@ import { avecPrenom } from './prenom-ecrit.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { jouerAtelier } from '../essais/stand-vue.ts';
 import { depotDuJour, focusDuJour, prioritaireDuJour, programme, revisionDuDepot, semaineDuJour, STANDS_FETE, type AtelierDuJour } from './programme.ts';
-import { arriveesDesDepots, notionsDuDepot, notionsRestantes, planDuDepot, REPRISES_DECOUVERTE, REPRISES_REVISION, type AvanceeDevoirs } from './depot.ts';
+import { arriveesDesDepots, notionsDuDepot, notionsRestantes, planDuDepot, REPRISES_DECOUVERTE, REPRISES_REVISION, type AvanceeDevoirs, type Depot } from './depot.ts';
+import { depotDesFiches, fichesDuJour, revisionDesFiches, type Fiche } from './plan-devoirs.ts';
 import { brancherJournal } from '../stats/noter.ts';
 import { statistiques } from '../stats/stats.ts';
-import { corps as atelierCorps, phrases as atelierPhrases, questionDeSorte, revisionDeLaGrammaire, revisionDuCorps, STANDS_ESSAI, type Question, type StandEssai } from '../essais/stands-essai.ts';
+import { corps as atelierCorps, phrases as atelierPhrases, questionDeSorte, questionsDuPlan, revisionDeLaGrammaire, revisionDuCorps, STANDS_ESSAI, type Question, type StandEssai } from '../essais/stands-essai.ts';
 import { ATELIERS } from '../reve/preparation.ts';
 import { estHabituel, exercicesDuJour, type ExerciceDuJour, type IdExercice } from './fete-du-jour.ts';
 import { finDeSeanceSiFinie } from './demandes-ville.ts';
@@ -173,6 +174,16 @@ function prochaineManche(j: JeuDeStand = jeu): TypeManche {
 }
 const elementsDuStand = (): string[] => [...elements.values()].filter((e) => e.type === jeu.type).map((e) => e.id);
 
+/** Les fiches de devoirs d'aujourd'hui (voir plan-devoirs.ts), choisies avec les exercices du jour. */
+const fichesDAujourdhui = (): Fiche[] => (journee().fiches ?? []).flatMap((id) => (programme.fiches ?? []).filter((f) => f.id === id && f.valide));
+/** Les devoirs d'aujourd'hui : ceux envoyés aujourd'hui, et les fiches du plan. */
+function devoirsDAujourdhui(): Depot | undefined {
+  const jour = aujourdhui();
+  const liste = [depotDuJour(programme, jour, sauvegarde.arrivees), depotDesFiches(fichesDAujourdhui(), jour)].filter((d) => d !== undefined);
+  if (liste.length < 2) return liste[0];
+  return { jour, titre: liste.map((d) => d.titre).join(' '), exercices: [...new Set(liste.flatMap((d) => d.exercices))], focus: [...new Set(liste.flatMap((d) => d.focus))] };
+}
+
 /** Les 3 exercices du jour : choisis à la première visite du jour, puis gardés pour la journée. */
 function exercicesFete(): ExerciceDuJour[] {
   const j = journee();
@@ -186,7 +197,12 @@ function exercicesFete(): ExerciceDuJour[] {
   // Les devoirs reçus aujourd'hui par la tablette (voir depot.ts) : notés une fois pour toutes.
   const nouvelles = arriveesDesDepots(programme.depots ?? [], jour, sauvegarde.arrivees);
   if (Object.keys(nouvelles).length) sauvegarde.arrivees = { ...sauvegarde.arrivees, ...nouvelles };
-  const depot = depotDuJour(programme, jour, sauvegarde.arrivees);
+  // Les fiches du plan : choisies une fois par jour, d'après ce qui a été fait les jours d'avant (et
+  // refaites avec le choix du rêve, s'il arrive avant le premier exercice).
+  if (!j.fiches || (prepDuJour && !j.exercicesAvecReve && rienFait)) {
+    j.fiches = fichesDuJour(programme.fiches ?? [], sauvegarde.journal, jour, prepDuJour ? (sauvegarde.preparation?.devoirs ?? []) : []).map((f) => f.id);
+  }
+  const depot = devoirsDAujourdhui();
   const depotManquant = Boolean(depot && j.exercices && depot.exercices.some((x) => !j.exercices!.some((c) => c.exercice === x)) && j.exercices.length < STANDS_FETE.length);
   if (j.exercices && !(prepDuJour && !j.exercicesAvecReve && rienFait) && !depotManquant) return j.exercices as ExerciceDuJour[];
   const semaine = semaineDuJour(programme, jour);
@@ -256,7 +272,7 @@ const atelierDe = (id: IdStand): AtelierDuJour | null => {
   if (!e || estHabituel(e.exercice)) return null;
   const atelier = STANDS_ESSAI.find((a) => a.id === e.exercice);
   if (!atelier) return null;
-  return { atelier, n: programme.questionsParStand, focus: focusDuJour(programme, aujourdhui(), sauvegarde.preparation ?? null, sauvegarde.arrivees), source: e.raison === 'devoirs' || e.raison === 'depot' ? 'devoirs' : 'reve' };
+  return { atelier, n: programme.questionsParStand, focus: [...new Set([...(devoirsDAujourdhui()?.focus ?? []), ...focusDuJour(programme, aujourdhui(), sauvegarde.preparation ?? null, sauvegarde.arrivees)])], source: e.raison === 'devoirs' || e.raison === 'depot' ? 'devoirs' : 'reve' };
 };
 const atelierFait = (id: IdStand): number => journee().ateliers?.[id] ?? 0;
 
@@ -273,13 +289,13 @@ function depotDe(id: IdStand): AtelierDuDepot | null {
   const e = exerciceDe(id);
   if (!e || e.raison !== 'depot' || estHabituel(e.exercice)) return null;
   const atelier = STANDS_ESSAI.find((a) => a.id === e.exercice);
-  const depot = depotDuJour(programme, aujourdhui(), sauvegarde.arrivees);
+  const depot = devoirsDAujourdhui();
   if (!atelier || !depot) return null;
   const jour = aujourdhui();
   const depuis = journee().depotDepuis ?? '';
   const reponses = sauvegarde.journal.filter((r) => r.element === atelier.id && r.manche === 'programme' && jourDe(new Date(r.instant)) === jour && r.instant >= depuis);
   const notions = notionsDuDepot(atelier.id, Object.keys(atelier.sortes), depot.focus);
-  const revision = revisionDuDepot(programme, jour, atelier.id, sauvegarde.arrivees);
+  const revision = revisionDuDepot(programme, jour, atelier.id, sauvegarde.arrivees) || revisionDesFiches(fichesDAujourdhui(), sauvegarde.journal, jour, atelier.id);
   return { notions, restantes: notionsRestantes(notions, reponses, revision), revision, premiere: reponses.length === 0 };
 }
 
@@ -364,8 +380,11 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
   document.body.append(f);
   const reste = d ? plan.length : Math.max(0, a.n - atelierFait(id));
   const titre = titreDuStand(id);
+  // Les fiches du jour : le forain dit ce qu'on travaille (« s ou ss »), pas tout ce que fait son stand.
+  const annonces = fichesDAujourdhui().filter((x) => x.exercice === a.atelier.id).map((x) => x.annonce);
+  const consigne = d && annonces.length ? fete.atelierFiches.replace('{liste}', annonces.join(', ')) : a.atelier.consigne;
   const phrase = d ? (d.revision ? fete.atelierRevision : fete.atelierDepot) : fete.atelier;
-  const texte = reste ? avecPrenom(phrase.replace('{n}', String(reste)).replace('{consigne}', a.atelier.consigne)) : avecPrenom(fete.finiAujourdhui);
+  const texte = reste ? avecPrenom(phrase.replace('{n}', String(reste)).replace('{consigne}', consigne)) : avecPrenom(fete.finiAujourdhui);
   // Pas de voix enregistrée pour la phrase de l'atelier : le forain salue, simplement.
   if (reste) saluer(id);
   else parlerForain(id, fete.finiAujourdhui);
@@ -383,7 +402,7 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
       // autre question (une fois le jour de l'envoi, jusqu'à 3 fois en révision).
       ...(d && reste
         ? {
-            questions: plan.map((s, rang) => questionDeSorte(a.atelier, s, Math.random, rang, niveau(rang))),
+            questions: questionsDuPlan(a.atelier, plan, Math.random, niveau),
             reprises: d.revision ? REPRISES_REVISION : REPRISES_DECOUVERTE,
             autreQuestion: (q: Question) => questionDeSorte(a.atelier, sorte(q), Math.random, 1, niveau(1)),
           }
@@ -944,7 +963,7 @@ export async function installerFete(c: ContexteFete): Promise<void> {
       // Les paires des devoirs de la semaine (« homophones.a » : a / à).
       prioritaires: () => {
         const semaine = semaineDuJour(programme, aujourdhui());
-        const depot = depotDuJour(programme, aujourdhui(), sauvegarde.arrivees);
+        const depot = devoirsDAujourdhui();
         return [...new Set([...(depot?.focus ?? []), ...(semaine?.focus ?? [])])].filter((f) => f.startsWith('homophones.')).map((f) => f.split('.')[1] as Paire);
       },
     }),
