@@ -8,6 +8,8 @@ import '@fontsource/andika/latin-700.css';
 import './distance.css';
 import { CHEMIN_CORRECTIONS, corriger, fusionner, lireCorrections, sansLesAnciennes, type Corrections } from '../dictee/corrections.ts';
 import { aVerifier, avecLeReve, avis, dernierEnvoi, joursAMontrer, lireEcrituresDuJour, lecturesDuReve, verdictAffiche, type EcritureDepot } from './ecritures.ts';
+import { CHEMIN_DECISIONS, lireDecisions } from '../reve/decisions-telephone.ts';
+import { aDecider, sectionPropositions } from './propositions.ts';
 import { Conflit, DEPOT_VALIDE, depotPrive, ecrireAccesParent, lireAccesParent, type DepotPrive } from './depot.ts';
 
 const racine = document.getElementById('distance')!;
@@ -103,10 +105,13 @@ async function ouvrir(): Promise<void> {
   let envoi: string | null = null;
   let lectures: Map<string, { juste: boolean; lu?: string }>;
   const parJour = new Map<string, EcritureDepot[]>();
+  let propositions: HTMLElement;
   try {
     // Le journal : seule la tablette l'écrit (le téléphone écrit dans dictee/, le rêve ailleurs).
     const [noms, fichier, prep, dernier] = await Promise.all([depot.lister('dictee/ecritures'), depot.lire(CHEMIN_CORRECTIONS), depot.lire('preparation.json'), depot.dernierChangement('journal').catch(() => null)]);
     envoi = dernier;
+    const [validations, decisions] = await Promise.all([depot.lire('validations.json'), depot.lire(CHEMIN_DECISIONS)]);
+    propositions = sectionPropositions(depot, aDecider(prep?.contenu, validations?.contenu), lireDecisions(decisions?.contenu));
     corrections = fusionner(lireCorrections(fichier?.contenu), aEnregistrer ? corrections : {});
     shaCorrections = fichier?.sha ?? null;
     lectures = lecturesDuReve(prep?.contenu);
@@ -129,6 +134,7 @@ async function ouvrir(): Promise<void> {
   majReste();
   etatEnregistrement = el('p', 'distance-etat', '');
   racine.replaceChildren(
+    propositions,
     el('h1', '', 'Les écritures de la dictée'),
     el('p', 'distance-texte', 'Chaque mot écrit au stylet, jour par jour (les 14 derniers jours), avec ce que l’enfant a dit en comparant. Touche « Juste » ou « Faux » pour corriger : ta correction passe avant celle du rêve, et la tablette la prend à sa prochaine ouverture.'),
     el('p', 'distance-envoi', dernierEnvoi(envoi)),

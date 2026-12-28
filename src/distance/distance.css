@@ -120,6 +120,13 @@ h1 {
   flex-wrap: wrap;
   margin-top: 18px;
 }
+.distance-propositions h2 {
+  font-size: 1.4rem;
+  margin: 4px 0 8px;
+}
+.distance-propositions {
+  margin-bottom: 24px;
+}
 .distance-envoi {
   margin: 4px 0;
   font-weight: 700;

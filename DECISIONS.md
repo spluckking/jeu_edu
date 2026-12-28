@@ -1,3 +1,4 @@
+- 2026-12-28 : le parent peut valider ou refuser les demandes et les grandes quêtes du rêve depuis son téléphone (parent.html), pas encore en ligne. Prochaine étape : publier avec l'accord du parent.
 - 2026-12-26 : les objets posés par terre n'ont plus de carré clair autour d'eux et touchent le sol ; un anneau doré, qui brille doucement, montre qu'on peut les ramasser. Prochaine étape : publier avec l'accord du parent.
 - 2026-12-26 : le parent demande la publication de la version où l'enfant lit seul. Prochaine étape : voir s'il bloque sur des mots, et remettre l'aide d'un mot touché si besoin.
 - 2026-12-26 : l'enfant lit seul les histoires, les énigmes, les demandes et les messages ; seules les consignes d'exercice qui reviennent souvent s'écoutent encore. Prochaine étape : publier avec l'accord du parent.

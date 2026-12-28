@@ -74,6 +74,7 @@ import { ajouterALEchange, echanger, envoiPossible, envoyerEtAttendre, installer
 import { apresEnvoi, aRevoirApres, effetsDuRetour, envoisDictee, lireRetourDictee } from './dictee-reve.ts';
 import { CHEMIN_CORRECTIONS, correctionsAAppliquer, lireCorrections } from '../dictee/corrections.ts';
 import { lireDuDepot } from '../reve/synchro.ts';
+import { CHEMIN_DECISIONS, decisionsAAppliquer, lireDecisions } from '../reve/decisions-telephone.ts';
 import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import gazetteT from '../../content/ville/gazette.json';
 import { editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
@@ -1664,6 +1665,16 @@ ajouterALEchange({
   envois: async () => [...(await envoisDictee(etat.dictee)), envoisAventure(etat)],
   apres: async (chemins, brut) => {
     await apresEnvoi(chemins, jourDe(new Date()));
+    // Les quêtes et demandes validées ou refusées sur le téléphone du parent.
+    const decisions = decisionsAAppliquer(lireDecisions(await lireDuDepot(CHEMIN_DECISIONS)), sauvegardeDuJeu().validations);
+    for (const [cle, d] of decisions) {
+      modifierLeJeu((sv) => {
+        sv.validations[cle] = d.oui ? 'validee' : 'refusee';
+      });
+      if (d.oui && cle.startsWith('quete:')) etat.quetesRecues = [...etat.quetesRecues, d.brut];
+      if (d.oui && cle.startsWith('demande:')) etat.demandesRecues = [...etat.demandesRecues, d.brut];
+    }
+    if (decisions.length) void sauverEtat(etat);
     // Les corrections faites par le parent sur son téléphone (parent.html), avant ce que le rêve a lu.
     const corrections = correctionsAAppliquer(lireCorrections(await lireDuDepot(CHEMIN_CORRECTIONS)), await toutesLesEcritures());
     for (const { x, c } of corrections) {
