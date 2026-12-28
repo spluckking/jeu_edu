@@ -25,6 +25,7 @@ Claude lit ce que la tablette a déposé la veille dans un **dépôt privé** et
 | `journal/AAAA-MM-JJ.json` | la tablette | les réponses du jour, la journée (séance, temps), les niveaux, les manèges et la garde-robe |
 | `etats.json` | la tablette | l'état de mémoire de chaque élément (réussites, échecs, échéance) |
 | `validations.json` | la tablette | les décisions du parent sur les textes proposés (`validee` ou `refusee`) |
+| `validations-telephone.json` | le téléphone du parent | les quêtes et demandes validées ou refusées sur `parent.html` ; la tablette les applique à son prochain échange |
 | `dictee/` | la tablette, le téléphone du parent | l'état de la dictée, les écritures et les corrections (`docs/reve-dictee.md`) |
 | `ville/aventure.json` | la tablette | les grandes quêtes et les demandes (`docs/reve-aventure.md`) |
 | `stats.json` | la tablette | les statistiques par compétence (`docs/reve-stats.md`) |
