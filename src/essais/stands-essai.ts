@@ -133,10 +133,22 @@ export function questionDeSorte(a: StandEssai, sorte: string, hasard: Hasard, ra
   return { ...q, competence: [a.id, sorte, ...(detail ? [detail] : [])].join('.'), palier } as Question;
 }
 
+/** Deux questions pareilles ont la même clé. */
+const cle = (q: Question): string => JSON.stringify([q.enonce, 'visuel' in q ? q.visuel : null]);
+
+/** Après une erreur : une autre question de la même notion, au même palier, pas encore posée dans la
+ *  partie (tant qu'il en reste). */
+export function autreQuestion(a: StandEssai, ratee: Question, hasard: Hasard, posees: readonly Question[]): Question {
+  const vues = new Set(posees.map(cle));
+  const sorte = ratee.competence.split('.')[1]!;
+  let q = questionDeSorte(a, sorte, hasard, 1, ratee.palier);
+  for (let i = 0; i < 40 && vues.has(cle(q)); i++) q = questionDeSorte(a, sorte, hasard, 1, ratee.palier);
+  return q;
+}
+
 /** Les questions d'un plan (une sorte par question), sans poser deux fois la même tant qu'il en
  *  reste d'autres. */
 export function questionsDuPlan(a: StandEssai, plan: readonly string[], hasard: Hasard, palier: (rang: number) => number): Question[] {
-  const cle = (q: Question): string => JSON.stringify([q.enonce, 'visuel' in q ? q.visuel : null]);
   const vues = new Set<string>();
   return plan.map((sorte, rang) => {
     let q = questionDeSorte(a, sorte, hasard, rang, palier(rang));

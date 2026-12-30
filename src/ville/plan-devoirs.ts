@@ -45,6 +45,9 @@ export interface ReponseDatee {
 export const FICHES_PAR_JOUR = 2;
 /** Le rêve peut aller jusque-là. */
 export const FICHES_DU_REVE = 3;
+/** Un jour ne compte pour une fiche que si l'atelier a été fait en entier : au moins ce nombre de
+ *  réponses (celui des questions d'un atelier). Sortir après une seule réponse ne compte pas. */
+export const REPONSES_PAR_JOUR = 6;
 /** Un jour est réussi à partir de 7 réponses justes sur 10. */
 const REUSSITE = 0.7;
 /** Une évaluation se commence plus tôt : elle passe avant les fiches à rendre dans ces jours-là. */
@@ -80,14 +83,18 @@ function etatDepuisJours(f: Fiche, jours: Array<{ jour: Jour; reussi: boolean }>
 /** L'état d'une fiche d'après le journal, jusqu'au jour donné (compris). */
 export function etatFiche(f: Fiche, journal: readonly ReponseDatee[], jusquau: Jour): EtatFiche {
   const parJour = new Map<Jour, ReponseDatee[]>();
+  /** Toutes les réponses du jour à l'atelier (il sert parfois plusieurs fiches à la fois). */
+  const aLAtelier = new Map<Jour, number>();
   for (const r of journal) {
-    if (!r.competence || !f.notions.includes(notionDe(r.competence))) continue;
+    if (!r.competence?.startsWith(`${f.exercice}.`)) continue;
     const jour = jourDe(new Date(r.instant));
     if (jour < f.depuis || jour > jusquau) continue;
+    aLAtelier.set(jour, (aLAtelier.get(jour) ?? 0) + 1);
+    if (!f.notions.includes(notionDe(r.competence))) continue;
     parJour.set(jour, [...(parJour.get(jour) ?? []), r]);
   }
   const jours = [...parJour]
-    .filter(([, l]) => f.notions.every((n) => l.some((r) => notionDe(r.competence!) === n)))
+    .filter(([jour, l]) => aLAtelier.get(jour)! >= REPONSES_PAR_JOUR && f.notions.every((n) => l.some((r) => notionDe(r.competence!) === n)))
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([jour, l]) => ({ jour, reussi: l.filter((r) => r.reussi && !r.aide).length / l.length >= REUSSITE }));
   return etatDepuisJours(f, jours);

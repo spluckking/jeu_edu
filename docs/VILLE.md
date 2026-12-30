@@ -7,7 +7,7 @@ Ce que le jeu doit être, et ce qui est en place. Le vocabulaire est celui de `C
 - **Apprendre en agissant** : le savoir est l'action (payer, mesurer, lire pour savoir quoi faire), pas un quiz posé par-dessus.
 - **Se rappeler plutôt que relire**, **espacer** les révisions, **mélanger** les types d'exercices.
 - **Autonomie, compétence, lien aux autres** : l'enfant choisit, réussit, et se lie aux habitants.
-- **L'erreur est une information**, jamais une sanction : pas de chrono montré, pas de vie perdue, pas de tirage au sort pour une récompense.
+- **L'erreur est une information**, jamais une sanction : pas de chrono montré (seule exception, demandée par le parent : le disque des 30 minutes avant le code du jour), pas de vie perdue, pas de tirage au sort pour une récompense.
 - **Ne jamais punir l'absence**, ni récompenser dans le jeu les corvées de la maison.
 - Le jeu ne remplace pas l'école : il suit ce que la classe étudie, sans dépasser le CE2.
 
@@ -15,8 +15,10 @@ Ce que le jeu doit être, et ce qui est en place. Le vocabulaire est celui de `C
 
 - La ville suit la **vraie date** : saisons et fêtes.
 - Le jeu commence dans la maison : lire la **Gazette** et réussir son questionnaire ouvre la porte.
-- La **séance du jour** (environ 15 minutes) : les devoirs reçus ce jour-là s'il y en a, puis la dictée, puis **2 demandes**. Elle a une fin nette et fêtée : choix d'un **lot**, boule du sapin en décembre, code du jour. Ensuite, **jeu libre** sans limite ; le contrôle parental de la tablette fixe le temps.
-- **Fête foraine : 3 exercices par jour, sauf le jour d'un dépôt.** Le jour où des devoirs arrivent, tous leurs exercices passent d'abord (un par stand au plus), chaque notion au moins une fois, et ils entrent dans la séance du jour. Quand les mêmes devoirs reviennent, chaque notion doit être réussie du premier coup (une question ratée revient à la fin, 3 fois au plus). Sinon, priorité aux devoirs de la semaine, puis aux points faibles ; les exercices bien réussis reviennent aussi, un cran plus difficiles.
+- La **séance du jour** (environ 15 minutes) : les devoirs reçus ce jour-là s'il y en a, puis la dictée, puis **2 demandes**. Elle a une fin nette et fêtée : choix d'un **lot**, boule du sapin en décembre. Ensuite, **jeu libre** sans limite ; le contrôle parental de la tablette fixe le temps.
+- **Fête foraine : 3 exercices par jour, sauf le jour d'un dépôt.** Le jour où des devoirs arrivent, tous leurs exercices passent d'abord (un par stand au plus), chaque notion au moins une fois, et ils entrent dans la séance du jour. Quand les mêmes devoirs reviennent, chaque notion doit être réussie du premier coup (ou tentée 4 fois). Sinon, priorité aux devoirs de la semaine, puis aux points faibles ; les exercices bien réussis reviennent aussi, un cran plus difficiles.
+- **Un atelier est fini quand toutes ses questions sont faites.** La question se dit d'abord, puis les réponses ouvrent. Une erreur montre la règle et ajoute une question de la même notion (par jour, au plus autant que de questions prévues). Sortir demande confirmation, garde les réponses et ne valide rien.
+- Le **code du jour** (appli gardienne) arrive quand tout est fini : les mots, les demandes, tous les ateliers de la fête, l'étape du jour de la quête de Rose (2 énigmes au plus, puis le coffre), et 30 minutes de jeu à l'écran dans la journée. Un disque rouge montre le temps qui reste.
 - **Dictée : tous les mots le jour où la liste arrive**, puis seulement ceux qui faiblissent, 8 au plus.
 
 ## Les lieux

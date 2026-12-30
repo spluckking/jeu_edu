@@ -60,7 +60,7 @@ Deux boutons pour les jours particuliers : **Tout débloquer pendant 1 h** (sauf
 
 1. Dans les réglages du gardien, section **Code pour le jeu**, noter le code de 16 caractères (par exemple `ABCD-EFGH-JKLM-NPQR`).
 2. Dans le jeu : espace parent → section **Appli gardienne** → recopier le code → Enregistrer.
-3. Quand la séance du jour est finie, le jeu montre un bouton **Ouvrir mes applis** (à la fin de la séance, et dans la pastille « Séance du jour » en haut de l'écran jusqu'au soir). Il ouvre le gardien, qui vérifie la date et la signature puis ouvre les applis cochées « Séance du jour » jusqu'à minuit.
+3. Quand tout est fini (les mots, les demandes, tous les ateliers de la fête, l'étape du jour de la quête de Rose) et que le jeu est resté 30 minutes à l'écran dans la journée, le jeu montre un bouton **Ouvrir mes applis** (dans une carte, puis à côté de la pastille « Séance du jour » en haut de l'écran jusqu'au soir). Avant, un disque rouge montre le temps qui reste, et la séance du jour dit ce qu'il reste à finir. Il ouvre le gardien, qui vérifie la date et la signature puis ouvre les applis cochées « Séance du jour » jusqu'à minuit.
 
 Le code n'est jamais dans le dépôt ni sur le site (ils sont publics) : il reste sur la tablette, à part de la sauvegarde du jeu (il n'est pas dans la copie de secours). Sans code dans le jeu, le bouton n'apparaît pas et rien ne change pour l'enfant. **Nouveau code** dans le gardien rend l'ancien inutilisable : il faut alors le recopier dans le jeu.
 

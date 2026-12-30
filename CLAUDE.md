@@ -13,7 +13,7 @@ Jeu de révision en 3D pour un enfant de CE2, joué seul sur une tablette Androi
 
 ## Règles du jeu
 
-- L'enfant apprend en agissant. Une seule consigne à la fois ; une erreur n'est jamais punie ; pas de chrono montré, pas de tirage au sort pour les récompenses, pas de punition d'absence.
+- L'enfant apprend en agissant. Une seule consigne à la fois ; une erreur n'est jamais punie ; pas de chrono montré (sauf le disque des 30 minutes avant le code du jour), pas de tirage au sort pour les récompenses, pas de punition d'absence.
 - N'invente aucun contenu scolaire : il vient des devoirs envoyés par le parent. S'il manque une réponse, demande.
 - Tout ce que l'enfant doit entendre est enregistré à l'avance (`npm run voix`).
 - Les textes sont dans `content/`, pas dans le code. Emploie le vocabulaire de `CONTEXT.md`.

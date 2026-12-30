@@ -22,6 +22,13 @@
     "cestParti": "C’est parti !",
     "temps": "Temps"
   },
+  "ecoute": {
+    "_lisez-moi": "Écouter avant de répondre, et la règle après une erreur (src/essais/stand-vue.ts). Textes à valider par le parent (A_VALIDER.md, point 60).",
+    "valide": false,
+    "dAbord": "Écoute d’abord la question…",
+    "regle": "La règle",
+    "plusUne": "Une question de plus pour t’entraîner !"
+  },
   "monnaie": {
     "titre": "La caisse du marchand",
     "consigne": "Rends la monnaie ou donne la somme exacte.",

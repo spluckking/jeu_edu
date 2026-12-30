@@ -1,0 +1,11 @@
+{
+  "_lisez-moi": "Le code du jour (src/ville/code-du-jour.ts et code-vue.ts) : ce qu'il faut finir avant de le recevoir, et le disque rouge des 30 minutes. Textes à valider par le parent (A_VALIDER.md, point 60).",
+  "valide": false,
+  "titre": "Ton code du jour",
+  "attente": "Finis tout ce qui est ici, et attends que le disque rouge soit vide : ton code arrivera.",
+  "pret": "Bravo, tu as tout fini ! Voici ton code du jour.",
+  "ateliers": "Les ateliers",
+  "rose": "La quête de Rose",
+  "minutes": "{n} min",
+  "minutesRestantes": "Encore {n} minutes avant ton code"
+}

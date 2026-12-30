@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import T from '../../content/ville/tortue.json';
 import epicerie from '../../content/ville/epicerie.json';
 import { STANDS_ESSAI } from '../essais/stands-essai.ts';
-import { accessoireAChoisir, adopter, aVoix, carnet, comblee, comblerLEnvie, commencer, donnerAccessoire, envieDuJour, gagnerLeJeton, lettresOffertes, lireTortue, longueurDe, peutChercher, phrasesDeRose, prochainSeuil, soigner, SOINS, tailleDe, tortueNeuve } from './tortue.ts';
+import { accessoireAChoisir, adopter, aVoix, carnet, comblee, comblerLEnvie, commencer, donnerAccessoire, envieDuJour, gagnerLeJeton, lettresOffertes, lireTortue, longueurDe, peutChercher, phrasesDeRose, prochainSeuil, queteDuJour, soigner, SOINS, tailleDe, tortueNeuve } from './tortue.ts';
 
 const N = T.etapes.length;
 const J = '2027-01-10';
@@ -16,6 +16,25 @@ describe('le trésor de Rose : la quête', () => {
     expect(peutChercher(e, J)).toBe(false);
     expect(gagnerLeJeton(e, J, N)).toBeNull();
     expect(gagnerLeJeton(e, '2027-01-11', N)).toMatchObject({ etape: 3, jour: '2027-01-11', ceJour: 1 });
+  });
+
+  it('l’étape du jour : la lettre et deux boîtes, puis le coffre, puis plus rien', () => {
+    let e = tortueNeuve();
+    expect(queteDuJour(e, J, N)).toEqual({ faits: 0, total: 2 });
+    e = gagnerLeJeton(commencer(e), J, N)!;
+    expect(queteDuJour(e, J, N)).toEqual({ faits: 1, total: 2 });
+    e = gagnerLeJeton(e, J, N)!;
+    expect(queteDuJour(e, J, N)).toEqual({ faits: 2, total: 2 });
+    expect(queteDuJour(e, '2027-01-11', N)).toEqual({ faits: 0, total: 2 });
+    // Une seule boîte à ouvrir : elle suffit… puis le coffre, tout de suite.
+    e = { ...e, etape: N - 1 };
+    expect(queteDuJour(e, '2027-01-11', N)).toEqual({ faits: 0, total: 1 });
+    e = gagnerLeJeton(e, '2027-01-11', N)!;
+    expect(queteDuJour(e, '2027-01-11', N)).toEqual({ faits: 1, total: 2 });
+    e = adopter(e, 'Pistache', '2027-01-11', N)!;
+    const q = queteDuJour(e, '2027-01-11', N);
+    expect(q.faits).toBe(q.total);
+    expect(queteDuJour(e, '2027-01-12', N)).toEqual({ faits: 0, total: 0 });
   });
 
   it('pas de jeton avant d’avoir ouvert la lettre, ni après la dernière boîte', () => {

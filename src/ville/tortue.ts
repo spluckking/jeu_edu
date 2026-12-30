@@ -72,6 +72,15 @@ export const commencer = (e: EtatTortue): EtatTortue => (e.etape < 0 ? { ...e, e
 
 export const peutChercher = (e: EtatTortue, jour: Jour): boolean => e.jour !== jour || e.ceJour < ENIGMES_PAR_JOUR;
 
+/** Ce que la quête demande aujourd'hui, fait sur le total : les boîtes du jour, puis le coffre (0 sur 0
+ *  quand il n'y a plus rien à y faire). Le code du jour l'attend (code-du-jour.ts). */
+export function queteDuJour(e: EtatTortue, jour: Jour, enigmes: number): { faits: number; total: number } {
+  const faits = e.jour === jour ? e.ceJour : 0;
+  if (e.etape > enigmes) return { faits, total: faits };
+  if (e.etape === enigmes) return { faits, total: faits + 1 };
+  return { faits, total: Math.min(ENIGMES_PAR_JOUR, faits + enigmes - Math.max(0, e.etape)) };
+}
+
 /** La boîte de l'énigme en cours est ouverte (null si ce n'est pas le moment). */
 export function gagnerLeJeton(e: EtatTortue, jour: Jour, enigmes: number): EtatTortue | null {
   if (e.etape < 0 || e.etape >= enigmes || !peutChercher(e, jour)) return null;

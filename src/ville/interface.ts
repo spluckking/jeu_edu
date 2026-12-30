@@ -1,5 +1,6 @@
 // Les petits outils d'interface de la ville : cartes, textes à lire seul, consignes à écouter, pièces et billets, images de produits.
 
+import menus from '../../content/ville/menus.json';
 import { avecPrenom } from './prenom-ecrit.ts';
 import { bruitage } from '../son/bruitages.ts';
 import { dire } from '../son/voix.ts';
@@ -31,19 +32,23 @@ export function texteALire(texte: string, classe = 'exercice-texte texte-a-lire'
   return creer('p', classe, ponctuationCollee(avecPrenom(texte)));
 }
 
+/** Ce que dit la voix pour une consigne écrite. */
+export const voixDeLaConsigne = (texte: string): string => aEntendre(avecPrenom(texte));
+
 /** La consigne d'un exercice qui revient souvent (la question d'un atelier, payer, trier le courrier) :
  *  la seule qui s'écoute. Un bouton 🔊 la lit en entier, et chaque mot se touche pour l'entendre.
- *  voix : ce que dit 🔊, si ce n'est pas le texte écrit. */
-export function consigneAEcouter(texte: string, classe = 'exercice-texte texte-a-lire', voix = texte): HTMLElement {
+ *  voix : ce que dit 🔊, si ce n'est pas le texte écrit ; toujours : le bouton est là même pour une
+ *  phrase très courte. */
+export function consigneAEcouter(texte: string, classe = 'exercice-texte texte-a-lire', voix = texte, toujours = false): HTMLElement {
   const p = creer('p', classe);
   const morceaux = decouper(avecPrenom(texte));
-  if (morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
+  if (toujours || morceaux.filter((m) => m.mot).length >= MOTS_POUR_ECOUTER) {
     const b = bouton('ecouter-tout', '');
     b.append(picto('ecouter'));
     b.setAttribute('aria-label', 'Écouter toute la phrase');
     b.addEventListener('click', () => {
       bruitage.touche();
-      dire(aEntendre(avecPrenom(voix)));
+      dire(voixDeLaConsigne(voix));
     });
     p.append(b);
   }
@@ -140,4 +145,18 @@ export function carte(f: HTMLElement, titre: string, texte: string, boutons: str
     s.append(actions);
     f.replaceChildren(s);
   });
+}
+
+/** « Sortir » au milieu d'un exercice : on demande d'abord, pour qu'un doigt posé au mauvais endroit
+ *  n'arrête rien. Vrai si l'enfant veut vraiment sortir. */
+let sortieDemandee = false;
+export async function confirmerLaSortie(): Promise<boolean> {
+  if (sortieDemandee) return false;
+  sortieDemandee = true;
+  const f = creer('div', 'exercice-fond sortie-fond');
+  document.body.append(f);
+  const choix = await carte(f, menus.sortie.titre, menus.sortie.texte, [menus.sortie.continuer, menus.sortie.sortir]);
+  f.remove();
+  sortieDemandee = false;
+  return choix === 1;
 }
