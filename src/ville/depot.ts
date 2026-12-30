@@ -4,8 +4,9 @@
 //     reste de la fête (plus de limite à 3), chaque notion revient au moins une fois, et ces
 //     exercices font partie de la séance du jour (avec les mots et les demandes).
 //   - Un dépôt qui reprend des devoirs déjà déposés un autre jour est une révision : il faut
-//     montrer qu'on a compris. Chaque notion doit être réussie du premier coup, sans aide ; une
-//     question ratée revient à la fin (d'autres questions de la même notion), au plus REPRISES fois.
+//     montrer qu'on a compris. Chaque notion doit être réussie du premier coup, sans aide.
+//   - Une question ratée en ajoute une autre de la même notion, et l'atelier n'est fini que quand
+//     toutes ses questions ont été faites (voir atelier-du-jour.ts).
 // Une notion, c'est une sorte de question d'un atelier (« formes.angle », « formes.milieu »).
 // Pur : testé dans depot.test.ts.
 
@@ -22,10 +23,8 @@ export interface Depot {
   focus: string[];
 }
 
-/** Une notion ratée revient au plus ce nombre de fois à la fin de la partie, les jours de révision. */
+/** Les jours de révision, une notion ratée se retente au plus ce nombre de fois. */
 export const REPRISES_REVISION = 3;
-/** Le jour du dépôt : une notion ratée revient une fois (on la revoit, sans exiger de la réussir). */
-export const REPRISES_DECOUVERTE = 1;
 
 /** Un dépôt compte le jour où la tablette le reçoit (la mise à jour peut arriver le lendemain de
  *  l'envoi), mais pas s'il arrive plus de DELAI_ARRIVEE jours après : c'est alors une vieille
@@ -98,13 +97,14 @@ export function notionsRestantes(notions: readonly string[], reponses: readonly 
 /** Des notions qui n'ont qu'une seule question : on ne la pose pas deux fois dans la même partie. */
 const UNE_SEULE_QUESTION: ReadonlySet<string> = new Set(['hexagone']);
 
-/** Les sortes des questions à poser : chaque notion restante une fois ; à la première partie du
- *  jour, on complète jusqu'à `minimum` questions en reprenant les notions dans l'ordre. */
-export function planDuDepot(restantes: readonly string[], premierePartie: boolean, minimum: number): string[] {
-  const sortes = restantes.map((n) => n.split('.')[1]!);
-  if (!premierePartie || !sortes.length) return sortes;
-  const plan = [...sortes];
-  const aRepeter = sortes.filter((s) => !UNE_SEULE_QUESTION.has(s));
+/** Les sortes des questions à poser : chaque notion restante une fois, puis on complète jusqu'à
+ *  `minimum` questions en reprenant les notions de l'atelier dans l'ordre. */
+export function planDuDepot(notions: readonly string[], restantes: readonly string[], minimum: number): string[] {
+  const sorte = (n: string): string => n.split('.')[1]!;
+  const plan = restantes.map(sorte);
+  const variees = notions.map(sorte).filter((s) => !UNE_SEULE_QUESTION.has(s));
+  // Il ne reste qu'une question unique, ratée la première fois : on la repose.
+  const aRepeter = variees.length || plan.length ? variees : notions.map(sorte);
   for (let i = 0; aRepeter.length && plan.length < minimum; i++) plan.push(aRepeter[i % aRepeter.length]!);
   return plan;
 }

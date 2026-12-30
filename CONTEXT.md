@@ -237,5 +237,9 @@ Le code de 16 caractères créé par l'appli gardienne et recopié par le parent
 _À éviter_ : mot de passe, clé API, jeton
 
 **Code du jour** :
-Six chiffres, différents chaque jour, que le jeu montre à l'enfant quand la séance du jour est finie et que le rêve envoie au parent : tapés dans l'appli gardienne, ils ouvrent les applis du groupe « séance du jour » jusqu'à minuit.
+Six chiffres, différents chaque jour, que le jeu montre à l'enfant quand tout est fini (les mots, les demandes, les ateliers de la fête, l'étape du jour de la quête de Rose) et que le disque des 30 minutes est vide ; le rêve l'envoie aussi au parent : tapés dans l'appli gardienne, ils ouvrent les applis du groupe « séance du jour » jusqu'à minuit.
 _À éviter_ : mot de passe, code secret, code parent (le code parent est celui du parent)
+
+**Disque des 30 minutes** :
+Le disque rouge qui se vide pendant que le jeu est à l'écran, à côté de la séance du jour : le code du jour n'arrive pas avant qu'il soit vide. Il ne presse jamais l'enfant pendant un exercice.
+_À éviter_ : chrono, minuteur, compte à rebours

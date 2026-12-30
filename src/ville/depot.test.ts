@@ -45,13 +45,20 @@ describe('les dépôts de devoirs', () => {
     expect(notionsRestantes(['formes.angle'], tropTentee, true)).toEqual([]);
   });
 
-  it('le plan : chaque notion une fois, complété à la première partie', () => {
-    expect(planDuDepot(['formes.milieu', 'formes.angle'], true, 6)).toEqual(['milieu', 'angle', 'milieu', 'angle', 'milieu', 'angle']);
-    expect(planDuDepot(['formes.milieu', 'formes.angle'], false, 6)).toEqual(['milieu', 'angle']);
-    expect(planDuDepot([], true, 6)).toEqual([]);
+  it('le plan : chaque notion restante une fois, puis complété avec les notions de l’atelier', () => {
+    const deux = ['formes.milieu', 'formes.angle'];
+    expect(planDuDepot(deux, deux, 6)).toEqual(['milieu', 'angle', 'milieu', 'angle', 'milieu', 'angle']);
+    // Reprise après une sortie : il reste 3 questions, dont une notion jamais vue.
+    expect(planDuDepot(deux, ['formes.angle'], 3)).toEqual(['angle', 'milieu', 'angle']);
+    expect(planDuDepot(deux, [], 2)).toEqual(['milieu', 'angle']);
+    expect(planDuDepot(deux, deux, 0)).toEqual(['milieu', 'angle']);
+    expect(planDuDepot([], [], 6)).toEqual([]);
     // L'Hexagone n'a qu'une question : une seule fois.
-    expect(planDuDepot(['geographie.hexagone', 'geographie.nommer'], true, 4)).toEqual(['hexagone', 'nommer', 'nommer', 'nommer']);
-    expect(planDuDepot(['geographie.hexagone'], true, 4)).toEqual(['hexagone']);
+    const france = ['geographie.hexagone', 'geographie.nommer'];
+    expect(planDuDepot(france, france, 4)).toEqual(['hexagone', 'nommer', 'nommer', 'nommer']);
+    expect(planDuDepot(['geographie.hexagone'], ['geographie.hexagone'], 4)).toEqual(['hexagone']);
+    // Ratée la première fois : on la repose, sinon l'atelier ne finirait jamais.
+    expect(planDuDepot(['geographie.hexagone'], [], 2)).toEqual(['hexagone', 'hexagone']);
   });
 
   it('un dépôt compte le jour où la tablette le reçoit, sauf s’il est trop vieux', () => {

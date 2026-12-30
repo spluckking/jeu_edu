@@ -67,7 +67,63 @@ body.essais-fete {
 .essai-compte {
   margin: 0;
   font-weight: 700;
-  opacity: 0.7;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+/* « Sortir », où l'on en est (un point par question), et le compte. */
+.essai-stand > .exercice-tete {
+  gap: 14px;
+}
+.essai-progres {
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+/* La question, en grand ; pendant qu'elle se dit, elle s'allume et les réponses attendent. */
+.essai-stand .essai-enonce {
+  padding: 6px 16px;
+  border-radius: 18px;
+  font-size: 1.6rem;
+  transition: background 0.25s;
+}
+.essai-enonce.se-dit {
+  background: #fff0b8;
+}
+.essai-reponse {
+  transition: opacity 0.25s;
+}
+.essai-reponse.en-ecoute {
+  opacity: 0.35;
+}
+.essai-ecoute {
+  margin: 0;
+  color: #8a5a12;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+/* Après une erreur : la règle, à écouter jusqu'au bout. */
+.essai-regle-dite {
+  max-width: 720px;
+  padding: 12px 22px 16px;
+  border-radius: 20px;
+  background: #e4f1ff;
+  box-shadow: inset 0 0 0 3px #a9cdf2;
+}
+.essai-regle-titre {
+  margin: 0 0 4px;
+  color: #22578f;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.essai-plus-une {
+  margin: 0;
+  font-weight: 700;
+}
+/* Pendant la règle, le pavé de chiffres ne sert plus : il laisse sa place. */
+.avec-regle :is(.essai-clavier, .essai-ligne) {
+  display: none;
 }
 
 .essai-reponse {
@@ -100,8 +156,9 @@ body.essais-fete {
 }
 
 .essai-choix-bouton {
-  min-width: 110px;
-  font-size: 1.5rem;
+  min-width: 130px;
+  min-height: 72px;
+  font-size: 1.7rem;
 }
 
 .essai-choix-bouton.juste {
@@ -773,7 +830,7 @@ svg.essai-regle {
 
 /* La tablette en paysage : l'écran est large mais bas. Tout tient sans faire défiler : le dessin à
    gauche, la réponse à droite ; sans dessin, la case à gauche du clavier. */
-@media (min-width: 900px) and (max-height: 780px) {
+@media (min-width: 900px) and (max-height: 860px) {
   .essai-stand {
     gap: 6px;
     width: min(1010px, 100%);
@@ -784,16 +841,12 @@ svg.essai-regle {
   }
   .essai-corps.avec-visuel {
     display: grid;
-    grid-template-areas: 'compte compte' 'enonce enonce' 'visuel reponse' 'retour reponse';
+    grid-template-areas: 'enonce enonce' 'visuel reponse' 'retour reponse';
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto 1fr auto;
     gap: 6px 28px;
     align-items: center;
     justify-items: center;
-  }
-  .essai-corps > .essai-compte {
-    grid-area: compte;
-    font-size: 0.95rem;
   }
   .essai-corps > .essai-enonce {
     grid-area: enonce;
@@ -809,6 +862,17 @@ svg.essai-regle {
   }
   .essai-corps > .essai-retour {
     grid-area: retour;
+  }
+  /* À côté du brouillon, il reste moins de largeur : la règle graduée garde toute la sienne. */
+  .avec-brouillon .essai-corps.avec-visuel:has(> .essai-regle) {
+    grid-template-areas: 'enonce' 'visuel' 'reponse' 'retour';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .avec-brouillon .avec-visuel:has(> .essai-regle) > .essai-reponse {
+    flex-direction: row;
+    gap: 28px;
+    max-width: none;
   }
   /* Les choix l'un sous l'autre, à côté du dessin. */
   .avec-visuel .essai-choix {

@@ -7,6 +7,14 @@
     "voir": "Voir",
     "fini": "Bravo, tu as tout fini pour aujourd’hui ! Tu peux te promener comme tu veux."
   },
+  "sortie": {
+    "_lisez-moi": "« Sortir » au milieu d'un exercice : validé par le parent le 30 décembre 2026 (point 60).",
+    "valide": true,
+    "titre": "Tu veux arrêter ?",
+    "texte": "Ton exercice n’est pas fini. Si tu sors, tu devras revenir pour le terminer.",
+    "continuer": "Je continue",
+    "sortir": "Je sors"
+  },
   "sons": {
     "titre": "Les sons",
     "musique": "La musique",

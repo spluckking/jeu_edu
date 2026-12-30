@@ -82,8 +82,17 @@ function couper(canal: 'principal' | 'salut'): void {
   }
   c.source = null;
 }
+/** Ce qui attend la fin de la phrase en cours (voir direEtAttendre) ; une phrase coupée est finie aussi. */
+let quandFinie: (() => void) | null = null;
+function phraseFinie(attendue: (() => void) | null): void {
+  if (!attendue || quandFinie !== attendue) return;
+  quandFinie = null;
+  attendue();
+}
+
 /** Joue le fichier sur ce canal ; secours si le fichier manque ou ne se lit pas. */
 function jouer(fichier: string, canal: 'principal' | 'salut', secours: () => void): void {
+  const attendue = canal === 'principal' ? quandFinie : null;
   const son = sortieSon();
   if (!son) {
     const audio = new Audio(`${DOSSIER}${fichier}`);
@@ -97,6 +106,7 @@ function jouer(fichier: string, canal: 'principal' | 'salut', secours: () => voi
       secours();
     };
     audio.addEventListener('error', unSecours);
+    audio.addEventListener('ended', () => phraseFinie(attendue));
     audio.play().catch(unSecours);
     return;
   }
@@ -116,6 +126,7 @@ function jouer(fichier: string, canal: 'principal' | 'salut', secours: () => voi
     c.source = source;
     source.addEventListener('ended', () => {
       if (c.source === source) c.source = null;
+      phraseFinie(attendue);
     });
   });
 }
@@ -124,6 +135,7 @@ function jouer(fichier: string, canal: 'principal' | 'salut', secours: () => voi
 let syntheseEnAttente: number | undefined;
 
 function arreter(): void {
+  phraseFinie(quandFinie);
   window.clearTimeout(syntheseEnAttente);
   if (enCours) {
     enCours.pause();
@@ -134,7 +146,9 @@ function arreter(): void {
 }
 
 function parSynthese(texte: string, dictee: boolean, suivi?: (r: string) => void): void {
+  const attendue = quandFinie;
   if (!('speechSynthesis' in window)) {
+    phraseFinie(attendue);
     suivi?.('pas de voix de tablette dans ce navigateur');
     return;
   }
@@ -146,6 +160,8 @@ function parSynthese(texte: string, dictee: boolean, suivi?: (r: string) => void
   phrase.pitch = 1.05;
   phrase.volume = volume;
   phrase.addEventListener('start', () => suivi?.('la voix de la tablette parle'));
+  phrase.addEventListener('end', () => phraseFinie(attendue));
+  phrase.addEventListener('error', () => phraseFinie(attendue));
   phrase.addEventListener('error', (e) => suivi?.(`erreur de la voix de la tablette : ${(e as SpeechSynthesisErrorEvent).error}`));
   // Sur Chrome pour Android, parler juste après « cancel » peut ne rien dire : on laisse un instant.
   window.clearTimeout(syntheseEnAttente);
@@ -187,6 +203,9 @@ export function essayerUneVoix(texte: string, tablette: boolean, suivi: (r: stri
 export function dire(texte: string, dictee = false): void {
   if (estMuet() && !dictee) return;
   arreter();
+  lancer(texte, dictee);
+}
+function lancer(texte: string, dictee: boolean): void {
   const fichier = enregistrees[cleVoix(texte, dictee ? 'dictee' : 'normal')];
   if (!fichier) {
     parSynthese(texte, dictee);
@@ -194,6 +213,17 @@ export function dire(texte: string, dictee = false): void {
   }
   // Si le fichier ne se lit pas, la voix de la tablette prend le relais.
   jouer(fichier, 'principal', () => parSynthese(texte, dictee));
+}
+
+/** Lit une phrase et attend qu'elle soit finie (ou coupée par une autre). Son coupé : tout de suite.
+ *  Une voix de tablette peut ne jamais dire qu'elle a fini : l'appelant garde un temps maximal. */
+export function direEtAttendre(texte: string): Promise<void> {
+  if (estMuet()) return Promise.resolve();
+  arreter();
+  return new Promise((ok) => {
+    quandFinie = ok;
+    lancer(texte, false);
+  });
 }
 
 // --- Les salutations doublées des forains ---------------------------------------------------

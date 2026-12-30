@@ -19,7 +19,10 @@ import { bouton, carte, creer, icone, majuscule, piece, remplir, texteALire } fr
 import type { EtatVille } from './etat.ts';
 import { brouillonDisponible } from './brouillon.ts';
 import { pastilleEtape, type EtapeSeance } from './menus-ville.ts';
-import { boutonGardien, texteCodeDuJour } from './gardien.ts';
+import codeT from '../../content/ville/code.json';
+import { codePret, tempsRestant } from './code-du-jour.ts';
+import { disqueDuTemps, panneauDuCode } from './code-vue.ts';
+import { boutonGardien, lireCleGardien, texteCodeDuJour } from './gardien.ts';
 import { devoirsFinis, type AvanceeDevoirs } from './depot.ts';
 
 export interface ContexteDemandes {
@@ -61,6 +64,20 @@ let sources: () => { recues: Demande[]; imposees: Demande[] } = () => ({ recues:
 let devoirs: () => AvanceeDevoirs = () => ({ faits: 0, total: 0 });
 export function sourceDesDevoirs(f: () => AvanceeDevoirs): void {
   devoirs = f;
+}
+/** Ce que le code du jour attend en plus des mots et des demandes. */
+export interface SourceDuCode {
+  /** Les ateliers de la fête, et l'étape du jour de la quête de Rose. */
+  ateliers(): AvanceeDevoirs;
+  rose(): AvanceeDevoirs;
+  /** Le temps de jeu de la journée, en secondes. */
+  secondes(): number;
+  dejaMontre(): boolean;
+  noterMontre(): void;
+}
+let sourceCode: SourceDuCode | null = null;
+export function sourceDuCode(s: SourceDuCode): void {
+  sourceCode = s;
 }
 export function sourcesDeDemandes(f: () => { recues: Demande[]; imposees: Demande[] }): void {
   sources = f;
@@ -141,18 +158,58 @@ export function etapesDeLaSeance(): EtapeSeance[] {
   ];
 }
 
+/** Ce que le code du jour attend : les mots, les demandes, tous les ateliers de la fête (les devoirs
+ *  en font partie), et l'étape du jour de la quête de Rose. */
+function etapesDuCode(s: SourceDuCode): Array<EtapeSeance & AvanceeDevoirs> {
+  const jour = aujourdhui();
+  const e = ctx!.etat();
+  const d = duJour(e.demandes, jour);
+  const etape = (nom: string, picto: EtapeSeance['picto'], a: AvanceeDevoirs, compte = true): EtapeSeance & AvanceeDevoirs => ({ nom, picto, ...a, fait: a.faits >= a.total, compte: compte ? `${a.faits}/${a.total}` : '' });
+  const rose = s.rose();
+  return [
+    etape(T.seanceMots, 'crayon', { faits: motsFaits(e, jour) ? 1 : 0, total: 1 }, false),
+    // Pas de demande tirée : la séance n'a pas commencé, rien n'est fini.
+    etape(T.seanceDemandes, 'coeur', { faits: d.ids.filter((id) => d.faites.includes(id)).length, total: Math.max(1, d.ids.length) }),
+    etape(codeT.ateliers, 'jouer', s.ateliers()),
+    ...(rose.total ? [etape(codeT.rose, 'tortue', rose)] : []),
+  ];
+}
+const leCodeEstPret = (): boolean => Boolean(ctx && sourceCode && tempsRestant(sourceCode.secondes()) === 0 && codePret(etapesDuCode(sourceCode), sourceCode.secondes()));
+
+/** Le panneau du code (ce qu'il reste à finir, le disque des 30 minutes, ou le code) ; rien si
+ *  l'appli gardienne n'est pas réglée. */
+export async function elementsDuCode(): Promise<HTMLElement[]> {
+  if (!ctx || !sourceCode || !lireCleGardien()) return [];
+  const jour = aujourdhui();
+  const [code, bouton] = leCodeEstPret() ? await Promise.all([texteCodeDuJour(jour), boutonGardien(jour)]) : [null, null];
+  return [panneauDuCode(etapesDuCode(sourceCode), sourceCode.secondes, code && bouton ? [code, bouton] : [])];
+}
+
+/** À appeler quand l'enfant se promène : le code vient d'être gagné, on le lui annonce (une fois). */
+export async function annoncerLeCode(): Promise<void> {
+  const c = ctx;
+  if (!c || !sourceCode || sourceCode.dejaMontre() || !lireCleGardien() || !leCodeEstPret()) return;
+  sourceCode.noterMontre();
+  c.occupe(true);
+  const f = creer('div', 'exercice-fond');
+  document.body.append(f);
+  await envoyerLeTravail(c, f);
+  bruitage.finDeManche();
+  confettis(90);
+  await carte(f, codeT.titre, '', ['Super !'], await elementsDuCode());
+  f.remove();
+  c.occupe(false);
+  majSeance();
+}
+
 /** La séance du jour, en haut de l'écran ; la toucher ouvre son menu. */
 export function majSeance(): void {
   if (!ctx) return;
   const jour = aujourdhui();
-  const e = ctx.etat();
   if (!pastille) {
     pastille = creer('div', 'hud-seance');
     (document.querySelector('.hud-ville') ?? document.body).append(pastille);
   }
-  const d = duJour(e.demandes, jour);
-  const mots = motsFaits(e, jour);
-  const dev = devoirs();
   const ouvrirLaSeance = bouton('seance-bouton', '');
   ouvrirLaSeance.append(creer('span', 'seance-titre', T.seance), ...etapesDeLaSeance().map(pastilleEtape));
   ouvrirLaSeance.addEventListener('click', () => {
@@ -160,8 +217,10 @@ export function majSeance(): void {
     ctx?.ouvrirSeance();
   });
   pastille.replaceChildren(ouvrirLaSeance);
-  // Séance finie et appli gardienne réglée : de quoi ouvrir ses applis, jusqu'au soir.
-  if (devoirsFinis(dev) && seanceFinie(mots, d)) {
+  if (!sourceCode || !lireCleGardien()) return;
+  // Appli gardienne réglée : le disque des 30 minutes ; puis, tout fini, de quoi ouvrir ses applis.
+  if (!leCodeEstPret()) ouvrirLaSeance.append(disqueDuTemps(sourceCode.secondes, false));
+  else {
     const p = pastille;
     void Promise.all([texteCodeDuJour(jour, 'seance-etape code-gardien'), boutonGardien(jour, 'seance-etape faite')]).then(([code, a]) => {
       if (a && code && p.isConnected && !p.querySelector('.lien-gardien')) p.append(code, a);
@@ -288,8 +347,7 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   const choix = lotsProposes(meubles.meubles.map((m) => m.id), e.meubles);
   if (!choix.length) {
     c.changer({ ...e, lotChoisi: jour });
-    const gardien = await elementsGardien(c, f, jour);
-    await carte(f, T.seance, T.toutGagne, ['Super !'], gardien);
+    await carte(f, T.seance, T.toutGagne, ['Super !'], await elementsDuCode());
     return;
   }
   const id = await new Promise<string>((ok) => {
@@ -310,25 +368,23 @@ async function finDeSeance(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   c.changer({ ...c.etat(), lotChoisi: jour, meubles: [...c.etat().meubles, id] });
   c.poserMeuble(id);
   const m = meubles.meubles.find((x) => x.id === id);
-  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, ''), ...(await elementsGardien(c, f, jour))]);
+  await carte(f, T.seance, remplir(T.cadeauPose, { meuble: m?.nom ?? '' }), ['Super !'], [icone(id, ''), ...(await elementsDuCode())]);
 }
 
-/** Le code du jour et le bouton vers l'appli gardienne (rien si elle n'est pas réglée). Avant,
- *  le travail du jour part vers le rêve : l'enfant attend son code, le parent pourra corriger
- *  le soir même depuis son téléphone. Sans réseau ou si c'est trop long, le code vient quand même. */
-async function elementsGardien(c: ContexteDemandes, f: HTMLElement, jour: string): Promise<HTMLElement[]> {
+/** Avant de donner le code, le travail du jour part vers le rêve : l'enfant attend son code, le parent
+ *  pourra corriger le soir même depuis son téléphone. Sans réseau ou si c'est trop long, le code vient
+ *  quand même. */
+async function envoyerLeTravail(c: ContexteDemandes, f: HTMLElement): Promise<void> {
   if (c.envoiPossible?.() && c.envoyer) {
     const texte = creer('p', 'exercice-texte', T.envoi);
     const s = creer('section', 'exercice');
-    s.append(creer('p', 'exercice-titre', T.seance), texte);
+    s.append(creer('p', 'exercice-titre', codeT.titre), texte);
     f.replaceChildren(s);
     if (await c.envoyer()) {
       texte.textContent = T.envoye;
       await new Promise((ok) => setTimeout(ok, 1200));
     }
   }
-  const [code, bouton] = await Promise.all([texteCodeDuJour(jour), boutonGardien(jour)]);
-  return code && bouton ? [code, bouton] : [];
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aideSoustraction, COLONNES, conversion, decouper, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, retenuesSoustraction, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, questionDeSorte, questionsDuPlan, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, soustractionPosee, STANDS_ESSAI } from './stands-essai.ts';
+import { aideSoustraction, autreQuestion, COLONNES, conversion, decouper, estJuste, motsDuPalier, NIVEAU_ATELIER_MAX, retenuesSoustraction, rolesDuPalier, enPieces, euros, grandNombre, lettres, nomFraction, planDePartie, questionDeSorte, questionsDuPlan, REVISION_CORPS, REVISION_GRAMMAIRE, revisionDeLaGrammaire, revisionDuCorps, soustractionPosee, STANDS_ESSAI } from './stands-essai.ts';
 import T from '../../content/fete/essais.json';
 
 describe('les essais de stands', () => {
@@ -404,5 +404,21 @@ describe('les devoirs du 26 décembre : s ou ss, le nom, le genre et le nombre, 
   it('toutes les sortes d’un long mélange finissent par revenir', () => {
     const vues = new Set(Array.from({ length: 200 }, () => P.questions(Math.random)).flat().map((q) => q.competence.split('.')[1]));
     for (const s of P.melange) expect(vues).toContain(s);
+  });
+
+  it('après une erreur : une autre question de la même notion, au même palier', () => {
+    for (const a of STANDS_ESSAI) {
+      const posees = a.questions(Math.random);
+      for (const ratee of posees) {
+        const q = autreQuestion(a, ratee, Math.random, posees);
+        const notion = (c: string): string => c.split('.').slice(0, 2).join('.');
+        expect(notion(q.competence)).toBe(notion(ratee.competence));
+      }
+    }
+    // « s ou ss » : un autre mot que ceux déjà posés.
+    const phrases = STANDS_ESSAI.find((a) => a.id === 'phrases')!;
+    const posees = [questionDeSorte(phrases, 'sOuSs', Math.random, 0, 1)];
+    for (let i = 0; i < 5; i++) posees.push(autreQuestion(phrases, posees[0]!, Math.random, posees));
+    expect(new Set(posees.map((q) => q.enonce)).size).toBe(posees.length);
   });
 });

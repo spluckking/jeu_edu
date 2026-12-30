@@ -1,9 +1,10 @@
 // Le brouillon : une feuille à petits carreaux, au stylet, pour poser ses calculs pendant un
 // exercice de calcul (stands de la fête, épicerie, demandes, chantier, pêche). Pour une question
 // de mesures, la feuille montre le tableau de conversion qui va avec la phrase (longueurs ou
-// masses), les unités de la question en couleur. Un onglet
-// « Brouillon » sur le bord gauche l'ouvre et le ferme ; ce qu'il y écrit reste tant que
-// l'exercice est ouvert, et s'efface ensuite. Rien n'est gardé ni envoyé : c'est son brouillon.
+// masses), les unités de la question en couleur. Un onglet « Brouillon » l'ouvre, à côté de
+// l'exercice : la carte se pousse (body.avec-brouillon, dans ville.css), la question et les réponses
+// restent visibles. Ce que l'enfant y écrit reste tant que l'exercice est ouvert, et s'efface
+// ensuite. Rien n'est gardé ni envoyé : c'est son brouillon.
 
 import { bruitage } from '../son/bruitages.ts';
 import { picto } from '../ui/pictos.ts';
@@ -40,7 +41,7 @@ function construire(): void {
     zone?.effacer();
   });
   fermer.addEventListener('click', () => basculer(false));
-  outils.append(gomme, effacer, fermer);
+  outils.append(Object.assign(document.createElement('p'), { className: 'brouillon-titre', textContent: 'Brouillon' }), gomme, effacer, fermer);
   tableau = Object.assign(document.createElement('div'), { className: 'brouillon-tableau' });
   tableau.hidden = true;
   zone.element.append(tableau);
@@ -52,8 +53,13 @@ function construire(): void {
 function basculer(ouvert: boolean): void {
   if (!panneau || !onglet) return;
   bruitage.touche();
+  montrer(ouvert);
+}
+function montrer(ouvert: boolean): void {
+  if (!panneau || !onglet) return;
   panneau.hidden = !ouvert;
   onglet.classList.toggle('ouvert', ouvert);
+  document.body.classList.toggle('avec-brouillon', ouvert);
 }
 
 /** Pendant un exercice de calcul : l'onglet apparaît. À la fin : il disparaît, la feuille s'efface. */
@@ -62,8 +68,7 @@ export function brouillonDisponible(oui: boolean): void {
   if (!onglet || !panneau) return;
   onglet.hidden = !oui;
   if (!oui) {
-    panneau.hidden = true;
-    onglet.classList.remove('ouvert');
+    montrer(false);
     zone?.effacer();
     tableauBrouillon(null);
   }

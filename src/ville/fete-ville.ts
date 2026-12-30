@@ -39,17 +39,18 @@ import fete from '../../content/ville/fete.json';
 import { demanderUnPrenom } from '../ui/prenom.ts';
 import { aAvanceCetteNuit, aDejaManque, chantierOuvert, compterJournee, epreuveOuverte, passerEpreuve, problemesDeLEpreuve, type EtatAttraction } from './attraction.ts';
 import type { PointInteret } from './dictee-ville.ts';
-import { carte, creer } from './interface.ts';
+import { carte, confirmerLaSortie, creer } from './interface.ts';
 import { fichierForain } from './voix-forains.ts';
 import { avecPrenom } from './prenom-ecrit.ts';
 import { brouillonDisponible } from './brouillon.ts';
-import { jouerAtelier } from '../essais/stand-vue.ts';
+import { jouerAtelier, sansFaute } from '../essais/stand-vue.ts';
+import { apresQuestion, atelierFini, questionsRestantes, type TravailDuJour } from './atelier-du-jour.ts';
 import { depotDuJour, focusDuJour, prioritaireDuJour, programme, revisionDuDepot, semaineDuJour, STANDS_FETE, type AtelierDuJour } from './programme.ts';
-import { arriveesDesDepots, notionsDuDepot, notionsRestantes, planDuDepot, REPRISES_DECOUVERTE, REPRISES_REVISION, type AvanceeDevoirs, type Depot } from './depot.ts';
+import { arriveesDesDepots, notionsDuDepot, notionsRestantes, planDuDepot, type AvanceeDevoirs, type Depot } from './depot.ts';
 import { depotDesFiches, fichesDuJour, revisionDesFiches, type Fiche } from './plan-devoirs.ts';
 import { brancherJournal } from '../stats/noter.ts';
 import { statistiques } from '../stats/stats.ts';
-import { corps as atelierCorps, phrases as atelierPhrases, questionDeSorte, questionsDuPlan, revisionDeLaGrammaire, revisionDuCorps, STANDS_ESSAI, type Question, type StandEssai } from '../essais/stands-essai.ts';
+import { corps as atelierCorps, phrases as atelierPhrases, questionsDuPlan, revisionDeLaGrammaire, revisionDuCorps, STANDS_ESSAI, type Question, type StandEssai } from '../essais/stands-essai.ts';
 import { ATELIERS } from '../reve/preparation.ts';
 import { estHabituel, exercicesDuJour, type ExerciceDuJour, type IdExercice } from './fete-du-jour.ts';
 import { finDeSeanceSiFinie } from './demandes-ville.ts';
@@ -252,7 +253,7 @@ function exercicesFete(): ExerciceDuJour[] {
 export function refaireLesExercicesDuJour(): void {
   const j = sauvegarde.journees[aujourdhui()];
   if (!j) return;
-  sauvegarde.journees[aujourdhui()] = { ...j, defis: 0, heures: 0, peches: 0, ateliers: {}, depotDepuis: new Date().toISOString() };
+  sauvegarde.journees[aujourdhui()] = { ...j, defis: 0, heures: 0, peches: 0, ateliers: {}, ajoutees: {}, depotDepuis: new Date().toISOString() };
   sauver();
   ctx.majFete();
 }
@@ -274,7 +275,7 @@ const atelierDe = (id: IdStand): AtelierDuJour | null => {
   if (!atelier) return null;
   return { atelier, n: programme.questionsParStand, focus: [...new Set([...(devoirsDAujourdhui()?.focus ?? []), ...focusDuJour(programme, aujourdhui(), sauvegarde.preparation ?? null, sauvegarde.arrivees)])], source: e.raison === 'devoirs' || e.raison === 'depot' ? 'devoirs' : 'reve' };
 };
-const atelierFait = (id: IdStand): number => journee().ateliers?.[id] ?? 0;
+const travailDe = (id: IdStand): TravailDuJour => ({ comptees: journee().ateliers?.[id] ?? 0, ajoutees: journee().ajoutees?.[id] ?? 0 });
 
 /** Un atelier des devoirs envoyés aujourd'hui (le dépôt) : ses notions, celles qui restent, et si
  *  c'est une révision (les mêmes devoirs déjà envoyés un autre jour). Voir depot.ts. */
@@ -282,8 +283,6 @@ interface AtelierDuDepot {
   notions: string[];
   restantes: string[];
   revision: boolean;
-  /** Rien n'a encore été répondu aujourd'hui. */
-  premiere: boolean;
 }
 function depotDe(id: IdStand): AtelierDuDepot | null {
   const e = exerciceDe(id);
@@ -296,7 +295,34 @@ function depotDe(id: IdStand): AtelierDuDepot | null {
   const reponses = sauvegarde.journal.filter((r) => r.element === atelier.id && r.manche === 'programme' && jourDe(new Date(r.instant)) === jour && r.instant >= depuis);
   const notions = notionsDuDepot(atelier.id, Object.keys(atelier.sortes), depot.focus);
   const revision = revisionDuDepot(programme, jour, atelier.id, sauvegarde.arrivees) || revisionDesFiches(fichesDAujourdhui(), sauvegarde.journal, jour, atelier.id);
-  return { notions, restantes: notionsRestantes(notions, reponses, revision), revision, premiere: reponses.length === 0 };
+  return { notions, restantes: notionsRestantes(notions, reponses, revision), revision };
+}
+
+/** Les questions prévues aujourd'hui à cet atelier. */
+const questionsPrevues = (a: AtelierDuJour, d: AtelierDuDepot | null): number => (d ? planDuDepot(d.notions, d.notions, a.n).length : a.n);
+
+/** Pour le code du jour : les exercices de la fête finis, sur le total. */
+export function avanceeAteliers(): { faits: number; total: number } {
+  const exercices = sauvegarde && jeux ? exercicesFete() : [];
+  // Pas encore chargée : rien n'est fini.
+  return exercices.length ? { faits: exercices.filter((e) => standFini(e.stand)).length, total: exercices.length } : { faits: 0, total: 1 };
+}
+/** Le temps de jeu de la journée, en secondes, et l'annonce du code (code-du-jour.ts). */
+export const tempsDuJour = (): number => (sauvegarde ? (journee().secondes ?? 0) : 0);
+let pasEnregistre = 0;
+export function ajouterDuTemps(secondes: number, enregistrer = false): void {
+  if (!sauvegarde) return;
+  const j = journee();
+  j.secondes = (j.secondes ?? 0) + secondes;
+  pasEnregistre += secondes;
+  if (pasEnregistre < 30 && !(enregistrer && pasEnregistre)) return;
+  pasEnregistre = 0;
+  sauver();
+}
+export const codeDejaMontre = (): boolean => Boolean(sauvegarde && journee().codeMontre);
+export function noterCodeMontre(): void {
+  journee().codeMontre = true;
+  sauver();
 }
 
 /** Pour la séance du jour : les exercices des devoirs envoyés aujourd'hui, faits sur le total
@@ -336,15 +362,19 @@ async function revisionComplete(atelier: StandEssai, stand: IdStand, titre: stri
   ctx.occupe(true);
   const f = creer('div', 'exercice-fond');
   document.body.append(f);
+  // Une question ratée revient une fois, à la fin.
+  const revenues = new Set<Question>();
   await jouerAtelier(f, atelier, {
     titre,
-    n: questions.length,
-    focus: [],
     questions,
     sortie: fete.atelierRetour,
+    reprise: (question) => question,
     noter: (question, r) => {
       sauvegarde.journal.push({ instant: new Date().toISOString(), stand, manche: 'libre', element: atelier.id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
       sauver();
+      if (sansFaute(r) || revenues.has(question)) return false;
+      revenues.add(question);
+      return true;
     },
   });
   f.remove();
@@ -357,10 +387,10 @@ export const revisionCompleteDeLaGrammaire = (): Promise<void> => revisionComple
 export const standFini = (id: IdStand): boolean => {
   if (!jeux) return false;
   if (auRepos(id)) return true;
-  const d = depotDe(id);
-  if (d) return d.restantes.length === 0;
   const a = atelierDe(id);
-  return a ? atelierFait(id) >= a.n : prochaineManche(jeux[id]) === 'libre';
+  if (!a) return prochaineManche(jeux[id]) === 'libre';
+  const d = depotDe(id);
+  return atelierFini(travailDe(id), questionsPrevues(a, d), d?.restantes.length);
 };
 /** Le nom d'un stand aujourd'hui (son atelier, s'il en a un). */
 const titreDuStand = (id: IdStand): string => `${atelierDe(id)?.atelier.titre ?? jeux[id].titre} de ${nom(id)}`;
@@ -373,12 +403,12 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
   const m = maitriseDe(sauvegarde, a.atelier.id);
   // Le palier de l'atelier, et de temps en temps un défi du palier au-dessus (jamais la 1re question).
   const niveau = (rang: number): number => (rang === 0 ? m.palier : palierAJouer(m, paliersDe(a.atelier.id), Math.random).palier);
-  const plan = d ? planDuDepot(d.restantes, d.premiere, programme.questionsParStand) : [];
+  const prevues = questionsPrevues(a, d);
+  const reste = questionsRestantes(travailDe(id), prevues, d?.restantes.length);
   ctx.occupe(true);
   bruitage.ouverture();
   const f = creer('div', 'exercice-fond');
   document.body.append(f);
-  const reste = d ? plan.length : Math.max(0, a.n - atelierFait(id));
   const titre = titreDuStand(id);
   // Les fiches du jour : le forain dit ce qu'on travaille (« s ou ss »), pas tout ce que fait son stand.
   const annonces = fichesDAujourdhui().filter((x) => x.exercice === a.atelier.id).map((x) => x.annonce);
@@ -392,32 +422,26 @@ async function ouvrirAtelier(id: IdStand): Promise<void> {
   if (choix === 0) {
     musique.demarrer(id);
     const typeManche = reste ? 'programme' : 'libre';
-    const sorte = (q: Question): string => q.competence.split('.')[1]!;
     await jouerAtelier(f, a.atelier, {
       titre,
-      n: reste || a.n,
-      focus: a.focus,
-      niveau,
-      // Les devoirs du jour : une question par notion ; une notion ratée revient à la fin, avec une
-      // autre question (une fois le jour de l'envoi, jusqu'à 3 fois en révision).
-      ...(d && reste
-        ? {
-            questions: questionsDuPlan(a.atelier, plan, Math.random, niveau),
-            reprises: d.revision ? REPRISES_REVISION : REPRISES_DECOUVERTE,
-            autreQuestion: (q: Question) => questionDeSorte(a.atelier, sorte(q), Math.random, 1, niveau(1)),
-          }
-        : {}),
+      // Les devoirs du jour : d'abord une question par notion encore à voir.
+      questions: d && reste ? questionsDuPlan(a.atelier, planDuDepot(d.notions, d.restantes, reste), Math.random, niveau) : a.atelier.questions(Math.random, reste || a.n, a.focus, niveau),
       sortie: fete.atelierRetour,
       noter: (question, r) => {
         sauvegarde.journal.push({ instant: new Date().toISOString(), stand: id, manche: typeManche, element: a.atelier.id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
         // La maîtrise avance à chaque question (pas seulement en fin de partie).
         noterMaitrise(a.atelier.id, r.premierCoup && !r.aide, question.palier > maitriseDe(sauvegarde, a.atelier.id).palier);
-        // Une réponse au hasard ne compte pas dans le travail du jour (l'atelier en ajoute une).
-        if (reste && !r.auHasard) {
+        // Une erreur ne compte pas dans le travail du jour : une question s'ajoute. Pour le plaisir, non.
+        let plusUne = false;
+        if (reste) {
+          const suite = apresQuestion(travailDe(id), sansFaute(r), prevues);
+          plusUne = suite.plusUne;
           const j = journee();
-          j.ateliers = { ...j.ateliers, [id]: (j.ateliers?.[id] ?? 0) + 1 };
+          j.ateliers = { ...j.ateliers, [id]: suite.travail.comptees };
+          j.ajoutees = { ...j.ajoutees, [id]: suite.travail.ajoutees };
         }
         sauver();
+        return plusUne;
       },
     });
     musique.arreter();
@@ -872,21 +896,19 @@ export async function tourDeManege(id: IdManege, niveau?: number): Promise<void>
 export async function epreuveDeRose(f: HTMLElement, id: string, n: number, titre: string, sortie: string): Promise<boolean> {
   const atelier = STANDS_ESSAI.find((a) => a.id === id);
   if (!atelier) return true;
-  let faites = 0;
-  await jouerAtelier(f, atelier, {
+  let ajoutees = 0;
+  const partie = await jouerAtelier(f, atelier, {
     titre,
-    n,
-    focus: [],
-    niveau: (rang) => (rang === 0 ? niveauAtelier(id) : palierAJouer(maitriseDe(sauvegarde, id), paliersDe(id), Math.random).palier),
+    questions: atelier.questions(Math.random, n, [], (rang) => (rang === 0 ? niveauAtelier(id) : palierAJouer(maitriseDe(sauvegarde, id), paliersDe(id), Math.random).palier)),
     sortie,
     noter: (question, r) => {
-      if (!r.auHasard) faites++;
       sauvegarde.journal.push({ instant: new Date().toISOString(), stand: 'rose', manche: 'ville', element: id, reponse: r.reponse, reussi: r.premierCoup, aide: r.aide, duree: r.duree, competence: question.competence });
       noterMaitrise(id, r.premierCoup && !r.aide, question.palier > niveauAtelier(id));
       sauver();
+      return !sansFaute(r) && ajoutees++ < n;
     },
   });
-  return faites >= n;
+  return partie.finie;
 }
 /** Le palais n'ouvre, comme les autres manèges, que quand les forains ont fini : ce qu'on dit alors. */
 export const palaisFerme = (): string | null => (toutFini() ? null : fete.manegesFermes);
@@ -988,7 +1010,9 @@ export async function installerFete(c: ContexteFete): Promise<void> {
   ui = { stand: document.querySelector('.stand-ville') as HTMLElement };
   q('.bouton-retour').addEventListener('click', () => {
     bruitage.touche();
-    fermerStand();
+    // Au milieu d'une manche, on demande d'abord : un doigt posé là par erreur n'arrête rien.
+    if (q('.exercice').hidden) return fermerStand();
+    void confirmerLaSortie().then((oui) => oui && ouvert && fermerStand());
   });
   q('.carte-retour').addEventListener('click', fermerStand);
   q('.carte-bouton').addEventListener('click', () => {

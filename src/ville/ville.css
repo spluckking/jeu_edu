@@ -884,6 +884,7 @@ a.lien-gardien {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: var(--encre);
   text-decoration: none;
   cursor: pointer;
 }
@@ -1890,29 +1891,72 @@ a.lien-gardien {
   display: none;
 }
 .brouillon-onglet.ouvert {
-  left: min(50vw, 600px);
+  display: none;
+}
+/* La feuille prend la gauche de l'écran (le bas, tablette debout) ; l'exercice se pousse à côté :
+   rien n'est caché, ni la question, ni les réponses. */
+:root {
+  --place-brouillon: min(44vw, 620px);
 }
 .brouillon {
   position: fixed;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  inset: 0 auto 0 0;
   z-index: 39;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(50vw, 600px);
-  padding: 12px;
+  width: var(--place-brouillon);
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   background: #fffdf6;
   box-shadow: 4px 0 18px rgba(0, 0, 0, 0.25);
 }
 .brouillon[hidden] {
   display: none;
 }
+.avec-brouillon .exercice-fond:not(.sortie-fond) {
+  left: var(--place-brouillon);
+}
+/* « Tu veux arrêter ? » passe par-dessus tout, la feuille aussi. */
+.sortie-fond {
+  z-index: 45;
+}
 .brouillon-outils {
   display: flex;
+  align-items: center;
   gap: 8px;
-  justify-content: flex-end;
+}
+.brouillon-outils button {
+  min-height: 48px;
+  padding: 6px 14px;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.brouillon-titre {
+  margin: 0 auto 0 4px;
+  color: var(--encre);
+  font: 700 1.2rem var(--police);
+}
+@media (orientation: portrait) {
+  :root {
+    --place-brouillon: 40dvh;
+  }
+  .brouillon {
+    inset: auto 0 0 0;
+    width: auto;
+    height: var(--place-brouillon);
+    padding-top: 10px;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.25);
+  }
+  .avec-brouillon .exercice-fond:not(.sortie-fond) {
+    left: 0;
+    bottom: var(--place-brouillon);
+  }
+  .avec-brouillon .stand {
+    bottom: calc(var(--place-brouillon) + 10px);
+    height: auto;
+    top: calc(10px + env(safe-area-inset-top));
+    overflow-y: auto;
+  }
 }
 .zone-ecriture.brouillon-zone {
   flex: 1;
@@ -3333,5 +3377,98 @@ a.lien-gardien {
   .carte-pastille span {
     position: absolute;
     clip-path: inset(50%);
+  }
+}
+
+/* --- Le code du jour : le disque rouge qui se vide, et ce qu'il reste à finir --------------------- */
+.disque-temps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.disque-temps svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+/* Les autres dessins des menus ont un contour : pas le disque. */
+.disque-temps svg * {
+  stroke: none;
+}
+.disque-fond {
+  fill: #5b4334;
+}
+.disque-face {
+  fill: #fffdf6;
+}
+.disque-reste {
+  fill: #d8352a;
+}
+.disque-axe {
+  fill: #5b4334;
+}
+.disque-temps .disque-reperes line {
+  stroke: #fffdf6;
+  stroke-width: 2.5;
+}
+.disque-reperes text {
+  fill: #fffdf6;
+  font: 700 10px var(--police);
+  text-anchor: middle;
+}
+.disque-temps.grand {
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  font-size: 1.3rem;
+}
+.disque-temps.grand svg {
+  width: 168px;
+  height: 168px;
+}
+/* Tablette debout : le disque prend la place du titre « Séance du jour ». */
+@media (max-width: 900px) {
+  /* Le code et « Ouvrir mes applis » passent à la ligne : ils sortaient de l'écran. */
+  .hud-seance {
+    flex-wrap: wrap;
+    max-width: calc(100vw - 32px);
+  }
+  .seance-bouton:has(> .disque-temps) > .seance-titre {
+    display: none;
+  }
+  .seance-bouton:has(> .disque-temps) {
+    padding-left: 8px;
+  }
+}
+.panneau-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  align-self: stretch;
+  padding: 16px 20px;
+  border-radius: 24px;
+  background: #fff3d6;
+  box-shadow: inset 0 0 0 2px #f0dcb0;
+}
+.panneau-code-mots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.panneau-code-mots p {
+  margin: 0;
+}
+.panneau-code-titre {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .panneau-code {
+    flex-direction: column;
   }
 }

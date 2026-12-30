@@ -3,7 +3,7 @@ import P from '../../content/ville/programme.json';
 import { STANDS_ESSAI } from '../essais/stands-essai.ts';
 import { ajouterJours, type Jour } from '../memoire/jours.ts';
 import { ATELIERS } from '../reve/preparation.ts';
-import { bilanDesFiches, depotDesFiches, etatFiche, fichesDuJour, revisionDesFiches, suitePrevue, type Fiche, type ReponseDatee } from './plan-devoirs.ts';
+import { bilanDesFiches, depotDesFiches, etatFiche, fichesDuJour, REPONSES_PAR_JOUR, revisionDesFiches, suitePrevue, type Fiche, type ReponseDatee } from './plan-devoirs.ts';
 
 const fiche = (id: string, pour: Jour, plus: Partial<Fiche> = {}): Fiche => ({ id, pour, depuis: '2026-12-26', titre: `${id}.`, annonce: id, exercice: 'phrases', notions: [`phrases.${id}`], valide: true, ...plus });
 /** Un jour de travail sur une fiche : 6 réponses, dont « justes » bonnes. */
@@ -34,6 +34,13 @@ describe('l’état d’une fiche', () => {
     const a = lundi[0]!;
     expect(etatFiche(a, travail(a, '2026-12-27').map((r) => ({ ...r, aide: true })), '2026-12-27').reussis).toBe(0);
     expect(etatFiche(a, travail(a, '2026-12-20'), '2026-12-27').jours).toEqual([]);
+  });
+  it('sortir de l’atelier après quelques réponses ne compte pas pour un jour fait', () => {
+    const a = lundi[0]!;
+    expect(REPONSES_PAR_JOUR).toBe(P.questionsParStand);
+    expect(etatFiche(a, travail(a, '2026-12-27').slice(0, 1), '2026-12-27')).toMatchObject({ jours: [], reussis: 0, finie: false });
+    expect(etatFiche(a, travail(a, '2026-12-27').slice(0, REPONSES_PAR_JOUR - 1), '2026-12-27').jours).toEqual([]);
+    expect(etatFiche(a, travail(a, '2026-12-27'), '2026-12-27').jours).toHaveLength(1);
   });
 });
 

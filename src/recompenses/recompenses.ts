@@ -34,6 +34,8 @@ export interface Journee {
   peches?: number;
   /** Questions d'atelier faites aujourd'hui, par stand (programme de la semaine). */
   ateliers?: Record<string, number>;
+  /** Questions ajoutées aujourd'hui après une erreur, par stand (voir src/ville/atelier-du-jour.ts). */
+  ajoutees?: Record<string, number>;
   /** Les 3 exercices de la fête aujourd'hui (choisis à la première visite du jour). */
   exercices?: Array<{ exercice: string; stand: string; raison: string }>;
   /** Les devoirs du jour (le dépôt) comptent les réponses données depuis cet instant (« Refaire la
@@ -45,6 +47,8 @@ export interface Journee {
   fiches?: string[];
   /** Secondes de jeu aujourd'hui (écran ouvert et visible), et la pause proposée. */
   secondes?: number;
+  /** Le code du jour a été annoncé à l'enfant (voir src/ville/code-du-jour.ts). */
+  codeMontre?: boolean;
   pauseProposee?: boolean;
   ticketsGagnes: number;
   /** La séance du jour est finie (le bonus est donné une fois). */

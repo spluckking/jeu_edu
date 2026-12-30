@@ -26,14 +26,14 @@ export function pastilleEtape(e: EtapeSeance): HTMLElement {
   return s;
 }
 
-/** Ce qui est fait et ce qui reste. Renvoie la quête à montrer sur la carte, ou null. */
-export function menuSeance(etapes: readonly EtapeSeance[], quetes: readonly QueteCarte[]): Promise<QueteCarte | null> {
+/** Ce qui est fait et ce qui reste ; code : le panneau du code du jour, s'il y en a un. Renvoie la quête à montrer sur la carte, ou null. */
+export function menuSeance(etapes: readonly EtapeSeance[], quetes: readonly QueteCarte[], code: HTMLElement[] = []): Promise<QueteCarte | null> {
   return new Promise((ok) => {
     let choisie: QueteCarte | null = null;
     ouvrirMenu(D.textes.seance, 'menu-seance', () => ok(choisie), (fermer) => {
       const rangee = creer('div', 'seance-etapes');
       rangee.append(...etapes.map(pastilleEtape));
-      if (!quetes.length) return [rangee, texteALire(T.journee.fini)];
+      if (!quetes.length) return [...code, rangee, texteALire(T.journee.fini)];
       const liste = creer('div', 'seance-liste');
       for (const q of quetes) {
         const ligne = creer('div', `seance-quete${q.longue ? ' longue' : ''}`);
@@ -49,7 +49,7 @@ export function menuSeance(etapes: readonly EtapeSeance[], quetes: readonly Quet
         ligne.append(signeDeQuete(q), mots, voir);
         liste.append(ligne);
       }
-      return [rangee, texteALire(T.journee.aide), liste];
+      return [...(code.length ? code : [rangee]), texteALire(T.journee.aide), liste];
     });
   });
 }

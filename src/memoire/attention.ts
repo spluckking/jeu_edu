@@ -19,10 +19,15 @@ export const RELIRE_PAR_MOT_MS = 400;
 export const compterMots = (texte: string): number => texte.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
 
 /** Trop vite pour avoir lu ce texte. */
-export const tropVite = (texte: string, dureeMs: number): boolean => dureeMs < BASE_MS + PAR_MOT_MS * compterMots(texte);
+export const tropVite = (texte: string, dureeMs: number): boolean => dureeMs < ecouteMinimale(texte);
 
 /** Le temps de relecture d'une question, quand les réponses sont cachées. */
 export const tempsDeRelecture = (texte: string): number => Math.max(RELIRE_MIN_MS, RELIRE_PAR_MOT_MS * compterMots(texte));
+
+/** Le temps minimal d'écoute d'une phrase avant de pouvoir répondre (même son coupé), et le temps
+ *  maximal, si la voix de la tablette ne dit jamais qu'elle a fini. */
+export const ecouteMinimale = (texte: string): number => BASE_MS + PAR_MOT_MS * compterMots(texte);
+export const ecouteMaximale = (texte: string): number => 4000 + 900 * compterMots(texte);
 
 export interface Attention {
   /** Réponses au hasard d'affilée. */

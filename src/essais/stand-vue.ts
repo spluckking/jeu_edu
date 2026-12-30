@@ -1,14 +1,18 @@
-// L'écran commun des essais de stands : une question à la fois (nombre au clavier, choix,
-// pièces à donner, parts à colorier), deux essais, puis l'aide ; le bilan à la fin.
+// L'écran commun des ateliers : une question à la fois (nombre au clavier, choix, pièces à donner,
+// parts à colorier). La question se dit toute seule, et les réponses n'ouvrent qu'après. Une erreur
+// mène à la règle (tout de suite pour un choix ; au 2e essai faux pour le reste), qu'on ne peut pas
+// passer, et ajoute une question. « Sortir » demande d'abord confirmation. Le bilan à la fin.
 
 import T from '../../content/fete/essais.json';
 import { bruitage } from '../son/bruitages.ts';
 import { bouton as touche } from '../stands/stand.ts';
-import { cacherLeTempsDeRelire, noterAttention, TEXTES_ATTENTION } from '../ui/attention.ts';
+import { ecouteMaximale, ecouteMinimale, tempsDeRelecture } from '../memoire/attention.ts';
+import { direEtAttendre } from '../son/voix.ts';
+import { noterAttention } from '../ui/attention.ts';
 import { confettis } from '../ui/confettis.ts';
 import { brouillonDisponible, tableauBrouillon } from '../ville/brouillon.ts';
-import { bouton, creer, remplir, consigneAEcouter, texteALire } from '../ville/interface.ts';
-import { estJuste, euros, VILLES_CARTE, type NiveauPartie, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
+import { bouton, confirmerLaSortie, consigneAEcouter, creer, remplir, texteALire, voixDeLaConsigne } from '../ville/interface.ts';
+import { autreQuestion, estJuste, euros, VILLES_CARTE, type Question, type StandEssai, type Visuel } from './stands-essai.ts';
 // Les styles des ateliers, des manèges et du Golem : chargés par l'écran lui-même, pour qu'ils
 // s'appliquent aussi dans la ville (avant, seule la page des essais les chargeait).
 import './essais.css';
@@ -294,61 +298,76 @@ export interface ResultatQuestion {
   reponse: string;
   /** Le temps jusqu'à la première réponse, en millisecondes. */
   duree: number;
-  /** La première réponse était fausse et trop rapide pour avoir lu (src/memoire/attention.ts). */
-  auHasard: boolean;
+}
+/** Juste du premier coup, sans aide : ce qui compte pour le travail du jour. */
+export const sansFaute = (r: ResultatQuestion): boolean => r.premierCoup && !r.aide;
+
+const attendre = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
+/** Dit la phrase et attend la fin : au moins `minimum`, et jamais sans fin si la voix se tait. */
+async function faireEcouter(texte: string, minimum: number): Promise<void> {
+  await Promise.all([attendre(minimum), Promise.race([direEtAttendre(texte), attendre(Math.max(minimum, ecouteMaximale(texte)))])]);
 }
 
-/** Une question ; se résout avec son résultat. plusUne : une réponse au hasard ajoute une question
- *  (les ateliers de la ville), et on le dit. */
-function poser(carte: HTMLElement, q: Question, n: number, total: number, plusUne = false): Promise<ResultatQuestion> {
+/** Une question. noter est appelé dès que la réponse est jugée (avant la règle : sortir à ce moment-là
+ *  ne l'efface pas) et dit si une question s'ajoute ; la promesse se résout quand on passe à la suite. */
+function poser(carte: HTMLElement, q: Question, noter: (r: ResultatQuestion) => boolean): Promise<ResultatQuestion> {
   return new Promise((resoudre) => {
     const retour = creer('div', 'essai-retour');
     const zone = creer('div', 'essai-reponse');
     const debut = performance.now();
+    /** Un choix se devine au 2e essai : une seule réponse. Un calcul se retente. */
+    const essaisPermis = q.type === 'choix' ? 1 : 2;
     let essais = 0;
     let saisie = '';
     let fait = false;
     let valider: HTMLButtonElement | null = null;
     let premiere: { reponse: string; duree: number } | null = null;
-    let auHasard = false;
-    let verrou = false;
-    const fini = (trouve: boolean): void => {
-      const p = premiere ?? { reponse: '', duree: 0 };
-      resoudre({ trouve, premierCoup: trouve && essais === 0, aide: !trouve, reponse: p.reponse, duree: p.duree, auHasard });
-    };
 
-    // Juste, ou faux : au 2e essai faux, l'aide, puis « Suivant ».
+    // Juste, ou faux : au dernier essai faux, la règle, puis « Suivant » quand elle a été écoutée.
     const juger = (juste: boolean, reponse: string): void => {
       if (fait) return;
       if (!premiere) {
         premiere = { reponse, duree: Math.round(performance.now() - debut) };
-        ({ auHasard, verrou } = noterAttention(juste, premiere.duree, q.enonce));
+        noterAttention(juste, premiere.duree, q.enonce);
       }
+      const r: ResultatQuestion = { trouve: juste, premierCoup: juste && essais === 0, aide: !juste, ...premiere };
       if (juste) {
         fait = true;
+        noter(r);
         bruitage.reussite();
         retour.replaceChildren(texteALire(T.commun.bravo));
         retour.className = 'essai-retour juste';
-        setTimeout(() => fini(true), 1100);
+        setTimeout(() => resoudre(r), 1100);
         return;
       }
       essais++;
       bruitage.erreur();
       retour.className = 'essai-retour';
-      if (essais < 2) {
-        // Deux réponses au hasard d'affilée : les réponses se cachent le temps de relire.
-        if (verrou) {
-          verrou = false;
-          void cacherLeTempsDeRelire(zone, retour, q.enonce);
-          return;
-        }
-        retour.replaceChildren(texteALire(auHasard && plusUne ? `${T.commun.pasJuste} ${TEXTES_ATTENTION.plusUne}` : T.commun.pasJuste));
+      if (essais < essaisPermis) {
+        retour.replaceChildren(texteALire(T.commun.pasJuste));
         return;
       }
       fait = true;
-      const suivant = bouton('bouton-principal', T.commun.suivant);
-      suivant.addEventListener('click', () => fini(false));
-      retour.replaceChildren(texteALire(q.aide), suivant);
+      montrerLaRegle(noter(r), () => resoudre(r));
+    };
+    const montrerLaRegle = (plusUne: boolean, suite: () => void): void => {
+      const minimum = tempsDeRelecture(q.aide);
+      const suivant = bouton('bouton-principal bouton-attente', '');
+      suivant.append(creer('span', '', T.commun.suivant));
+      suivant.style.setProperty('--attente', `${minimum}ms`);
+      suivant.disabled = true;
+      suivant.addEventListener('click', () => {
+        bruitage.touche();
+        suite();
+      });
+      const regle = creer('div', 'essai-regle-dite');
+      regle.append(creer('p', 'essai-regle-titre', T.ecoute.regle), texteALire(q.aide));
+      retour.className = 'essai-retour essai-explication';
+      retour.replaceChildren(regle, ...(plusUne ? [creer('p', 'essai-plus-une', T.ecoute.plusUne)] : []), suivant);
+      zone.inert = true;
+      carte.classList.add('avec-regle');
+      suivant.scrollIntoView({ block: 'end' });
+      void faireEcouter(voixDeLaConsigne(q.aide), minimum).then(() => (suivant.disabled = false));
     };
 
     if (q.type === 'nombre') {
@@ -385,7 +404,7 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number, plusUn
           if (fait) return;
           const ok = estJuste(q, { type: 'choix', choix: c });
           b.classList.add(ok ? 'juste' : 'faux');
-          if (!ok) b.disabled = true;
+          if (!ok) choix.querySelectorAll<HTMLElement>('button').forEach((x) => x.classList.toggle('juste', x.textContent === q.reponse));
           juger(ok, c);
         });
         choix.append(b);
@@ -453,127 +472,127 @@ function poser(carte: HTMLElement, q: Question, n: number, total: number, plusUn
 
     // Le tableau de conversion qui va avec la question, dans le brouillon.
     tableauBrouillon('tableau' in q && q.tableau ? q.tableau : null);
-    const enonce = consigneAEcouter(q.enonce, undefined, q.type === 'choix' ? q.dit : undefined);
+    const dit = (q.type === 'choix' ? q.dit : undefined) ?? q.enonce;
+    const enonce = consigneAEcouter(q.enonce, undefined, dit, true);
     enonce.classList.add('essai-enonce');
     const image = 'visuel' in q && q.visuel && q.type !== 'toucher' ? visuel(q.visuel) : null;
     image?.classList.add('essai-visuel');
     // Sur un écran large et bas (la tablette), le dessin se met à gauche et la réponse à droite, pour
     // que tout tienne sans faire défiler (essais.css).
     carte.classList.toggle('avec-visuel', !!image);
-    carte.replaceChildren(creer('p', 'essai-compte', remplir(T.commun.questionN, { n, total })), enonce, ...(image ? [image] : []), zone, retour);
+    carte.classList.remove('avec-regle');
+    carte.replaceChildren(enonce, ...(image ? [image] : []), zone, retour);
+
+    // D'abord écouter : la question se dit toute seule, les réponses ouvrent à la fin.
+    zone.inert = enonce.inert = true;
+    zone.classList.add('en-ecoute');
+    enonce.classList.add('se-dit');
+    retour.replaceChildren(creer('p', 'essai-ecoute', T.ecoute.dAbord));
+    void faireEcouter(voixDeLaConsigne(dit), ecouteMinimale(q.enonce)).then(() => {
+      zone.inert = enonce.inert = false;
+      zone.classList.remove('en-ecoute');
+      enonce.classList.remove('se-dit');
+      retour.replaceChildren();
+    });
   });
 }
 
-/** Une partie du stand ; se résout quand l'enfant sort. */
+/** Le nombre de questions qu'une partie d'essai peut ajouter après des erreurs. */
+const AJOUTS_ESSAI = 6;
+/** Des parties du stand, l'une après l'autre (la page d'essais) ; se résout quand on sort. */
 export async function jouerStand(f: HTMLElement, stand: StandEssai): Promise<void> {
-  const carte = creer('section', 'exercice essai-stand');
-  f.replaceChildren(carte);
   for (;;) {
-    brouillonDisponible(stand.brouillon);
-    let trouves = 0;
-    const qs = stand.questions(Math.random);
-    for (const [i, q] of qs.entries()) {
-      const corps = creer('div', 'essai-corps');
-      carte.replaceChildren(creer('p', 'exercice-titre', stand.titre), corps);
-      if ((await poser(corps, q, i + 1, qs.length)).trouve) trouves++;
-    }
-    brouillonDisponible(false);
-    bruitage.finDeManche();
-    if (trouves >= 4) confettis();
-    const encore = bouton('bouton-principal', T.commun.encore);
-    const sortir = bouton('bouton-secondaire', T.commun.sortir);
-    const actions = creer('div', 'exercice-actions');
-    actions.append(sortir, encore);
-    carte.replaceChildren(creer('p', 'exercice-titre', stand.titre), texteALire(remplir(trouves <= 1 ? T.commun.bilanUn : T.commun.bilan, { n: trouves, total: qs.length })), actions);
-    const rejouer = await new Promise<boolean>((ok) => {
-      encore.addEventListener('click', () => ok(true));
-      sortir.addEventListener('click', () => ok(false));
+    let ajoutees = 0;
+    const partie = await jouerAtelier(f, stand, {
+      titre: stand.titre,
+      questions: stand.questions(Math.random),
+      noter: (_q, r) => !sansFaute(r) && ajoutees++ < AJOUTS_ESSAI,
+      sortie: T.commun.sortir,
+      encore: T.commun.encore,
     });
-    if (!rejouer) return;
+    if (!partie.encore) return;
   }
 }
 
 export interface PartieAtelier {
   /** Le titre en haut (« Le stand des mesures de Lucien »). */
   titre: string;
-  /** Le nombre de questions. */
-  n: number;
-  /** Les compétences sur lesquelles insister (choisies par le rêve). */
-  focus: readonly string[];
-  /** Le palier de l'atelier (1 à 3), ou un par question (les défis). */
-  niveau?: NiveauPartie;
-  /** Chaque réponse, pour le journal. */
-  noter(q: Question, r: ResultatQuestion): void;
-  /** Le texte du bouton de sortie. */
+  /** Les questions prévues. */
+  questions: readonly Question[];
+  /** Chaque réponse, pour le journal ; vrai pour ajouter une question. */
+  noter(q: Question, r: ResultatQuestion): boolean;
+  /** La question ajoutée (une autre de la même notion, par défaut). */
+  reprise?: (q: Question) => Question;
+  /** Le texte du bouton de sortie, à la fin, et celui pour rejouer (s'il y en a un). */
   sortie: string;
-  /** Des questions déjà choisies (une révision complète) : chacune ratée du premier coup revient
-   *  une fois, à la fin. */
-  questions?: Question[];
-  /** Avec des questions déjà choisies : combien de fois une même notion ratée revient à la fin (1
-   *  par défaut), et la question qui revient (la même, par défaut ; les devoirs du jour en posent
-   *  une autre de la même notion). */
-  reprises?: number;
-  autreQuestion?: (q: Question) => Question;
+  encore?: string;
+}
+export interface FinDePartie {
+  /** Toutes les questions ont été faites (faux : l'enfant est sorti avant). */
+  finie: boolean;
+  /** L'enfant veut rejouer. */
+  encore: boolean;
 }
 
-/** Une partie d'atelier de n questions, puis le bilan ; se résout avec le nombre de questions
- *  trouvées quand l'enfant sort. « Sortir », en haut, arrête la partie à tout moment : les
+/** Une partie d'atelier, puis le bilan. « Sortir », en haut, demande d'abord confirmation ; les
  *  réponses déjà données sont gardées (elles ont été notées une à une). */
-export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieAtelier): Promise<number> {
+export async function jouerAtelier(f: HTMLElement, stand: StandEssai, p: PartieAtelier): Promise<FinDePartie> {
   const carte = creer('section', 'exercice essai-stand');
   f.replaceChildren(carte);
   brouillonDisponible(stand.brouillon);
-  let trouves = 0;
   let quitter = (): void => {};
   const sortie = new Promise<null>((ok) => (quitter = () => ok(null)));
-  const qs = p.questions ? [...p.questions] : stand.questions(Math.random, p.n, p.focus, p.niveau);
-  const reprises = new Set<Question>();
-  /** Les retours de chaque notion ratée (« formes.angle »). */
-  const retours = new Map<string, number>();
-  const notion = (q: Question): string => q.competence.split('.').slice(0, 2).join('.');
-  // Une réponse au hasard ne compte pas : une question de plus (au plus p.n de plus).
-  let ajoutees = 0;
-  for (const [i, q] of qs.entries()) {
+  const qs = [...p.questions];
+  let trouves = 0;
+  for (let i = 0; i < qs.length; i++) {
+    const q = qs[i]!;
     const corps = creer('div', 'essai-corps');
     const tete = creer('div', 'exercice-tete');
     const sortir = bouton('bouton-sortir', T.commun.sortir);
     sortir.addEventListener('click', () => {
       bruitage.touche();
-      quitter();
+      void confirmerLaSortie().then((oui) => oui && quitter());
     });
-    tete.append(creer('p', 'exercice-titre', p.titre), sortir);
-    carte.replaceChildren(tete, corps);
-    const r = await Promise.race([poser(corps, q, i + 1, qs.length, ajoutees < p.n), sortie]);
+    const compte = creer('p', 'essai-compte');
+    const points = creer('ol', 'progres essai-progres');
+    const progres = (): void => {
+      compte.textContent = remplir(T.commun.questionN, { n: i + 1, total: qs.length });
+      points.replaceChildren(...qs.map((_, k) => creer('li', k < i ? 'fait' : k === i ? 'courant' : '')));
+    };
+    progres();
+    tete.append(sortir, points, compte);
+    carte.replaceChildren(creer('p', 'exercice-titre', p.titre), tete, corps);
+    carte.scrollTop = 0;
+    const r = await Promise.race([
+      poser(corps, q, (x) => {
+        const plusUne = p.noter(q, x);
+        if (plusUne) {
+          qs.push(p.reprise ? p.reprise(q) : autreQuestion(stand, q, Math.random, qs));
+          progres();
+        }
+        return plusUne;
+      }),
+      sortie,
+    ]);
     if (!r) {
       brouillonDisponible(false);
-      return trouves;
-    }
-    p.noter(q, r);
-    if (p.questions && p.autreQuestion) {
-      const n = notion(q);
-      const deja = retours.get(n) ?? 0;
-      if ((!r.premierCoup || r.aide) && deja < (p.reprises ?? 1)) {
-        retours.set(n, deja + 1);
-        qs.push(p.autreQuestion(q));
-      }
-    } else if (p.questions) {
-      if (!r.premierCoup && !reprises.has(q)) {
-        reprises.add(q);
-        qs.push(q);
-      }
-    } else if (r.auHasard && ajoutees < p.n) {
-      ajoutees++;
-      qs.push(...stand.questions(Math.random, 1, p.focus, p.niveau));
+      return { finie: false, encore: false };
     }
     if (r.trouve) trouves++;
   }
   brouillonDisponible(false);
   bruitage.finDeManche();
   if (trouves >= Math.ceil((qs.length * 2) / 3)) confettis();
-  const sortir = bouton('bouton-principal', p.sortie);
   const actions = creer('div', 'exercice-actions');
-  actions.append(sortir);
+  const choisi = new Promise<boolean>((ok) => {
+    const sortir = bouton(p.encore ? 'bouton-secondaire' : 'bouton-principal', p.sortie);
+    sortir.addEventListener('click', () => ok(false));
+    actions.append(sortir);
+    if (!p.encore) return;
+    const encore = bouton('bouton-principal', p.encore);
+    encore.addEventListener('click', () => ok(true));
+    actions.append(encore);
+  });
   carte.replaceChildren(creer('p', 'exercice-titre', p.titre), texteALire(remplir(trouves <= 1 ? T.commun.bilanUn : T.commun.bilan, { n: trouves, total: qs.length })), actions);
-  await new Promise<void>((ok) => sortir.addEventListener('click', () => ok()));
-  return trouves;
+  return { finie: true, encore: await choisi };
 }

@@ -23,9 +23,11 @@ import { creerPersonne } from '../scene/personne.ts';
 import { choisirQualite, eclairer, ombrer } from '../scene/qualite.ts';
 import { CameraHaute, champPourLEcran } from '../scene/suivi.ts';
 import { installerDictee, MODELES_DE_LA_DICTEE, type PointInteret } from './dictee-ville.ts';
-import { aUneQuete, donneursDuJour, etapesDeLaSeance, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourcesDeDemandes } from './demandes-ville.ts';
+import { annoncerLeCode, aUneQuete, donneursDuJour, elementsDuCode, etapesDeLaSeance, installerDemandes, majSeance, nomDe, parlerA, seanceDuJourEstFinie, sourceDesDevoirs, sourceDuCode, sourcesDeDemandes } from './demandes-ville.ts';
 import { installerVitrine } from './vitrine-ville.ts';
 import { installerOurson } from './ourson-ville.ts';
+import tortueT from '../../content/ville/tortue.json';
+import { queteDuJour } from './tortue.ts';
 import { installerTortue, PHOTO_ROSE } from './tortue-ville.ts';
 import oursonT from '../../content/ville/ourson.json';
 import { aventureAujourdhui, aventurePourLaGazette, demandesVenues } from './aventure-ville.ts';
@@ -48,7 +50,7 @@ import { installerPepiniere } from './pepiniere-ville.ts';
 import { installerVerger, vergerAttend, type ArbreVendu } from './verger-ville.ts';
 import type { EtapeArbre } from './verger.ts';
 import { installerPoste } from './poste-ville.ts';
-import { appliquerReglagesDuJeu, avanceeDevoirs, epreuveDeRose, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, palaisDeRose, palaisFerme, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
+import { ajouterDuTemps, appliquerReglagesDuJeu, avanceeAteliers, avanceeDevoirs, codeDejaMontre, epreuveDeRose, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, noterCodeMontre, palaisDeRose, palaisFerme, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, tempsDuJour, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -2694,7 +2696,7 @@ boutonSons.addEventListener('click', () => {
 async function ouvrirLaSeance(): Promise<void> {
   if (occupe || enDialogue) return;
   occuper(true);
-  const viser = await menuSeance(etapesDeLaSeance(), quetesPourLaCarte());
+  const viser = await menuSeance(etapesDeLaSeance(), quetesPourLaCarte(), await elementsDuCode());
   occuper(false);
   if (viser) await ouvrirLaCarte(false, viser);
 }
@@ -2896,6 +2898,31 @@ requestAnimationFrame(() =>
   }),
 );
 if (!etat.prenom && !adresse.has('essai')) void choisirPrenom();
+
+// Le code du jour (code-du-jour.ts) : tout fini, et 30 minutes de jeu dans la journée. Le temps
+// compte quand le jeu est à l'écran ; en veille ou derrière une autre appli, il s'arrête.
+sourceDuCode({
+  ateliers: avanceeAteliers,
+  rose: () => queteDuJour(etat.tortue, aujourdhuiVille(), tortueT.etapes.length),
+  secondes: tempsDuJour,
+  dejaMontre: codeDejaMontre,
+  noterMontre: noterCodeMontre,
+});
+majSeance();
+{
+  let avant = performance.now();
+  setInterval(() => {
+    const t = performance.now();
+    // Une seconde sautée (tablette ralentie) compte, pas une veille.
+    if (document.visibilityState === 'visible') ajouterDuTemps(Math.min(3, (t - avant) / 1000));
+    avant = t;
+    if (!occupe && !enDialogue) void annoncerLeCode();
+  }, 1000);
+  document.addEventListener('visibilitychange', () => {
+    avant = performance.now();
+    if (document.visibilityState === 'hidden') ajouterDuTemps(0, true);
+  });
+}
 
 // L'appli MiniVille s'ouvre ici : plein écran au premier toucher, et mise à jour proposée
 // seulement quand l'enfant se promène (jamais pendant un exercice ou un dialogue).

@@ -9,7 +9,6 @@ import { dire } from '../son/voix.ts';
 export const TEXTES_ATTENTION = {
   relis: 'Lis bien la question avant de répondre.',
   lireDabord: 'Lis d’abord le journal…',
-  plusUne: 'Tu as répondu trop vite : une question de plus.',
   bonus: 'Bravo, lecteur attentif ! 5 bonnes réponses du premier coup : tu gagnes 50 centimes.',
 };
 /** Le bonus du lecteur attentif, en centimes. */

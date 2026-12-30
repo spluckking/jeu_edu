@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apresReponse, attentionNeuve, compterMots, lectureMinimale, SERIE_POUR_BONUS, tempsDeRelecture, tropVite } from './attention.ts';
+import { apresReponse, attentionNeuve, compterMots, ecouteMaximale, ecouteMinimale, lectureMinimale, SERIE_POUR_BONUS, tempsDeRelecture, tropVite } from './attention.ts';
 
 const Q = 'Par quel mot peut-on remplacer « ma sœur » ?'; // 7 mots : 2,75 s pour lire
 
@@ -12,6 +12,12 @@ describe('lire avant de répondre', () => {
   it('trop vite : moins de 1 s plus 0,25 s par mot', () => {
     expect(tropVite(Q, 2700)).toBe(true);
     expect(tropVite(Q, 2750)).toBe(false);
+  });
+
+  it('écouter avant de répondre : un minimum même son coupé, et jamais d’attente sans fin', () => {
+    expect(ecouteMinimale(Q)).toBe(2750);
+    expect(ecouteMaximale(Q)).toBe(10_300);
+    expect(ecouteMaximale('')).toBeGreaterThan(ecouteMinimale(''));
   });
 
   it('une réponse juste, même très rapide, ne freine jamais', () => {
