@@ -27,6 +27,8 @@ describe('la grande quête', () => {
     expect(lireGrandeQuete({ ...(brute('test-1') as object), chapitres: [chapitre(1)] }, PRODUITS)).toMatch(/5 chapitres/);
     expect(lireTache({ ...tache, besoin: [{ produit: 'licorne', nombre: 1 }] }, PRODUITS)).toMatch(/produits/);
     expect(lireTache({ ...tache, donneur: 'inconnu' }, PRODUITS)).toMatch(/habitant/);
+    // Des crêpes demandées sans être confiées : le donneur les confie ; du pain, non (il s'achète).
+    expect(lireTache({ ...tache, fournit: [], besoin: [{ produit: 'crepes', nombre: 2 }, { produit: 'pain', nombre: 1 }] }, PRODUITS)).toMatchObject({ fournit: [{ produit: 'crepes', nombre: 2 }] });
     expect(lireTache({ ...tache, recompense: [99999] }, PRODUITS)).toMatch(/récompense/);
   });
 

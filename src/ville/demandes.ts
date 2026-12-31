@@ -4,6 +4,7 @@
 // Une demande peut être un aller-retour : le destinataire confie quelque chose à rapporter.
 
 import type { Panier } from './commerce.ts';
+import { OBJETS_DU_JOUR, type ObjetAuSol } from './sac.ts';
 
 export interface Ligne {
   produit: string;
@@ -46,6 +47,15 @@ export function terminer(e: EtatDemandes, id: string): EtatDemandes {
 
 /** L'aller est livré : on passe au retour. */
 export const etapeSuivante = (e: EtatDemandes, id: string): EtatDemandes => ({ ...e, etapes: { ...e.etapes, [id]: (e.etapes[id] ?? 0) + 1 } });
+
+/** Ce que le donneur redonne quand l'enfant revient le voir sans l'objet confié (jeté, perdu, ou
+ *  jamais reçu) : seulement ce qui ne se trouve nulle part ailleurs, et pas ce qui attend par terre. */
+export function aRedonner(fournit: readonly Ligne[], sac: Panier, sol: readonly ObjetAuSol[]): Ligne[] {
+  return fournit
+    .filter((x) => OBJETS_DU_JOUR.includes(x.produit))
+    .map((x) => ({ produit: x.produit, nombre: x.nombre - (sac[x.produit] ?? 0) - sol.reduce((t, o) => t + (o.produit === x.produit ? o.nombre : 0), 0) }))
+    .filter((x) => x.nombre > 0);
+}
 
 /** manque : ce qui manque ; trop : ce qui est demandé, mais en trop ; inutiles : les produits
  *  dont l'habitant n'a pas besoin du tout. */

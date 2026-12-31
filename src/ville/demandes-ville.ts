@@ -13,7 +13,7 @@ import { bruitage } from '../son/bruitages.ts';
 import { confettis } from '../ui/confettis.ts';
 import { ajouter } from './argent.ts';
 import { enlever, mettre, type Panier } from './commerce.ts';
-import { accepter, demandesDuJour, enMots, etapeSuivante, lotsProposes, seanceFinie, terminer, verifierDon, type EtatDemandes, type Ligne } from './demandes.ts';
+import { accepter, aRedonner, demandesDuJour, enMots, etapeSuivante, lotsProposes, seanceFinie, terminer, verifierDon, type EtatDemandes, type Ligne } from './demandes.ts';
 import { aider } from './projets.ts';
 import { bouton, carte, creer, icone, majuscule, piece, remplir, texteALire } from './interface.ts';
 import type { EtatVille } from './etat.ts';
@@ -287,6 +287,17 @@ function choisirDansLePanier(f: HTMLElement, titre: string, rappel: string, pani
   });
 }
 
+/** Le donneur met ses objets dans le panier, et le dit. */
+async function confier(c: ContexteDemandes, f: HTMLElement, nom: string, objets: readonly Ligne[]): Promise<void> {
+  if (!objets.length) return;
+  let panier = c.etat().panier;
+  for (const x of objets) panier = mettre(panier, x.produit, x.nombre);
+  c.changer({ ...c.etat(), panier });
+  const rangee = creer('div', 'rangee-icones');
+  for (const x of objets) rangee.append(icone(x.produit));
+  await carte(f, nom, remplir(T.fourni, { Liste: majuscule(enMots(objets, nomDe)) }), ['D’accord !'], [rangee]);
+}
+
 /** Donner à l'habitant ce qu'une demande réclame, jusqu'à ce que ce soit juste (ou « Plus tard »). */
 async function livrer(c: ContexteDemandes, f: HTMLElement, d: Demande): Promise<void> {
   const etape = etapeDe(d, c.etat().demandes);
@@ -440,14 +451,8 @@ export async function parlerA(habitant: string, boutique = false): Promise<boole
     if (!motsFaits(e, jour)) {
       await carte(f, nom, T.avantLesMots, ['D’accord !']);
     } else if ((await carte(f, nom, aDonner.texte, [T.accepter, T.plusTard])) === 0) {
-      let panier = e.panier;
-      for (const x of aDonner.fournit) panier = mettre(panier, x.produit, x.nombre);
-      c.changer({ ...c.etat(), panier, demandes: accepter(c.etat().demandes, aDonner.id) });
-      if (aDonner.fournit.length) {
-        const rangee = creer('div', 'rangee-icones');
-        for (const x of aDonner.fournit) rangee.append(icone(x.produit));
-        await carte(f, nom, remplir(T.fourni, { Liste: majuscule(enMots(aDonner.fournit, nomDe)) }), ['D’accord !'], [rangee]);
-      }
+      c.changer({ ...c.etat(), demandes: accepter(c.etat().demandes, aDonner.id) });
+      await confier(c, f, nom, aDonner.fournit);
     }
     fermer(c, f);
     return !boutique;
@@ -455,6 +460,8 @@ export async function parlerA(habitant: string, boutique = false): Promise<boole
   if (enCours) {
     const f = ouvrir(c);
     await carte(f, nom, enCours.rappel, ['D’accord !']);
+    // L'objet confié n'est plus là : le donneur le redonne (à l'aller seulement).
+    if ((dj.etapes[enCours.id] ?? 0) === 0) await confier(c, f, nom, aRedonner(enCours.fournit, c.etat().panier, c.etat().sol));
     fermer(c, f);
     return !boutique;
   }

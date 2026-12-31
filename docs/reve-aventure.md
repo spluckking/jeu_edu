@@ -52,6 +52,8 @@ rêve »). Une proposition mal formée est ignorée par la tablette.
   lignes, de 1 à 10 chacune.
 - Ce que le donneur confie (`fournit`) est mis dans le sac de l'enfant quand il accepte ; ce qu'il
   faut donner (`besoin`) est ce que le destinataire attend.
+- `colis`, `lettre` et `crepes` ne se trouvent nulle part dans la ville : si `besoin` en réclame,
+  `fournit` les donne. En cas d'oubli, le jeu les fait confier par le donneur.
 - `recompense` : des pièces de 100, 200 ou 500 centimes, au plus 4.
 - `texte` (la demande), `rappel` (si l'enfant revient sans tout), `merci` (avec la somme donnée) :
   phrases courtes de niveau CE2, au plus 400 caractères chacune.
