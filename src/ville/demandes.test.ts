@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accepter, demandesDuJour, demandesNeuves, enMots, etapeSuivante, lotsProposes, seanceFinie, terminer, verifierDon } from './demandes.ts';
+import { accepter, aRedonner, demandesDuJour, demandesNeuves, enMots, etapeSuivante, lotsProposes, seanceFinie, terminer, verifierDon } from './demandes.ts';
 
 const noms = (id: string): { nom: string; pluriel: string } => ({ nom: id, pluriel: `${id}s` });
 
@@ -47,6 +47,19 @@ describe('donner', () => {
   it('écrit une liste comme on la dit', () => {
     expect(enMots(besoin, noms)).toBe('2 carottes et 1 pain');
     expect(enMots([{ produit: 'pomme', nombre: 1 }], noms)).toBe('1 pomme');
+  });
+});
+
+describe('redonner un objet confié', () => {
+  const crepes = [{ produit: 'crepes', nombre: 2 }];
+  it('redonne ce qui manque, sans double', () => {
+    expect(aRedonner(crepes, {}, [])).toEqual(crepes);
+    expect(aRedonner(crepes, { crepes: 1 }, [])).toEqual([{ produit: 'crepes', nombre: 1 }]);
+    expect(aRedonner(crepes, { crepes: 2 }, [])).toEqual([]);
+    expect(aRedonner(crepes, {}, [{ id: 'x', produit: 'crepes', nombre: 2, x: 0, z: 0, jour: 'j' }])).toEqual([]);
+  });
+  it('ne redonne pas ce qui s’achète ou se cueille', () => {
+    expect(aRedonner([{ produit: 'pain', nombre: 1 }], {}, [])).toEqual([]);
   });
 });
 

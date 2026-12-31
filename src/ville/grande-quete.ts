@@ -6,6 +6,7 @@
 // Pur : testé dans grande-quete.test.ts.
 
 import type { Jour } from '../memoire/jours.ts';
+import { OBJETS_DU_JOUR } from './sac.ts';
 
 export const CHAPITRES = 5;
 /** Les habitants qui peuvent confier une tâche ou la recevoir. */
@@ -76,6 +77,21 @@ function lignes(v: unknown, produits: ReadonlySet<string>): LigneQ[] | null {
   return r;
 }
 
+/** Un colis, une lettre ou des crêpes ne se trouvent nulle part dans la ville : si la tâche en
+ *  réclame sans les confier (le rêve l'a oublié), le donneur les confie. Sinon elle est infaisable. */
+function confierLIntrouvable(fournit: readonly LigneQ[], besoin: readonly LigneQ[]): LigneQ[] {
+  const r = fournit.map((x) => ({ ...x }));
+  for (const b of besoin) {
+    if (!OBJETS_DU_JOUR.includes(b.produit)) continue;
+    const manque = b.nombre - r.reduce((t, x) => t + (x.produit === b.produit ? x.nombre : 0), 0);
+    if (manque <= 0) continue;
+    const deja = r.find((x) => x.produit === b.produit);
+    if (deja) deja.nombre += manque;
+    else r.push({ produit: b.produit, nombre: manque });
+  }
+  return r;
+}
+
 /** Une tâche (ou une demande d'habitant) bien formée, ou la raison du refus. */
 export function lireTache(brut: unknown, produits: ReadonlySet<string>): Tache | string {
   if (typeof brut !== 'object' || brut === null) return 'tâche illisible';
@@ -93,7 +109,7 @@ export function lireTache(brut: unknown, produits: ReadonlySet<string>): Tache |
   const rappel = texte(o.rappel);
   const merci = texte(o.merci);
   if (!t || !rappel || !merci) return 'texte manquant';
-  return { donneur, destinataire, fournit, besoin, recompense: recompense as number[], texte: t, rappel, merci };
+  return { donneur, destinataire, fournit: confierLIntrouvable(fournit, besoin), besoin, recompense: recompense as number[], texte: t, rappel, merci };
 }
 
 function lireQuestion(brut: unknown, nbPhrases: number): QuestionBrute | null {
