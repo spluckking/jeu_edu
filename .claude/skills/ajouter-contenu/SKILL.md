@@ -22,7 +22,7 @@ description: Ajoute au jeu un contenu à réviser (liste de mots, tables, devoir
 | Des devoirs à faire tout de suite | un **dépôt** dans `content/ville/programme.json` |
 | La liste de dictée de la semaine | le début de `content/ville/mots-dictee.txt` ; l'ancienne liste passe sous « # Les anciens mots » |
 | Un chapitre de livre | la Gazette : `content/ville/lecons.json`, avec `"livre": true`, jamais obligatoire |
-| Une leçon à lire | la leçon du jour : `content/ville/lecons.json` |
+| Une leçon à lire | la leçon du jour : `content/ville/lecons.json`, avec `"fiches": ["<id>"]` si elle va avec des devoirs (elle sort alors ces jours-là) |
 | Des mots ou des tables à réviser en plus | un pack : `content/packs/<id>.json` |
 | Autre chose | signale-le : aucun exercice ne le prend encore |
 

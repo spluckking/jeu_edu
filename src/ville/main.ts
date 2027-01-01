@@ -50,7 +50,7 @@ import { installerPepiniere } from './pepiniere-ville.ts';
 import { installerVerger, vergerAttend, type ArbreVendu } from './verger-ville.ts';
 import type { EtapeArbre } from './verger.ts';
 import { installerPoste } from './poste-ville.ts';
-import { ajouterDuTemps, appliquerReglagesDuJeu, avanceeAteliers, avanceeDevoirs, codeDejaMontre, epreuveDeRose, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, noterCodeMontre, palaisDeRose, palaisFerme, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, tempsDuJour, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
+import { devoirsPourLaGazette, ajouterDuTemps, appliquerReglagesDuJeu, avanceeAteliers, avanceeDevoirs, codeDejaMontre, epreuveDeRose, essaiGrandDefi, feteDuJour, installerFete, modifierLeJeu, noterCodeMontre, palaisDeRose, palaisFerme, PRENOMS_ATTRACTION, refaireLesExercicesDuJour, revisionCompleteDeLaGrammaire, revisionCompleteDuCorps, sauvegardeDuJeu, tempsDuJour, toutFini, ouvrirStand, standFini, tourDeManege } from './fete-ville.ts';
 import { BONUS_CENTIMES, quandLecteurAttentif } from '../ui/attention.ts';
 import { chantierOuvert, ETAPES, etapesVisibles } from './attraction.ts';
 import attractions from '../../content/ville/attractions.json';
@@ -79,7 +79,9 @@ import { lireDuDepot } from '../reve/synchro.ts';
 import { CHEMIN_DECISIONS, decisionsAAppliquer, lireDecisions } from '../reve/decisions-telephone.ts';
 import { changerEcriture, toutesLesEcritures } from './ecritures.ts';
 import gazetteT from '../../content/ville/gazette.json';
-import { editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
+import { devoirsFinis } from './depot.ts';
+import { nouvelleDuJour } from './nouvelles.ts';
+import { articleDe, editionDuJour, leconDuJour, lundiDe, questionnaire, quetesDuJour as quetesDeLaGazette, reserve, type Quete } from './gazette.ts';
 import { lireLaGazette } from './gazette-vue.ts';
 import { lieuxDeLaCarte, photographierLaVille, type Plan } from './carte.ts';
 import { ouvrirCarte, type QueteCarte } from './carte-ecran.ts';
@@ -1675,6 +1677,7 @@ ajouterALEchange({
       });
       if (d.oui && cle.startsWith('quete:')) etat.quetesRecues = [...etat.quetesRecues, d.brut];
       if (d.oui && cle.startsWith('demande:')) etat.demandesRecues = [...etat.demandesRecues, d.brut];
+      if (d.oui && cle.startsWith('nouvelle:')) etat.nouvellesRecues = [...etat.nouvellesRecues, d.brut];
     }
     if (decisions.length) void sauverEtat(etat);
     // Les corrections faites par le parent sur son téléphone (parent.html), avant ce que le rêve a lu.
@@ -2543,6 +2546,7 @@ if (aventureAujourdhui(etat, aujourdhuiVille()).change) void sauverEtat(etat);
 function quetesDuJour(): Quete[] {
   const jour = aujourdhuiVille();
   const q = revisionDuJour(etat.dictee, jour).quotidien;
+  const devoirs = devoirsPourLaGazette();
   return quetesDeLaGazette({
     jour: aujourdhuiVille(),
     attraction: etat.attraction,
@@ -2551,6 +2555,7 @@ function quetesDuJour(): Quete[] {
     dictee: etat.dictee,
     motsDuJour: { mots: q.mots, fini: q.fini },
     annonces: donneursDuJour(),
+    devoirs: { duJour: devoirs.fiches, autres: devoirs.autres, finis: devoirsFinis(avanceeDevoirs()) },
     hasard: Math.random,
   });
 }
@@ -2560,8 +2565,10 @@ async function ouvrirLaGazette(): Promise<void> {
   if (change) void sauverEtat(etat);
   const aventure = aventurePourLaGazette(etat, quete);
   const quetes = quetesDuJour();
-  const lecon = leconDuJour(etat.gazette.lecons, jour);
-  const edition = editionDuJour(etat.gazette, quetes, jour, etat.prenom, aventure ?? undefined, lecon ?? undefined);
+  const prep = sauvegardeDuJeu().preparation;
+  const lecon = leconDuJour(etat.gazette.lecons, jour, devoirsPourLaGazette().fiches.map((f) => f.id), prep?.jour === jour ? prep.lecon : undefined);
+  const nouvelle = nouvelleDuJour(etat.nouvellesRecues, etat.gazette.nouvelles, jour);
+  const edition = editionDuJour(etat.gazette, quetes, jour, etat.prenom, aventure ?? undefined, lecon ?? undefined, nouvelle ? articleDe(nouvelle) : undefined);
   const lundi = lundiDe(jour);
   const premiere = etat.gazette.premiere || lundi;
   const semaine = Math.round((Date.parse(lundi) - Date.parse(premiere)) / (7 * 86400000)) + 1;
@@ -2584,7 +2591,7 @@ async function ouvrirLaGazette(): Promise<void> {
           ? `lecons.${sansAccent(lecon.matiere)}.${lecon.id}`
           : aventure?.questions.includes(q)
             ? 'lecture.aventure'
-            : edition.type === 'histoire' && edition.histoire.questions.includes(q)
+            : edition.nouvelle?.questions.includes(q) || (edition.type === 'histoire' && edition.histoire.questions.includes(q))
               ? 'lecture.histoire'
               : 'lecture.quetes';
       noterReponse({ stand: 'gazette', competence, element: q.question.slice(0, 80), reponse, reussi: juste, aide: false, duree });
@@ -2608,6 +2615,7 @@ async function ouvrirLaGazette(): Promise<void> {
   g.premiere = premiere;
   g.valideLe = jour;
   if (edition.type === 'histoire') g.histoiresLues = [...new Set([...g.histoiresLues, lundi])];
+  if (nouvelle) g.nouvelles = { ...g.nouvelles, [nouvelle.id]: jour };
   if (lecon) g.lecons = { ...g.lecons, [lecon.id]: jour };
   // La fin de l'aventure lue (et sa morale) : la suivante commencera demain.
   if (aventure?.morale) etat.grandeQuete = { ...etat.grandeQuete, finLue: true };
@@ -2707,7 +2715,8 @@ function quetesPourLaCarte(pourLaCarte = true): QueteCarte[] {
   const Q = carteT.quetes;
   const jour = aujourdhuiVille();
   const liste: QueteCarte[] = quetesDuJour()
-    .filter((q) => !q.faite)
+    // Les devoirs ont déjà les repères des stands de la fête.
+    .filter((q) => !q.faite && q.id !== 'devoirs')
     .map((q): QueteCarte => ({ ...(q.lieu === 'fete' ? FORAIN_ROUE : LIEUX.tableau), titre: q.titre, texte: q.phrases.join(' '), longue: true, picto: PICTO_LONGUES[q.id] ?? 'etoile', hauteur: q.lieu === 'fete' ? 2.7 : 3.2 }));
   const lieuChantier = etat.projets.enCours ? LIEUX_PROJETS[etat.projets.enCours] : undefined;
   if (lieuChantier && !etat.projets.termine) liste.push({ ...lieuChantier, ...Q.chantier, longue: true, picto: 'marteau', hauteur: 5 });

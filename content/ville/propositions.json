@@ -4,6 +4,7 @@
   "titre": "Les propositions du rêve",
   "aucune": "Rien à valider pour l’instant : le rêve propose ses quêtes et ses demandes pendant la nuit.",
   "titreQuete": "Grande quête : {titre}",
+  "titreNouvelle": "Nouvelle de la Gazette : {titre}",
   "titreDemande": "Demande : {besoin}",
   "chapitre": "Chapitre {n} : {titre}",
   "fin": "La fin : {titre}",

@@ -12,10 +12,10 @@ export interface Decision {
   /** La proposition telle que le parent l'a lue : la tablette joue exactement ce texte. */
   brut: unknown;
 }
-/** « quete:<id> » ou « demande:reve-<id> » (comme dans validations.json) → la décision. */
+/** « quete:<id> », « nouvelle:<id> » ou « demande:reve-<id> » (comme dans validations.json) → la décision. */
 export type Decisions = Record<string, Decision>;
 
-const CLE = /^(quete|demande):[a-z0-9-]{3,80}$/;
+const CLE = /^(quete|demande|nouvelle):[a-z0-9-]{3,80}$/;
 
 export function lireDecisions(brut: unknown): Decisions {
   if (!brut || typeof brut !== 'object' || Array.isArray(brut)) return {};

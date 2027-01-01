@@ -27,6 +27,7 @@
     "rien": "Pas de nouvelles aujourd’hui. Bonne journée à MiniVille !",
     "jaiLu": "J’ai lu",
     "sortir": "Bonne journée !",
+    "nouvelle": "Les nouvelles de MiniVille",
     "aventure": "La grande aventure",
     "chapitre": "Chapitre {n} sur 5 : {titre}",
     "finAventure": "La fin : {titre}",
@@ -95,6 +96,18 @@
     }
   ],
   "quetes": {
+    "devoirs": {
+      "valide": true,
+      "titre": "Tes devoirs du jour",
+      "phrase": "Au programme à la fête : {annonce}, pour le {date}.",
+      "evaluation": "Au programme à la fête : {annonce}, pour l’évaluation du {date}.",
+      "quoi": "Que vas-tu travailler à la fête aujourd’hui ?",
+      "quand": "Pour quel jour dois-tu savoir : {annonce} ?",
+      "leurres": [
+        "les planètes",
+        "les instruments de musique"
+      ]
+    },
     "attraction": {
       "titre": "{attraction} en construction",
       "phrases": [

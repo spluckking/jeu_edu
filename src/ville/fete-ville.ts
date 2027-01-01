@@ -185,6 +185,14 @@ function devoirsDAujourdhui(): Depot | undefined {
   return { jour, titre: liste.map((d) => d.titre).join(' '), exercices: [...new Set(liste.flatMap((d) => d.exercices))], focus: [...new Set(liste.flatMap((d) => d.focus))] };
 }
 
+/** Les fiches du jour pour la Gazette (le choix du jour est fait ici s'il ne l'est pas encore), et ce
+ *  qu'annoncent les autres. */
+export function devoirsPourLaGazette(): { fiches: Fiche[]; autres: string[] } {
+  exercicesFete();
+  const fiches = fichesDAujourdhui();
+  return { fiches, autres: (programme.fiches ?? []).filter((f) => f.valide && !fiches.includes(f)).map((f) => f.annonce) };
+}
+
 /** Les 3 exercices du jour : choisis à la première visite du jour, puis gardés pour la journée. */
 function exercicesFete(): ExerciceDuJour[] {
   const j = journee();

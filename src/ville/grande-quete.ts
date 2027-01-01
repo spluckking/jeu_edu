@@ -112,7 +112,7 @@ export function lireTache(brut: unknown, produits: ReadonlySet<string>): Tache |
   return { donneur, destinataire, fournit: confierLIntrouvable(fournit, besoin), besoin, recompense: recompense as number[], texte: t, rappel, merci };
 }
 
-function lireQuestion(brut: unknown, nbPhrases: number): QuestionBrute | null {
+export function lireQuestion(brut: unknown, nbPhrases: number): QuestionBrute | null {
   const o = brut as Partial<QuestionBrute>;
   const q = texte(o?.question, 200);
   if (!q || !Array.isArray(o.choix) || o.choix.length !== 3) return null;
@@ -122,7 +122,7 @@ function lireQuestion(brut: unknown, nbPhrases: number): QuestionBrute | null {
   return { question: q, choix: choix as [string, string, string], ...(indice ? { indice } : {}) };
 }
 
-function lirePhrases(v: unknown): string[] | null {
+export function lirePhrases(v: unknown): string[] | null {
   if (!Array.isArray(v) || v.length < 2 || v.length > 7) return null;
   const r = v.map((p) => texte(p, 220));
   return r.every((p) => p) ? (r as string[]) : null;

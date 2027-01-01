@@ -66,7 +66,10 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
       return p;
     };
     const e = v.edition;
-    // La grande aventure d'abord : le chapitre du jour (ou la fin).
+    // Les devoirs du jour en tête, puis le reste du journal.
+    const quetes = e.quetes.filter((q) => q.id !== 'devoirs');
+    if (e.type !== 'bilan') for (const q of e.quetes) if (q.id === 'devoirs') article.append(creer('h2', 'gazette-rubrique', q.titre), paragraphe(q.phrases));
+    // La grande aventure : le chapitre du jour (ou la fin).
     if (e.aventure) article.append(creer('h2', 'gazette-rubrique', T.textes.aventure), creer('h3', 'gazette-titre', e.aventure.titre), creer('p', 'gazette-sous-titre', e.aventure.sousTitre), paragraphe(e.aventure.phrases));
     // La leçon du jour, dans un encadré.
     if (e.lecon) {
@@ -74,11 +77,12 @@ export function lireLaGazette(v: VueGazette): Promise<Resultat | null> {
       encadre.append(creer('h2', 'gazette-rubrique', `${L.rubrique} — ${e.lecon.matiere}`), creer('h3', 'gazette-titre', e.lecon.titre), paragraphe(e.lecon.phrases));
       article.append(encadre);
     }
+    if (e.nouvelle) article.append(creer('h2', 'gazette-rubrique', T.textes.nouvelle), creer('h3', 'gazette-titre', e.nouvelle.titre), paragraphe(e.nouvelle.phrases));
     if (e.type === 'histoire') article.append(creer('h2', 'gazette-rubrique', T.textes.histoire), creer('h3', 'gazette-titre', e.histoire.titre), paragraphe(e.histoire.phrases));
     if (e.type === 'bilan') article.append(paragraphe([T.textes.bilan]));
-    if (e.type !== 'bilan' && e.quetes.length) {
+    if (e.type !== 'bilan' && quetes.length) {
       article.append(creer('h2', 'gazette-rubrique', T.textes.quetes));
-      for (const q of e.quetes) article.append(creer('h3', 'gazette-titre', q.titre), paragraphe(q.phrases));
+      for (const q of quetes) article.append(creer('h3', 'gazette-titre', q.titre), paragraphe(q.phrases));
       const carte = creer('button', 'bouton-secondaire gazette-carte', T.textes.carte);
       carte.type = 'button';
       carte.addEventListener('click', () => {

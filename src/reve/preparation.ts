@@ -44,6 +44,10 @@ export interface Preparation {
   /** Pour ce jour-là, les fiches de devoirs choisies par le rêve (leurs identifiants dans
    *  content/ville/programme.json). Absentes : le plan du jeu (src/ville/plan-devoirs.ts). */
   devoirs?: string[];
+  /** Des nouvelles pour la Gazette (vérifiées par la ville, puis validées par le parent). */
+  nouvelles?: unknown[];
+  /** Pour ce jour-là, la leçon de la Gazette : l'identifiant d'une carte déjà dans le jeu. */
+  lecon?: string;
 }
 
 const FICHE = /^[a-z0-9-]{2,60}$/;
@@ -83,6 +87,8 @@ export function lirePreparation(brut: unknown): Preparation | null {
     }
   }
   const devoirs = Array.isArray(o.devoirs) ? o.devoirs.filter((x): x is string => typeof x === 'string' && FICHE.test(x)).slice(0, 3) : [];
+  const nouvelles = Array.isArray(o.nouvelles) ? o.nouvelles.slice(0, 7) : [];
+  const lecon = typeof o.lecon === 'string' && FICHE.test(o.lecon) ? o.lecon : '';
   return {
     jour: o.jour,
     resume,
@@ -95,6 +101,8 @@ export function lirePreparation(brut: unknown): Preparation | null {
     ...(competences.length ? { competences } : {}),
     ...(Object.keys(ateliers).length ? { ateliers } : {}),
     ...(devoirs.length ? { devoirs } : {}),
+    ...(nouvelles.length ? { nouvelles } : {}),
+    ...(lecon ? { lecon } : {}),
   };
 }
 

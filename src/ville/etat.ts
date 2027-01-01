@@ -32,7 +32,7 @@ export const PREMIERE_ATTRACTION = attractions.attractions[0]?.id ?? null;
 export const PARCELLES = 4;
 
 export interface EtatVille {
-  version: 16;
+  version: 17;
   /** Le prénom que l'enfant a donné à son personnage (vide : pas encore choisi). */
   prenom: string;
   /** Où se trouve le personnage, et vers où il regarde. */
@@ -80,6 +80,8 @@ export interface EtatVille {
    *  chaque usage, comme des données venues du réseau). */
   quetesRecues: unknown[];
   demandesRecues: unknown[];
+  /** Les nouvelles de la Gazette écrites par le rêve, validées par le parent. */
+  nouvellesRecues: unknown[];
   /** Le sujet que le parent propose pour la prochaine grande quête (envoyé au rêve). */
   sujet: { texte: string; date: string };
   /** Le verger : l'arbre de chaque emplacement. */
@@ -92,7 +94,7 @@ export interface EtatVille {
 
 export function etatNeuf(): EtatVille {
   return {
-    version: 16,
+    version: 17,
     prenom: '',
     position: { x: 0, z: 6, cap: Math.PI },
     lus: [],
@@ -117,6 +119,7 @@ export function etatNeuf(): EtatVille {
     grandeQuete: grandeQueteNeuve(),
     quetesRecues: [],
     demandesRecues: [],
+    nouvellesRecues: [],
     sujet: { texte: '', date: '' },
     verger: vergerNeuf(verger.emplacements),
     sapin: sapinNeuf(),
@@ -131,7 +134,7 @@ function compteur(v: unknown): Record<string, number> {
 }
 
 /** La dernière version de l'état de la ville que ce code sait lire. */
-export const VERSION_ETAT = 16;
+export const VERSION_ETAT = 17;
 
 /** Peut-on enregistrer par-dessus ce qui est en base ? « vide » : rien d'enregistré (première
  *  partie) ; « connu » : un état que ce code sait relire sans rien perdre ; « inconnu » : une
@@ -149,7 +152,7 @@ export function natureDeLEtat(brut: unknown): 'vide' | 'connu' | 'inconnu' {
   return 'connu';
 }
 
-/** Relit un état brut (versions 1 à 16) ; un état illisible repart de zéro plutôt que de bloquer le jeu. */
+/** Relit un état brut (versions 1 à 17) ; un état illisible repart de zéro plutôt que de bloquer le jeu. */
 export function lireEtat(brut: unknown): EtatVille {
   const neuf = etatNeuf();
   if (typeof brut !== 'object' || brut === null) return neuf;
@@ -166,7 +169,7 @@ export function lireEtat(brut: unknown): EtatVille {
   const pj = o.projets;
   const entier = (x: unknown): number => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
   return {
-    version: 16,
+    version: 17,
     // Avant la version 9, pas de prénom : il est demandé à l'arrivée.
     prenom: typeof o.prenom === 'string' ? nettoyerPrenom(o.prenom) : '',
     position: p && nombre(p.x) && nombre(p.z) && nombre(p.cap) ? { x: p.x, z: p.z, cap: p.cap } : neuf.position,
@@ -231,6 +234,8 @@ export function lireEtat(brut: unknown): EtatVille {
     grandeQuete: lireEtatGrandeQuete(o.grandeQuete),
     quetesRecues: Array.isArray(o.quetesRecues) ? o.quetesRecues.slice(0, 60) : [],
     demandesRecues: Array.isArray(o.demandesRecues) ? o.demandesRecues.slice(0, 200) : [],
+    // Avant la version 17, pas de nouvelles du rêve. Les plus récentes restent.
+    nouvellesRecues: Array.isArray(o.nouvellesRecues) ? o.nouvellesRecues.slice(-200) : [],
     sujet: typeof o.sujet?.texte === 'string' && typeof o.sujet.date === 'string' ? { texte: o.sujet.texte.slice(0, 300), date: o.sujet.date } : { texte: '', date: '' },
     // Avant la version 13, pas de verger : tous les emplacements sont libres.
     verger: lireVerger(o.verger, verger.emplacements),

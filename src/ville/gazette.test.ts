@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dicteeNeuve } from '../dictee/etat.ts';
 import { attractionNeuve, passerEpreuve } from './attraction.ts';
+import P from '../../content/ville/programme.json';
 import L from '../../content/ville/lecons.json';
 import { editionDuJour, gazetteNeuve, leconDuJour, lireGazette, lundiDe, primeDuReporter, questionnaire, quetesDuJour, remplir, type Aventure, type Monde } from './gazette.ts';
 
@@ -162,5 +163,51 @@ describe('la Gazette', () => {
     expect(q).toHaveLength(6);
     expect(q.every((x) => livre.questions.includes(x))).toBe(true);
     expect(new Set(q).size).toBe(6);
+  });
+});
+
+describe('les devoirs et les nouvelles dans la Gazette', () => {
+  const duJour = [
+    { annonce: 'le nom', pour: '2027-01-04' },
+    { annonce: 'la soustraction posée', pour: '2027-01-08', evaluation: true },
+  ];
+  const devoirs = { duJour, autres: ['le nom', 's ou ss', 'les villes de France'], finis: false };
+
+  it('annonce les devoirs du jour en premier, avec leur date, et change avec eux', () => {
+    const q = quetesDuJour(monde({ devoirs }))[0]!;
+    expect(q.id).toBe('devoirs');
+    expect(q.phrases).toEqual(['Au programme à la fête : le nom, pour le lundi 4 janvier.', 'Au programme à la fête : la soustraction posée, pour l’évaluation du vendredi 8 janvier.']);
+    for (const x of q.questions) {
+      expect(new Set(x.choix).size).toBe(3);
+      expect(q.phrases).toContain(x.indice);
+      // Un autre devoir du jour n'est jamais une mauvaise réponse.
+      expect(duJour.filter((f) => x.choix.slice(1).includes(f.annonce))).toEqual([]);
+    }
+    expect(quetesDuJour(monde({ devoirs: { ...devoirs, duJour: [] } })).some((x) => x.id === 'devoirs')).toBe(false);
+  });
+
+  it('3 questions, dont une sur l’aventure et une sur les devoirs', () => {
+    const quetes = quetesDuJour(monde({ devoirs }));
+    const nouvelle = { titre: 'La neige', phrases: ['Il neige.'], questions: [{ question: 'Quel temps ?', choix: ['il neige', 'il pleut', 'il fait beau'] as [string, string, string], indice: 'Il neige.' }] };
+    const e = editionDuJour(gazetteNeuve(), quetes, '2027-01-02', '', aventure, leconDuJour({}, '2027-01-02')!, nouvelle);
+    for (const h of [0, 0.3, 0.6, 0.99]) {
+      const q = questionnaire(e, () => h);
+      expect(new Set(q).size).toBe(3);
+      expect(q.filter((x) => aventure.questions.includes(x))).toHaveLength(1);
+      expect(q.filter((x) => quetes[0]!.questions.includes(x))).toHaveLength(1);
+    }
+    expect(questionnaire(e, () => 0)[2]!.question).toBe('Quel temps ?');
+  });
+
+  it('la leçon suit le choix du rêve, puis les devoirs du jour, sans revenir chaque jour', () => {
+    expect(leconDuJour({}, '2027-01-02', ['villes-de-france'])!.id).toBe('villes-france');
+    expect(leconDuJour({ 'villes-france': '2027-01-01' }, '2027-01-02', ['villes-de-france'])!.id).toBe('agglomeration');
+    expect(leconDuJour({}, '2027-01-02', ['villes-de-france'], 'pivot')!.id).toBe('pivot');
+    expect(leconDuJour({ pivot: '2027-01-02' }, '2027-01-02', ['villes-de-france'], 'agglomeration')!.id).toBe('pivot');
+    expect(leconDuJour({}, '2027-01-02', [], 'inconnue')!.id).toBe(L.lecons[0]!.id);
+  });
+
+  it('chaque leçon liée à des devoirs cite une fiche qui existe', () => {
+    for (const c of L.lecons) if ('fiches' in c) for (const f of c.fiches ?? []) expect(P.fiches.map((x) => x.id)).toContain(f);
   });
 });
