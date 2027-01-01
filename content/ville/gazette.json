@@ -97,7 +97,7 @@
   ],
   "quetes": {
     "devoirs": {
-      "valide": false,
+      "valide": true,
       "titre": "Tes devoirs du jour",
       "phrase": "Au programme à la fête : {annonce}, pour le {date}.",
       "evaluation": "Au programme à la fête : {annonce}, pour l’évaluation du {date}.",

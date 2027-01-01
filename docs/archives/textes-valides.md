@@ -297,3 +297,10 @@ Les points de `A_VALIDER.md` déjà traités, tels qu'ils ont été écrits. Pou
    - en sortant (`content/ville/menus.json`, « sortie ») : « Tu veux arrêter ? », « Ton exercice n’est pas fini. Si tu sors, tu devras revenir pour le terminer. », « Je continue », « Je sors » ;
    - le code (`content/ville/code.json`) : « Ton code du jour », « Finis tout ce qui est ici, et attends que le disque rouge soit vide : ton code arrivera. », « Bravo, tu as tout fini ! Voici ton code du jour. », « Les ateliers », « La quête de Rose », « 12 min », « Encore 12 minutes avant ton code ».
    **Validé par le parent le 30 décembre 2026.**
+
+61. **La Gazette suit les devoirs, et le rêve y écrit des nouvelles** (`content/ville/gazette.json`, `content/ville/propositions.json`) : demandé par le parent, **fait dans le programme** :
+   - tout en haut de la Gazette : « Tes devoirs du jour », « Au programme à la fête : le genre et le nombre, pour le lundi 4 janvier. », « Au programme à la fête : la soustraction posée, pour l’évaluation du vendredi 8 janvier. » ;
+   - les questions : « Que vas-tu travailler à la fête aujourd’hui ? », « Pour quel jour dois-tu savoir : le genre et le nombre ? » ; deux mauvaises réponses de secours : « les planètes », « les instruments de musique » ;
+   - la rubrique « Les nouvelles de MiniVille » (chaque nouvelle du rêve se valide à part, comme ses demandes) ;
+   - pour le parent : « Nouvelle de la Gazette : La fontaine a gelé ».
+   **Validé par le parent le 1er janvier 2027.**

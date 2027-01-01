@@ -8,7 +8,7 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
 - Une fois validé, le point passe tel quel dans `docs/archives/textes-valides.md`, et `"valide"` passe à `true` dans le JSON.
 - Les numéros ne changent jamais : `DECISIONS.md` et le code les citent.
 
-**En attente** : les points 31, 33, 41 et 61 ci-dessous. Leurs textes sont déjà dans le jeu.
+**En attente** : les points 31, 33 et 41 ci-dessous. Leurs textes sont déjà dans le jeu.
 
 **Anciens points sans validation écrite**, gardés dans l'archive : 9 (noms des cadeaux des manèges) et 11 (noms des lieux de piège, phrases du concours d'écriture). Ces textes sont encore dans le jeu.
 
@@ -27,9 +27,3 @@ Les textes que l'enfant lit ou entend et que le parent n'a pas encore validés.
    - à la fin : « Du premier coup : 2 sur 3. », « Prime du reporter : 2 € ! Tu as très bien lu. », « Demain, trouve tout du premier coup : la prime du reporter t’attend ! », « La prime du reporter se gagne au premier questionnaire du jour. À demain ! ».
 
 41. **Lire avant de répondre, et refaire la journée** (`src/memoire/attention.ts`, `src/ui/attention.ts`, `src/essais/stand-vue.ts`, `src/ville/fete-ville.ts`, `src/ville/gazette-vue.ts`) : demandé par le parent le 6 décembre 2026, principe validé. Une réponse fausse donnée en moins de 1 s + 0,25 s par mot de la question compte « au hasard » ; deux d'affilée, les réponses se cachent le temps de relire (3 s au moins, 0,4 s par mot). Dans les ateliers, c'est maintenant toute erreur qui ajoute une question (point 60, validé, dans l'archive). 5 réponses justes du premier coup d'affilée : 50 centimes. La Gazette ouvre ses questions après un temps de lecture (3 mots par seconde, 2 minutes au plus). Espace parent : « Refaire la journée d'aujourd'hui » (Gazette à relire, exercices de la fête à refaire ; l'argent gagné reste, la prime du reporter ne se regagne pas ; les révisions de mots et de tables, la dictée et les demandes ne changent pas). Textes déjà montrés au parent : « Lis bien la question avant de répondre. », le bonus « Bravo, lecteur attentif ! 5 bonnes réponses du premier coup : tu gagnes 50 centimes. ». **À valider**, les autres : « Lis d’abord le journal… », et la confirmation du parent « Refaire la journée ? La Gazette sera à relire et les exercices de la fête à refaire. L’argent gagné reste, et la prime du reporter ne se regagne pas. ».
-
-61. **La Gazette suit les devoirs, et le rêve y écrit des nouvelles** (`content/ville/gazette.json`, `content/ville/propositions.json`) : demandé par le parent, **fait dans le programme**, pas encore en ligne. **À valider** :
-   - tout en haut de la Gazette : « Tes devoirs du jour », « Au programme à la fête : le genre et le nombre, pour le lundi 4 janvier. », « Au programme à la fête : la soustraction posée, pour l’évaluation du vendredi 8 janvier. » ;
-   - les questions : « Que vas-tu travailler à la fête aujourd’hui ? », « Pour quel jour dois-tu savoir : le genre et le nombre ? » ; deux mauvaises réponses de secours : « les planètes », « les instruments de musique » ;
-   - la rubrique « Les nouvelles de MiniVille » (chaque nouvelle du rêve se valide à part, comme ses demandes) ;
-   - pour le parent : « Nouvelle de la Gazette : La fontaine a gelé ».
