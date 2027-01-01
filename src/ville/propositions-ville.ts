@@ -9,6 +9,8 @@ import type { EtatVille } from './etat.ts';
 import { modifierLeJeu, sauvegardeDuJeu } from './fete-ville.ts';
 import { lireGrandeQuete, type GrandeQuete } from './grande-quete.ts';
 import { bouton, creer, remplir } from './interface.ts';
+import L from '../../content/ville/lecons.json';
+import { lireNouvelle, type Nouvelle } from './nouvelles.ts';
 import { nomDe, type Demande } from './demandes-ville.ts';
 import { enMots } from './demandes.ts';
 
@@ -21,8 +23,9 @@ interface Contexte {
 /** La clé d'une décision du parent (gardée avec celles du feuilleton, envoyée au rêve). */
 export const cleQuete = (id: string): string => `quete:${id}`;
 export const cleDemande = (id: string): string => `demande:${id}`;
+export const cleNouvelle = (id: string): string => `nouvelle:${id}`;
 
-type Proposition = { sorte: 'quete'; brut: unknown; lue: GrandeQuete } | { sorte: 'demande'; brut: unknown; lue: Demande } | { sorte: 'refusee'; titre: string; raison: string };
+type Proposition = { sorte: 'quete'; brut: unknown; lue: GrandeQuete } | { sorte: 'demande'; brut: unknown; lue: Demande } | { sorte: 'nouvelle'; brut: unknown; lue: Nouvelle } | { sorte: 'refusee'; titre: string; raison: string };
 
 /** Les propositions du rêve pas encore décidées. */
 function propositions(e: EtatVille): Proposition[] {
@@ -38,6 +41,11 @@ function propositions(e: EtatVille): Proposition[] {
     const d = lireDemandeRecue(brut);
     if (typeof d === 'string') r.push({ sorte: 'refusee', titre: String((brut as { id?: unknown })?.id ?? '?'), raison: d });
     else if (!v[cleDemande(d.id)]) r.push({ sorte: 'demande', brut, lue: d });
+  }
+  for (const brut of p?.nouvelles ?? []) {
+    const n = lireNouvelle(brut);
+    if (typeof n === 'string') r.push({ sorte: 'refusee', titre: String((brut as { titre?: unknown })?.titre ?? '?'), raison: n });
+    else if (!v[cleNouvelle(n.id)]) r.push({ sorte: 'nouvelle', brut, lue: n });
   }
   return r;
 }
@@ -83,10 +91,11 @@ export function ouvrirPropositions(c: Contexte): Promise<void> {
           bruitage.touche();
           const e = c.etat();
           modifierLeJeu((sv) => {
-            sv.validations[p.sorte === 'quete' ? cleQuete(p.lue.id) : cleDemande(p.lue.id)] = oui ? 'validee' : 'refusee';
+            sv.validations[p.sorte === 'quete' ? cleQuete(p.lue.id) : p.sorte === 'nouvelle' ? cleNouvelle(p.lue.id) : cleDemande(p.lue.id)] = oui ? 'validee' : 'refusee';
           });
           if (oui && p.sorte === 'quete') e.quetesRecues = [...e.quetesRecues, p.brut];
           if (oui && p.sorte === 'demande') e.demandesRecues = [...e.demandesRecues, p.brut];
+          if (oui && p.sorte === 'nouvelle') e.nouvellesRecues = [...e.nouvellesRecues, p.brut];
           c.sauver();
           dessiner();
         };
@@ -97,6 +106,13 @@ export function ouvrirPropositions(c: Contexte): Promise<void> {
         const actions = creer('div', 'exercice-actions');
         actions.append(refuser, valider);
         if (p.sorte === 'quete') carte.append(creer('h3', '', remplir(T.titreQuete, { titre: p.lue.titre })), texteQuete(p.lue), actions);
+        else if (p.sorte === 'nouvelle')
+          carte.append(
+            creer('h3', '', remplir(T.titreNouvelle, { titre: p.lue.titre })),
+            paragraphe(p.lue.phrases.join(' ')),
+            ...p.lue.questions.map((x) => paragraphe(`${T.question} ${x.question} (${x.choix.join(' / ')})`, 'proposition-petit')),
+            actions,
+          );
         else
           carte.append(
             creer('h3', '', remplir(T.titreDemande, { besoin: enMots(p.lue.besoin, nomDe) })),
@@ -160,6 +176,10 @@ export function envoisAventure(e: EtatVille): { chemin: string; contenu: unknown
       demandesValidees: e.demandesRecues.map((d) => (d as { id?: unknown })?.id).filter((x) => typeof x === 'string'),
       demandesFaites: e.demandes.historique,
       sujet: e.sujet,
+      // La Gazette : les nouvelles validées, le jour où chacune a été lue, et les leçons au choix.
+      nouvellesValidees: e.nouvellesRecues.map((n) => (n as { id?: unknown })?.id).filter((x) => typeof x === 'string'),
+      nouvellesLues: e.gazette.nouvelles,
+      lecons: L.lecons.map((l) => ({ id: l.id, matiere: l.matiere, titre: l.titre, lue: e.gazette.lecons[l.id] ?? null })),
     },
   };
 }

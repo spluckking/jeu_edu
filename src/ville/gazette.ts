@@ -6,9 +6,10 @@
 
 import T from '../../content/ville/gazette.json';
 import L from '../../content/ville/lecons.json';
-import { ajouterJours, lundiDe, type Jour } from '../memoire/jours.ts';
+import { ajouterJours, ecartEnJours, lundiDe, type Jour } from '../memoire/jours.ts';
 import { REUSSIS_POUR_FINIR, type EtatAttraction } from './attraction.ts';
 import type { EtatDictee } from '../dictee/etat.ts';
+import type { Nouvelle } from './nouvelles.ts';
 
 export interface EtatGazette {
   /** Le dernier jour où la Gazette a été lue et son questionnaire réussi. */
@@ -21,22 +22,26 @@ export interface EtatGazette {
   chronique: Array<{ jour: Jour; texte: string }>;
   /** La leçon du jour : le dernier jour où chaque carte a été lue. */
   lecons: Record<string, Jour>;
+  /** Les nouvelles de MiniVille déjà lues (écrites par le rêve) : le jour de chacune. */
+  nouvelles: Record<string, Jour>;
   /** Le dernier jour où le questionnaire a été commencé : la prime ne compte qu'au premier essai. */
   essaiLe: Jour;
 }
 
-export const gazetteNeuve = (): EtatGazette => ({ valideLe: '', premiere: '', histoiresLues: [], chronique: [], lecons: {}, essaiLe: '' });
+export const gazetteNeuve = (): EtatGazette => ({ valideLe: '', premiere: '', histoiresLues: [], chronique: [], lecons: {}, nouvelles: {}, essaiLe: '' });
 
 export function lireGazette(brut: unknown): EtatGazette {
   if (typeof brut !== 'object' || brut === null) return gazetteNeuve();
   const o = brut as Partial<EtatGazette>;
   const texte = (v: unknown): string => (typeof v === 'string' ? v : '');
+  const jours = (v: unknown): Record<string, Jour> => (typeof v === 'object' && v !== null ? Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string')) : {});
   return {
     valideLe: texte(o.valideLe),
     premiere: texte(o.premiere),
     essaiLe: texte(o.essaiLe),
     histoiresLues: Array.isArray(o.histoiresLues) ? o.histoiresLues.filter((x): x is string => typeof x === 'string') : [],
-    lecons: typeof o.lecons === 'object' && o.lecons !== null ? Object.fromEntries(Object.entries(o.lecons).filter((e): e is [string, string] => typeof e[1] === 'string')) : {},
+    lecons: jours(o.lecons),
+    nouvelles: jours(o.nouvelles),
     chronique: Array.isArray(o.chronique) ? o.chronique.filter((c): c is { jour: Jour; texte: string } => typeof c?.jour === 'string' && typeof c?.texte === 'string') : [],
   };
 }
@@ -62,7 +67,7 @@ export interface Question {
 }
 
 export interface Quete {
-  id: 'attraction' | 'mots' | 'annonces';
+  id: 'devoirs' | 'attraction' | 'mots' | 'annonces';
   titre: string;
   phrases: string[];
   /** Où elle se passe, pour la visite sur la carte. */
@@ -97,7 +102,32 @@ export interface Monde {
   motsDuJour: { mots: string[]; fini: boolean };
   /** Les habitants qui ont une demande aujourd'hui (leur nom, « L'épicière »). */
   annonces: string[];
+  /** Les devoirs travaillés aujourd'hui à la fête (le plan, ou le choix du rêve). */
+  devoirs?: DevoirsDuJour;
   hasard: () => number;
+}
+
+export interface DevoirsDuJour {
+  duJour: ReadonlyArray<{ annonce: string; pour: Jour; evaluation?: boolean }>;
+  /** Ce qu'annoncent les autres fiches : les mauvaises réponses du questionnaire. */
+  autres: readonly string[];
+  finis: boolean;
+}
+
+/** « lundi 4 janvier ». */
+const enLettres = (jour: Jour): string => new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function queteDevoirs(d: DevoirsDuJour): Quete | null {
+  if (!d.duJour.length) return null;
+  const Q = T.quetes.devoirs;
+  const annonces = d.duJour.map((f) => f.annonce);
+  const leurres = [...new Set([...d.autres, ...Q.leurres])].filter((x) => !annonces.includes(x));
+  const phrases = d.duJour.map((f) => remplir(f.evaluation ? Q.evaluation : Q.phrase, { annonce: f.annonce, date: enLettres(f.pour) }));
+  const questions = d.duJour.flatMap((f, i): Question[] => [
+    { question: Q.quoi, choix: [f.annonce, leurres[0]!, leurres[1]!], indice: phrases[i]! },
+    { question: remplir(Q.quand, { annonce: f.annonce }), choix: [enLettres(f.pour), enLettres(ajouterJours(f.pour, 2)), enLettres(ajouterJours(f.pour, 5))], indice: phrases[i]! },
+  ]);
+  return { id: 'devoirs', titre: Q.titre, phrases, lieu: 'fete', faite: d.finis, questions, bilan: [] };
 }
 
 /** La grande aventure du jour, dans la Gazette : un chapitre, ou la fin et sa morale. */
@@ -125,7 +155,8 @@ const reussie = (reussis: number, total: number): boolean => reussis >= (total =
 export function quetesDuJour(m: Monde): Quete[] {
   const lundi = lundiDe(m.jour);
   const dimanche = ajouterJours(lundi, 6);
-  const quetes: Quete[] = [];
+  const devoirs = m.devoirs ? queteDevoirs(m.devoirs) : null;
+  const quetes: Quete[] = devoirs ? [devoirs] : [];
 
   // L'attraction de la fête : celle terminée cette semaine, sinon celle en construction.
   const a = m.attraction;
@@ -211,11 +242,20 @@ export interface Lecon {
 /** Les questions d'une carte du livre, au plus, le jour où elle sort. */
 export const QUESTIONS_LIVRE = 6;
 
-/** La carte du jour : celle déjà lue aujourd'hui, sinon jamais lue, sinon lue il y a le plus
- *  longtemps (dans l'ordre des leçons). */
-export function leconDuJour(vues: Readonly<Record<string, Jour>>, jour: Jour): Lecon | null {
+/** Une leçon liée aux devoirs du jour ne revient pas avant ce nombre de jours. */
+const ECART_LECON = 3;
+
+/** La carte du jour : celle déjà lue aujourd'hui ; sinon celle choisie par le rêve ; sinon celle qui
+ *  va avec les devoirs du jour ; sinon jamais lue, ou lue il y a le plus longtemps (dans l'ordre
+ *  des leçons). */
+export function leconDuJour(vues: Readonly<Record<string, Jour>>, jour: Jour, fiches: readonly string[] = [], duReve?: string): Lecon | null {
   const cartes = L.lecons;
-  const brute = cartes.find((c) => vues[c.id] === jour) ?? [...cartes].sort((a, b) => (vues[a.id] ?? '').localeCompare(vues[b.id] ?? ''))[0];
+  const reposee = (id: string): boolean => !vues[id] || ecartEnJours(vues[id], jour) >= ECART_LECON;
+  const brute =
+    cartes.find((c) => vues[c.id] === jour) ??
+    cartes.find((c) => c.id === duReve) ??
+    cartes.find((c) => 'fiches' in c && c.fiches?.some((f) => fiches.includes(f)) && reposee(c.id)) ??
+    [...cartes].sort((a, b) => (vues[a.id] ?? '').localeCompare(vues[b.id] ?? ''))[0];
   if (!brute) return null;
   return {
     id: brute.id,
@@ -241,12 +281,20 @@ export type Edition = (
   | { type: 'histoire'; histoire: Histoire; quetes: Quete[] }
   | { type: 'quetes'; quetes: Quete[] }
   | { type: 'bilan'; quetes: Quete[] }
-) & { aventure?: Aventure; lecon?: Lecon };
+) & { aventure?: Aventure; lecon?: Lecon; nouvelle?: Article };
+
+/** Une nouvelle de MiniVille, prête à lire. */
+export interface Article {
+  titre: string;
+  phrases: string[];
+  questions: Question[];
+}
+export const articleDe = (n: Nouvelle): Article => ({ titre: n.titre, phrases: n.phrases, questions: questionsDe(n.questions, n.phrases, {}) });
 
 /** L'édition du jour. premiere : le lundi de la semaine 1 (celle de la première lecture). */
-export function editionDuJour(g: EtatGazette, quetes: Quete[], jour: Jour, prenom: string, aventure?: Aventure, lecon?: Lecon): Edition {
+export function editionDuJour(g: EtatGazette, quetes: Quete[], jour: Jour, prenom: string, aventure?: Aventure, lecon?: Lecon, nouvelle?: Article): Edition {
   const e = editionSansAventure(g, quetes, jour, prenom);
-  return { ...e, ...(aventure ? { aventure } : {}), ...(lecon ? { lecon } : {}) };
+  return { ...e, ...(aventure ? { aventure } : {}), ...(lecon ? { lecon } : {}), ...(nouvelle ? { nouvelle } : {}) };
 }
 
 function editionSansAventure(g: EtatGazette, quetes: Quete[], jour: Jour, prenom: string): Edition {
@@ -273,6 +321,18 @@ export function questionnaire(e: Edition, hasard: () => number, nombre = 3): Que
     const pris: Question[] = [];
     while (pris.length < QUESTIONS_LIVRE && reste.length) pris.push(reste.splice(Math.floor(hasard() * reste.length), 1)[0]!);
     return pris;
+  }
+  // Les devoirs du jour ou une nouvelle : une question par rubrique (l'aventure, les devoirs, puis
+  // la nouvelle ou la leçon), pour que tout se lise sans allonger le questionnaire.
+  const devoirs = e.type === 'bilan' ? [] : e.quetes.filter((q) => q.id === 'devoirs').flatMap((q) => q.questions);
+  if (devoirs.length || e.nouvelle) {
+    const une = (l: readonly Question[] | undefined): Question[] => (l?.length ? [l[Math.floor(hasard() * l.length)]!] : []);
+    const actualite = [e.nouvelle?.questions, e.lecon?.questions].filter((l) => l?.length);
+    const choisies = [...une(e.aventure?.questions), ...une(devoirs), ...une(actualite[Math.floor(hasard() * actualite.length)])];
+    const autres = e.type === 'histoire' ? e.histoire.questions : e.quetes.flatMap((q) => (e.type === 'bilan' ? q.bilan : q.questions));
+    const reste = autres.filter((q) => !choisies.includes(q));
+    while (choisies.length < nombre && reste.length) choisies.push(reste.splice(Math.floor(hasard() * reste.length), 1)[0]!);
+    return choisies;
   }
   if (e.lecon) {
     const { lecon, ...sans } = e;
@@ -301,7 +361,7 @@ export function questionnaire(e: Edition, hasard: () => number, nombre = 3): Que
 /** Les autres questions de l'édition (pas déjà posées), dans le désordre : à la deuxième erreur,
  *  la question est remplacée par l'une d'elles. */
 export function reserve(e: Edition, posees: readonly Question[], hasard: () => number): Question[] {
-  const aventure = [...(e.aventure && !e.aventure.morale ? e.aventure.questions : []), ...(e.lecon?.questions ?? [])];
+  const aventure = [...(e.aventure && !e.aventure.morale ? e.aventure.questions : []), ...(e.lecon?.questions ?? []), ...(e.nouvelle?.questions ?? [])];
   const toutes = aventure.concat(e.type === 'histoire' ? [...e.histoire.questions, ...e.quetes.flatMap((q) => q.questions)] : e.type === 'quetes' ? e.quetes.flatMap((q) => q.questions) : e.quetes.flatMap((q) => q.bilan));
   const reste = toutes.filter((q) => !posees.includes(q));
   for (let i = reste.length - 1; i > 0; i--) {

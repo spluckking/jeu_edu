@@ -12,6 +12,7 @@ import { remplir } from '../ui/texte.ts';
 import { lireDemandeRecue, PRODUITS } from '../ville/aventure-ville.ts';
 import { enMots } from '../ville/demandes.ts';
 import { lireGrandeQuete, type GrandeQuete } from '../ville/grande-quete.ts';
+import { lireNouvelle } from '../ville/nouvelles.ts';
 import { Conflit, type DepotPrive } from './depot.ts';
 
 export interface Proposition {
@@ -48,6 +49,11 @@ export function aDecider(preparation: unknown, validations: unknown): Propositio
     const d = lireDemandeRecue(brut);
     if (typeof d === 'string') continue;
     r.push({ cle: `demande:${d.id}`, titre: remplir(T.titreDemande, { besoin: enMots(d.besoin, nomDe) }), lignes: [d.texte, `${T.merci} ${d.merci}`], brut });
+  }
+  for (const brut of p?.nouvelles ?? []) {
+    const n = lireNouvelle(brut);
+    if (typeof n === 'string') continue;
+    r.push({ cle: `nouvelle:${n.id}`, titre: remplir(T.titreNouvelle, { titre: n.titre }), lignes: [n.phrases.join(' '), ...n.questions.map((x) => `${T.question} ${x.question} (${x.choix.join(' / ')})`)], brut });
   }
   return r.filter((x) => !v[x.cle]);
 }

@@ -12,6 +12,9 @@ renvoie. La consigne correspondante est l'étape 4 ter de `CONSIGNE.md`, dans le
 - `finies` : les grandes quêtes terminées ;
 - `quetesValidees`, `demandesValidees` : les propositions du rêve que le parent a validées ;
 - `demandesFaites` : pour chaque demande faite, le dernier jour où elle l'a été ;
+- `nouvellesValidees`, `nouvellesLues` : les nouvelles de la Gazette validées, et le jour où chacune a
+  été lue ;
+- `lecons` : les leçons déjà dans la Gazette (`id`, `matiere`, `titre`, `lue` : dernier jour, ou `null`) ;
 - `sujet` : `{ "texte", "date" }`, le sujet que le parent propose pour la prochaine grande quête
   (texte vide : pas de sujet).
 
@@ -90,3 +93,31 @@ rêve »). Une proposition mal formée est ignorée par la tablette.
   puis la **morale** en une phrase.
 - Le chapitre suivant n'arrive que le lendemain du jour où la tâche est faite : l'histoire attend
   l'enfant.
+
+## La Gazette
+
+Le jeu écrit seul la rubrique des devoirs du jour (les fiches du plan, ou celles que le rêve a
+choisies avec `devoirs`) et prend la leçon qui va avec. Le rêve ajoute deux champs facultatifs :
+
+```json
+{
+  "lecon": "villes-france",
+  "nouvelles": [
+    {
+      "id": "fontaine-gelee-2027-01-02",
+      "titre": "La fontaine a gelé",
+      "phrases": ["…", "…", "…"],
+      "questions": [{ "question": "…", "choix": ["bonne réponse", "autre", "autre"], "indice": 1 }]
+    }
+  ]
+}
+```
+
+- `lecon` : l'identifiant d'une leçon de la liste `lecons`, pour `<prochain>` seulement. Rien à valider :
+  elle est déjà dans le jeu. Jamais une leçon nouvelle : le contenu scolaire vient du parent.
+- `nouvelles` : au plus 7 en attente. Une nouvelle est un petit article sur la vie de MiniVille : 2 à 7
+  phrases courtes (3 ou 4 de préférence), au moins 2 questions à 3 choix, la bonne réponse en premier, `indice`
+  obligatoire (le rang de la phrase qui donne la réponse). `id` jamais réutilisé.
+- Le parent valide chaque nouvelle (`"nouvelle:<id>"` dans `validations.json`). L'enfant en lit une par
+  jour, dans l'ordre : elle ne doit donc pas dépendre d'une date.
+- C'est de la fiction : rien sur l'enfant ni sur ses résultats, rien d'effrayant.

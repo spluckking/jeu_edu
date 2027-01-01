@@ -7,6 +7,7 @@ describe('les décisions du téléphone', () => {
   it('ignore ce qui est mal formé', () => {
     expect(lireDecisions(null)).toEqual({});
     expect(lireDecisions({ 'demande:reve-tarte': d(true, 'a'), 'autre:x': d(true, 'a'), 'quete:abc': { oui: 'oui' } })).toEqual({ 'demande:reve-tarte': d(true, 'a') });
+    expect(Object.keys(lireDecisions({ 'nouvelle:la-neige': d(true, 'a') }))).toEqual(['nouvelle:la-neige']);
   });
 
   it('ne revient pas sur une décision de la tablette', () => {

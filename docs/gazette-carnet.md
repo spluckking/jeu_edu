@@ -14,6 +14,10 @@ sauvegarde de la ville).
   reste fermée tant que la Gazette du jour n'est pas lue et son questionnaire réussi.
 - Le premier jour de chaque semaine (à partir du lundi) : l'histoire de la semaine.
 - Chaque jour : le chapitre de la grande quête, les quêtes pas encore finies, et la leçon du jour.
+- Les devoirs du jour, tout en haut : les fiches travaillées ce jour-là à la fête et le
+  jour où elles sont à rendre. La leçon du jour est celle qui va avec, s'il y en a une.
+- Les nouvelles de MiniVille : un petit article par jour, écrit par le rêve et validé par le parent
+  (`docs/reve-aventure.md`).
 - Quand toutes les quêtes de la semaine sont finies : un questionnaire sur ce qui s'est passé (fabriqué à partir de ce que
   l'enfant a vraiment fait : l'attraction terminée, le prénom de son forain, les mots de la liste).
 - La Gazette se lit seul : on ne peut pas toucher un mot pour l'entendre.

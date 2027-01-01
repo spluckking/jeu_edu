@@ -1,5 +1,5 @@
 {
-  "_lisez-moi": "La leçon du jour, dans la Gazette : une carte par jour (la moins récemment lue d'abord), reprise des leçons de la classe (photos du parent), sans rien ajouter. matiere : histoire ou sciences. questions : 3 choix, la bonne réponse en premier, indice = rang de la phrase qui contient la réponse. valide=false : textes à relire (A_VALIDER.md, point 32).",
+  "_lisez-moi": "La leçon du jour, dans la Gazette : une carte par jour (la moins récemment lue d'abord), reprise des leçons de la classe (photos du parent), sans rien ajouter. matiere : histoire ou sciences. questions : 3 choix, la bonne réponse en premier, indice = rang de la phrase qui contient la réponse. fiches : les devoirs (programme.json) avec lesquels cette carte sort en premier. valide=false : textes à relire (A_VALIDER.md, point 32).",
   "valide": false,
   "rubrique": "La leçon du jour",
   "matieres": {
@@ -460,6 +460,7 @@
     },
     {
       "id": "villes-france",
+      "fiches": ["villes-de-france"],
       "matiere": "geographie",
       "titre": "Les principales villes françaises",
       "phrases": [
@@ -489,6 +490,7 @@
     },
     {
       "id": "agglomeration",
+      "fiches": ["villes-de-france"],
       "matiere": "geographie",
       "titre": "L’agglomération",
       "phrases": [
